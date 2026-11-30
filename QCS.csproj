@@ -1,0 +1,163 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net9.0-windows7.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<UseWPF>true</UseWPF>
+		<UseWindowsForms>true</UseWindowsForms>
+		<NoWarn>$(NoWarn);NU1903</NoWarn>
+		
+		<PublishSingleFile>false</PublishSingleFile>
+		<SelfContained>false</SelfContained>
+		<IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+	</PropertyGroup>
+
+	<!-- Keep standalone test projects out of the WPF application compilation. -->
+	<ItemGroup>
+	  <Compile Remove="Tests\**\*.cs" />
+	  <EmbeddedResource Remove="Tests\**\*" />
+	  <None Remove="Tests\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Update="QCS.ini">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+	  </None>
+	  <None Update="Database.json">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+	  </None>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Remove="Analysis\FieldRules.json" />
+	  <None Remove="QCS_xltm\New_CoA_Form_Eng.xltm" />
+	  <None Remove="QCS_xltm\New_CoA_Form_Jpn-old.xltm" />
+	  <None Remove="QCS_xltm\New_CoA_Form_Jpn.xltm" />
+	  <None Remove="QCS_xltm\New_CoA_Form_Kor.xltm" />
+	  <None Remove="QCS_xltm\New_CoA_form_Rus.xltm" />
+	  <None Remove="QCS_MSDS_7개테이블_추가.sql" />
+	  <None Remove="Resources\Icons\msds_revision.png" />
+	  <None Remove="Resources\Icons\user_code.png" />
+	  <None Remove="Resources\Icons\coa_create.png" />
+	  <None Remove="Resources\Icons\coa_search.png" />
+	  <None Remove="Resources\Icons\common_code.png" />
+	  <None Remove="Resources\Icons\data_export.png" />
+	  <None Remove="Resources\Icons\data_import.png" />
+	  <None Remove="Resources\Icons\inventory_print.png" />
+	  <None Remove="Resources\Icons\item_list.png" />
+	  <None Remove="Resources\Icons\msds_register.png" />
+	  <None Remove="Resources\Icons\msds_search.png" />
+	  <None Remove="Resources\Icons\reference_manage.png" />
+	  <None Remove="Resources\Icons\test_result.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Content Include="Analysis\FieldRules.json">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+	  </Content>
+	  <Content Include="QCS_xltm\New_CoA_Form_Eng.xltm">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+	  </Content>
+	  <Content Include="QCS_xltm\New_CoA_Form_Jpn-old.xltm">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+	  </Content>
+	  <Content Include="QCS_xltm\New_CoA_Form_Jpn.xltm">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+	  </Content>
+	  <Content Include="QCS_xltm\New_CoA_Form_Kor.xltm">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+	  </Content>
+	  <Content Include="QCS_xltm\New_CoA_form_Rus.xltm">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+	  </Content>
+	  <Content Include="QCS_MSDS_7개테이블_추가.sql">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </Content>
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.9" />
+		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+		<PackageReference Include="NetOfficeFw.Excel" Version="1.9.10" />
+    <PackageReference Include="ExcelDataReader" Version="3.7.0" />
+    <PackageReference Include="ExcelDataReader.DataSet" Version="3.7.0" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+        <PackageReference Include="PDFsharp" Version="6.2.2" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Resource Include="Resources\Icons\msds_revision.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	  <Resource Include="Resources\Icons\user_code.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	  <Resource Include="Resources\Icons\coa_create.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	  <Resource Include="Resources\Icons\coa_search.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	  <Resource Include="Resources\Icons\common_code.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	  <Resource Include="Resources\Icons\data_export.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	  <Resource Include="Resources\Icons\data_import.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	  <Resource Include="Resources\Icons\inventory_print.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	  <Resource Include="Resources\Icons\item_list.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	  <Resource Include="Resources\Icons\msds_register.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	  <Resource Include="Resources\Icons\msds_search.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	  <Resource Include="Resources\Icons\reference_manage.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	  <Resource Include="Resources\Icons\test_result.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
+	</ItemGroup>
+
+	<!-- Copy RM/FG Excel templates as external publish content. -->
+	<ItemGroup>
+	  <None Remove="QCS_xltm\원료 유해위험물질목록.xltm" />
+	  <None Remove="QCS_xltm\제품 유해위험물질목록.xltm" />
+	  <Content Include="QCS_xltm\원료 유해위험물질목록.xltm">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+	  </Content>
+	  <Content Include="QCS_xltm\제품 유해위험물질목록.xltm">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+	  </Content>
+	</ItemGroup>
+</Project>

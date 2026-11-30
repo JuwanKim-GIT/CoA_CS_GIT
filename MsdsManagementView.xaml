@@ -1,0 +1,197 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf" x:Class="QCS.MsdsManagementView" Background="#F0F4F9" FontFamily="Malgun Gothic" FontSize="12">
+ <UserControl.Resources>
+  <SolidColorBrush x:Key="Line" Color="#D7E1ED"/>
+  <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="6"/></Style>
+  <Style x:Key="FieldLabel" TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="6,2"/><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="#2D476B"/></Style>
+  <Style x:Key="FieldValue" TargetType="TextBox"><Setter Property="VerticalAlignment" Value="Top"/><Setter Property="Height" Value="Auto"/><Setter Property="MinHeight" Value="24"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="AcceptsReturn" Value="True"/><Setter Property="MinLines" Value="1"/><Setter Property="MaxLines" Value="5"/><Setter Property="VerticalScrollBarVisibility" Value="Auto"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Margin" Value="4,4,8,4"/><Setter Property="Padding" Value="6,3"/><Setter Property="Background" Value="#EAF3FF"/><Setter Property="Foreground" Value="#1E3A5F"/><Setter Property="BorderBrush" Value="#CED8E5"/></Style>
+  <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource QcsPrimaryButton}"><Setter Property="Padding" Value="10,5"/><Setter Property="Margin" Value="3,0"/></Style>
+  <Style x:Key="LocalGridDefaults" TargetType="DataGrid"><Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="IsReadOnly" Value="True"/><Setter Property="CanUserAddRows" Value="False"/><Setter Property="CanUserDeleteRows" Value="False"/><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="RowHeight" Value="30"/><Setter Property="ColumnHeaderHeight" Value="32"/><Setter Property="AlternatingRowBackground" Value="#F7FAFE"/><Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#D6E0EC"/></Style>
+ <Style TargetType="TabControl">
+            <Setter Property="BorderBrush" Value="#D7E1ED"/>
+            <Setter Property="Background" Value="White"/>
+        </Style><Style TargetType="TabItem">
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="Foreground" Value="#24466D"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Background" Value="#F1F4F8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="TabHeader" Background="{TemplateBinding Background}" BorderBrush="#D7E1ED" BorderThickness="1,1,1,0" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="TabHeader" Property="Background" Value="#2563EB"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style></UserControl.Resources>
+ <Grid x:Name="ManagementRoot" Margin="8,7,8,6">
+  <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="*"/><RowDefinition Height="35"/></Grid.RowDefinitions>
+  <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,5">
+   <DockPanel Margin="8,2" LastChildFill="False">
+    <Button DockPanel.Dock="Left" x:Name="ToggleFilesButton" Content="☰  MSDS 목록" Click="ToggleFiles_Click" Style="{StaticResource QcsActionButton}"/>
+    <Button DockPanel.Dock="Left" x:Name="TogglePreviewButton" Content="▣  원문 접기" Click="TogglePreview_Click" Style="{StaticResource QcsActionButton}"/>
+    <TextBlock DockPanel.Dock="Right" x:Name="ScreenTitle" Text="MSDS 관리" Foreground="#617895" VerticalAlignment="Center"/>
+   </DockPanel>
+  </Border>
+  <Grid Grid.Row="1" x:Name="WorkspaceGrid">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="25*" MinWidth="0"/><ColumnDefinition Width="6"/><ColumnDefinition Width="45*" MinWidth="0"/><ColumnDefinition Width="6"/><ColumnDefinition Width="30*" MinWidth="0"/></Grid.ColumnDefinitions>
+   <!-- 등록 화면의 PDF 등록 패널을 DB 목록 패널로 교체 -->
+   <Border Grid.Column="0" x:Name="FilesPanel" Style="{StaticResource Card}">
+    <Grid Margin="10"><Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Border Grid.Row="0" Background="#E2EAF5" BorderBrush="#D1DAE7" BorderThickness="0,0,0,1" Height="40"><TextBlock x:Name="MasterCount" Text="MSDS 목록" FontSize="15" FontWeight="SemiBold" Foreground="#1E3A5F" Margin="10,0" VerticalAlignment="Center"/></Border>
+     <StackPanel Grid.Row="1" Margin="0,7,0,8">
+      <StackPanel Orientation="Horizontal" Margin="2,0,0,8">
+       <RadioButton x:Name="TypeAll" Content="전체" GroupName="MaterialFilter" IsChecked="True" Margin="0,0,14,0" Checked="MaterialFilter_Checked"/>
+       <RadioButton x:Name="TypeFg" Content="제품(FG)" GroupName="MaterialFilter" Margin="0,0,14,0" Checked="MaterialFilter_Checked"/>
+       <RadioButton x:Name="TypeRm" Content="원료(RM)" GroupName="MaterialFilter" Checked="MaterialFilter_Checked"/>
+      </StackPanel>
+      <ComboBox x:Name="DateField" Height="27" SelectedIndex="0" SelectionChanged="DateField_SelectionChanged" Margin="0,0,0,5">
+       <ComboBoxItem Content="날짜 기준 선택"/><ComboBoxItem Content="개정일"/><ComboBoxItem Content="등록일"/><ComboBoxItem Content="수정일"/>
+      </ComboBox>
+      <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <TextBlock Text="From" VerticalAlignment="Center" Margin="0,0,5,0"/><DatePicker x:Name="DateFrom" Grid.Column="1" SelectedDateFormat="Short"/>
+       <TextBlock Text="To" Grid.Column="2" VerticalAlignment="Center" Margin="7,0,5,0"/><DatePicker x:Name="DateTo" Grid.Column="3" SelectedDateFormat="Short"/>
+      </Grid>
+      <Grid Margin="0,0,0,7"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBox x:Name="SearchText" Height="25" Style="{StaticResource QcsInput}" Padding="6,0" KeyDown="Search_KeyDown"/>
+       <TextBlock Grid.Column="1" Text="ⓘ" FontSize="16" Foreground="#2861A0" VerticalAlignment="Center" Margin="7,0,2,0" Cursor="Help" ToolTip="검색 대상: MSDS ID, Graco Code, 제품명, 공급업체, 구성성분명, CAS 번호&#10;공백 또는 AND, &amp; : 모두 포함&#10;OR 또는 | : 하나 이상 포함&#10;괄호 ( ) : 검색 조건 묶기&#10;예: (KUA OR FQA) AND 123"/>
+      </Grid>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><CheckBox x:Name="LatestOnly" IsChecked="True" Content="최신 개정판만" Margin="0,0,7,0" VerticalAlignment="Center"/><Button x:Name="SearchButton" Content="조회" Click="Search_Click" Style="{StaticResource ActionButton}" MinWidth="72" Height="30"/></StackPanel>
+     </StackPanel>
+     <DataGrid Grid.Row="2" x:Name="MasterGrid" AutoGenerateColumns="False" SelectionMode="Extended" SelectionUnit="FullRow" SelectionChanged="MasterGrid_SelectionChanged" PreviewMouseLeftButtonDown="MasterGrid_PreviewMouseLeftButtonDown" PreviewKeyDown="MasterGrid_PreviewKeyDown" Style="{StaticResource QcsGrid}" RowHeight="22"><DataGrid.RowStyle><Style TargetType="DataGridRow" BasedOn="{StaticResource QcsGridRow}"><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding [LedgerPending]}" Value="True"/><Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False"/></MultiDataTrigger.Conditions><Setter Property="Background" Value="#E1EFFC"/></MultiDataTrigger></Style.Triggers></Style></DataGrid.RowStyle>
+      <DataGrid.Columns>
+       <DataGridTextColumn Header="ID" Binding="{Binding [msds_msds_id]}" Width="55"/>
+       <DataGridTextColumn Header="Graco Code" Binding="{Binding [msds_graco_code]}" Width="92"/>
+       <DataGridTextColumn Header="원료(제품)명" Binding="{Binding [msds_product_name]}" Width="*" MinWidth="100"/>
+       <DataGridTextColumn Header="개정일" Binding="{Binding [msds_revision_date]}" Width="95"/><DataGridTextColumn Header="대장 개정" Binding="{Binding [LedgerLabel]}" Width="108"/>
+      </DataGrid.Columns>
+     </DataGrid>
+     <DockPanel Grid.Row="3" Margin="2,8,0,0" LastChildFill="True"><Button DockPanel.Dock="Right" x:Name="DeleteButton" Content="선택 삭제" Click="DeleteSelected_Click" Style="{StaticResource ActionButton}" MinWidth="88" Height="30" IsEnabled="False"/><TextBlock x:Name="CountText" Text="조회 0건 / 전체 0건 / 선택 0건" Foreground="#1E3A5F" FontSize="12" VerticalAlignment="Center"/></DockPanel>
+    </Grid>
+   </Border>
+   <GridSplitter Grid.Column="1" x:Name="LeftSplitter" Width="6" HorizontalAlignment="Stretch" ResizeDirection="Columns" Background="#E2EAF4"/>
+   <!-- 등록 화면과 동일한 기본정보 / 구성성분 탭 -->
+   <Border Grid.Column="2" Style="{StaticResource Card}">
+    <Grid><Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <DockPanel Grid.Row="0" Background="#E2EAF5" LastChildFill="False">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0"><Button Content="분석결과 조회" Click="ReviewAnalysis_Click" Style="{StaticResource ActionButton}"/><Button x:Name="EditButton" IsEnabled="False" Content="수정" Click="Edit_Click" Style="{StaticResource ActionButton}"/><Button x:Name="SaveEditButton" Content="저장" Click="SaveEdit_Click" Visibility="Collapsed" Style="{StaticResource ActionButton}"/><Button x:Name="CancelEditButton" Content="취소" Click="CancelEdit_Click" Visibility="Collapsed" Style="{StaticResource ActionButton}"/></StackPanel>
+     </DockPanel>
+     <TabControl Grid.Row="1">
+      <TabItem Header="기본정보">
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="8" x:Name="BasicFields"><Border Background="White" BorderBrush="#D7E1ED" BorderThickness="1" CornerRadius="7" Margin="0,0,0,10" Padding="0,0,0,9"><StackPanel><Border Background="#E2EAF5" Padding="12,8" Margin="0,0,0,6"><TextBlock Text="① MSDS 식별 및 개정정보" Foreground="#1E3A5F" FontWeight="SemiBold" FontSize="13"/></Border><Grid Margin="10,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="115"/><ColumnDefinition Width="*"/><ColumnDefinition Width="135"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Grid.Row="0" Grid.Column="0" Text="Graco Code" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="0" Grid.Column="1" Margin="4,4,8,4" MinHeight="24" IsReadOnly="True" Tag="msds_graco_code"/>
+<TextBlock Grid.Row="0" Grid.Column="2" Text="구분" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="0" Grid.Column="3" Margin="4,4,8,4" MinHeight="24" IsReadOnly="True" Tag="msds_material_type"/>
+<TextBlock Grid.Row="1" Grid.Column="0" Text="개정일" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="1" Grid.Column="1" Margin="4,4,8,4" MinHeight="24" Tag="msds_revision_date" IsReadOnly="True"/>
+<TextBlock Grid.Row="1" Grid.Column="2" Text="개정번호" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="1" Grid.Column="3" Margin="4,4,8,4" MinHeight="24" Tag="msds_revision_no" IsReadOnly="True"/>
+<TextBlock Grid.Row="2" Grid.Column="0" Text="파일명" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="2" Grid.Column="1" Margin="4,4,8,4" MinHeight="24" IsReadOnly="True" Tag="msds_file_name"/>
+<TextBlock Grid.Row="3" Grid.Column="0" Text="최신 개정판" Style="{StaticResource FieldLabel}" VerticalAlignment="Top"/><TextBox Grid.Row="3" Grid.Column="1" Tag="msds_is_latest" Style="{StaticResource FieldValue}" IsReadOnly="True" Margin="4,4,8,4"/><TextBlock Grid.Row="3" Grid.Column="2" Text="MSDS ID" Style="{StaticResource FieldLabel}" VerticalAlignment="Top"/><TextBox Grid.Row="3" Grid.Column="3" Tag="msds_msds_id" Style="{StaticResource FieldValue}" IsReadOnly="True" Margin="4,4,8,4"/></Grid></StackPanel></Border><Border Background="White" BorderBrush="#D7E1ED" BorderThickness="1" CornerRadius="7" Margin="0,0,0,10" Padding="0,0,0,9"><StackPanel><Border Background="#E2EAF5" Padding="12,8" Margin="0,0,0,6"><TextBlock Text="② 제품 및 공급업체 정보" Foreground="#1E3A5F" FontWeight="SemiBold" FontSize="13"/></Border><Grid Margin="10,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="115"/><ColumnDefinition Width="*"/><ColumnDefinition Width="135"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Grid.Row="0" Grid.Column="0" Text="원료(제품)명" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="0" Grid.Column="1" Margin="4,4,8,4" MinHeight="24" Tag="msds_product_name" IsReadOnly="True"/>
+<TextBlock Grid.Row="0" Grid.Column="2" Text="공급업체명" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="0" Grid.Column="3" Margin="4,4,8,4" MinHeight="24" Tag="msds_supplier_name" IsReadOnly="True"/>
+<TextBlock Grid.Row="1" Grid.Column="0" Text="공급업체 전화" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="1" Grid.Column="1" Margin="4,4,8,4" MinHeight="24" Tag="msds_supplier_phone" IsReadOnly="True"/>
+<TextBlock Grid.Row="1" Grid.Column="2" Text="공급업체 주소" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="1" Grid.Column="3" Margin="4,4,8,4" MinHeight="24" Tag="msds_supplier_address" IsReadOnly="True"/>
+<TextBlock Grid.Row="2" Grid.Column="0" Text="노동부 제출번호" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="2" Grid.Column="1" Margin="4,4,8,4" MinHeight="24" Tag="msds_moel_submission_no" IsReadOnly="True"/>
+</Grid></StackPanel></Border><Border Background="White" BorderBrush="#D7E1ED" BorderThickness="1" CornerRadius="7" Margin="0,0,0,10" Padding="0,0,0,9"><StackPanel><Border Background="#E2EAF5" Padding="12,8" Margin="0,0,0,6"><TextBlock Text="③ 유해·위험성 정보" Foreground="#1E3A5F" FontWeight="SemiBold" FontSize="13"/></Border><Grid Margin="10,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="115"/><ColumnDefinition Width="*"/><ColumnDefinition Width="135"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Grid.Row="0" Grid.Column="0" Text="유해·위험 문구" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="0" Grid.Column="1" Margin="4,4,8,4" MinHeight="24" Tag="msds_h_codes" IsReadOnly="True"/>
+<TextBlock Grid.Row="0" Grid.Column="2" Text="피부 부식성/자극성" VerticalAlignment="Top" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="0" Grid.Column="3" Margin="4,4,8,4" MinHeight="24" Tag="msds_corrosive_flag" IsReadOnly="True"/>
+<TextBlock Grid.Row="1" Grid.Column="0" Text="개인보호구" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="4,4,8,4" MinHeight="24" Tag="msds_ppe" IsReadOnly="True"/>
+<TextBlock Grid.Row="2" Grid.Column="0" Text="반응성" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Margin="4,4,8,4" MinHeight="24" Tag="msds_reactivity" IsReadOnly="True"/></Grid></StackPanel></Border><Border Background="White" BorderBrush="#D7E1ED" BorderThickness="1" CornerRadius="7" Margin="0,0,0,10" Padding="0,0,0,9"><StackPanel><Border Background="#E2EAF5" Padding="12,8" Margin="0,0,0,6"><TextBlock Text="④ 물리·화학적 특성" Foreground="#1E3A5F" FontWeight="SemiBold" FontSize="13"/></Border><Grid Margin="10,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="115"/><ColumnDefinition Width="*"/><ColumnDefinition Width="135"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Grid.Row="0" Grid.Column="0" Text="폭발하한계 (LEL)" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="0" Grid.Column="1" Margin="4,4,8,4" MinHeight="24" Tag="msds_lel" IsReadOnly="True"/>
+<TextBlock Grid.Row="0" Grid.Column="2" Text="폭발상한계 (UEL)" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="0" Grid.Column="3" Margin="4,4,8,4" MinHeight="24" Tag="msds_uel" IsReadOnly="True"/>
+<TextBlock Grid.Row="1" Grid.Column="0" Text="인화점" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="1" Grid.Column="1" Margin="4,4,8,4" MinHeight="24" Tag="msds_flash_point" IsReadOnly="True"/>
+<TextBlock Grid.Row="1" Grid.Column="2" Text="자연발화점" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="1" Grid.Column="3" Margin="4,4,8,4" MinHeight="24" Tag="msds_autoignition_temp" IsReadOnly="True"/>
+<TextBlock Grid.Row="2" Grid.Column="0" Text="증기압" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="2" Grid.Column="1" Margin="4,4,8,4" MinHeight="24" Tag="msds_vapor_pressure" IsReadOnly="True"/>
+<TextBlock Grid.Row="2" Grid.Column="2" Text="UN 번호" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/>
+<TextBox Style="{StaticResource FieldValue}" Grid.Row="2" Grid.Column="3" Margin="4,4,8,4" MinHeight="24" Tag="msds_un_number" IsReadOnly="True"/>
+<TextBlock Grid.Row="3" Grid.Column="0" Text="분자식" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/><TextBox Style="{StaticResource FieldValue}" Grid.Row="3" Grid.Column="1" Margin="4,4,8,4" MinHeight="24" Tag="msds_molecular_formula" IsReadOnly="True"/><TextBlock Grid.Row="3" Grid.Column="2" Text="물리적 상태" VerticalAlignment="Center" Margin="4,4,8,4" FontSize="12" Foreground="#2D476B"/><TextBox Style="{StaticResource FieldValue}" Grid.Row="3" Grid.Column="3" Margin="4,4,8,4" MinHeight="24" Tag="msds_physical_state" IsReadOnly="True"/></Grid></StackPanel></Border><Border Background="White" BorderBrush="#D7E1ED" BorderThickness="1" CornerRadius="7" Margin="0,0,0,10" Padding="0,0,0,9"><StackPanel><Border Background="#E2EAF5" Padding="12,8" Margin="0,0,0,6"><TextBlock Text="⑤ 독성 및 취급 정보" Foreground="#1E3A5F" FontWeight="SemiBold" FontSize="13"/></Border>
+<Grid Margin="10,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="115"/><ColumnDefinition Width="*"/><ColumnDefinition Width="135"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+<TextBlock Grid.Row="0" Grid.Column="0" Text="위험물 분류" Margin="4,4,8,4" Foreground="#2D476B"/><TextBox Style="{StaticResource FieldValue}" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" Margin="4,4,8,4" MinHeight="24" Tag="msds_hazardous_goods_class" IsReadOnly="True"/>
+<TextBlock Grid.Row="1" Grid.Column="0" Text="독성치" Margin="4,4,8,4" Foreground="#2D476B"/><TextBox Style="{StaticResource FieldValue}" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="4,4,8,4" MinHeight="24" Tag="msds_toxicity" IsReadOnly="True"/></Grid></StackPanel></Border></StackPanel></ScrollViewer>
+
+      </TabItem>
+      <TabItem Header="구성성분">
+       <Grid Margin="5"><Grid.RowDefinitions><RowDefinition Height="3*"/><RowDefinition Height="2*" MinHeight="175"/></Grid.RowDefinitions>
+     <DockPanel Grid.Row="0"><DockPanel DockPanel.Dock="Top" Height="40" Background="#E2EAF5"><TextBlock x:Name="DetailCount" Text="구성성분 (0건)" FontSize="15" FontWeight="SemiBold" Foreground="#1E3A5F" Padding="12,0" VerticalAlignment="Center"/><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0"><CheckBox Content="함량(원문) 보기" VerticalAlignment="Center" Margin="0,0,8,0" Checked="RawContent_Checked" Unchecked="RawContent_Checked"/><Button x:Name="AddDetailButton" Content="행 추가" Click="AddDetail_Click" IsEnabled="False" Style="{StaticResource ActionButton}"/><Button x:Name="RemoveDetailButton" Content="행 삭제" Click="RemoveDetail_Click" IsEnabled="False" Style="{StaticResource ActionButton}"/></StackPanel></DockPanel><DataGrid x:Name="DetailGrid" HeadersVisibility="All" RowHeaderWidth="36" LoadingRow="DetailGrid_LoadingRow" SelectionChanged="DetailGrid_SelectionChanged" CurrentCellChanged="DetailGrid_CurrentCellChanged" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Extended" SelectionUnit="CellOrRowHeader" ClipboardCopyMode="ExcludeHeader" PreviewKeyDown="DetailGrid_PreviewKeyDown" Style="{StaticResource QcsGrid}" RowStyle="{StaticResource QcsGridRow}"><DataGrid.Columns>
+      <DataGridTextColumn x:Name="IngredientNameColumn" Visibility="Collapsed" Header="성분명" Binding="{Binding [msds_comp_name]}" Width="*" MinWidth="100"/><DataGridTextColumn Header="CAS 번호" Binding="{Binding [msds_comp_cas_no]}" Width="100"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="ToolTip" Value="{Binding [msds_comp_name]}"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn><DataGridTextColumn x:Name="RawContentColumn" Visibility="Collapsed" Header="함량(원문)" Binding="{Binding [msds_comp_content_raw]}" Width="100"/><DataGridTextColumn Header="최소(%)" Binding="{Binding [msds_comp_content_min]}" Width="80"/><DataGridTextColumn Header="최대(%)" Binding="{Binding [msds_comp_content_max]}" Width="80"/><DataGridTextColumn Header="산출값(%)" Binding="{Binding [msds_comp_content_calculated]}" Width="85"/><DataGridTextColumn Header="TWA" Binding="{Binding [msds_comp_twa]}" Width="85"/><DataGridTextColumn Header="STEL" Binding="{Binding [msds_comp_stel]}" Width="85"/><DataGridTextColumn Header="경구 LD50" Binding="{Binding [msds_comp_oral_ld50]}" Width="180"/><DataGridTextColumn Header="경피 LD50" Binding="{Binding [msds_comp_dermal_ld50]}" Width="180"/><DataGridTextColumn Header="흡입 LC50" Binding="{Binding [msds_comp_inhalation_lc50]}" Width="180"/>
+     </DataGrid.Columns></DataGrid></DockPanel>
+
+        <Border Grid.Row="1" Margin="0,8,0,0" BorderBrush="#D7E1ED" BorderThickness="1" Background="White">
+         <DockPanel LastChildFill="True">
+          <Border DockPanel.Dock="Top" Background="#E2EAF5" Padding="10,8">
+           <StackPanel Orientation="Horizontal"><TextBlock Text="CAS 참조정보" Foreground="#1E3A5F" FontWeight="SemiBold" FontSize="13"/><TextBlock x:Name="CasReferenceStatus" Text="  ·  구성성분 행을 선택하세요" Foreground="#34577A" FontSize="12" VerticalAlignment="Center"/></StackPanel>
+          </Border>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+           <StackPanel Margin="10,8">
+            <Grid Margin="0,0,0,7">
+             <Grid.ColumnDefinitions><ColumnDefinition Width="72"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+             <Border Grid.Column="0" Background="#E2EAF5" BorderBrush="#CBD7E6" BorderThickness="1" Padding="8,5"><TextBlock Text="인체" Foreground="#1E3A5F" FontWeight="SemiBold" VerticalAlignment="Center"/></Border>
+             <TextBox Grid.Column="1" x:Name="HumanReferenceBox" Margin="7,0,0,0" IsReadOnly="True" MinHeight="28" MaxHeight="80" Padding="7,5" Foreground="#1E3A5F" Background="#FFFFFF" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+            </Grid>
+            <Grid Margin="0,0,0,7">
+             <Grid.ColumnDefinitions><ColumnDefinition Width="72"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+             <Border Grid.Column="0" Background="#E2EAF5" BorderBrush="#CBD7E6" BorderThickness="1" Padding="8,5"><TextBlock Text="사고" Foreground="#1E3A5F" FontWeight="SemiBold" VerticalAlignment="Center"/></Border>
+             <TextBox Grid.Column="1" x:Name="AccidentReferenceBox" Margin="7,0,0,0" IsReadOnly="True" MinHeight="28" MaxHeight="80" Padding="7,5" Foreground="#1E3A5F" Background="#FFFFFF" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+            </Grid>
+            <Grid Margin="0,0,0,7">
+             <Grid.ColumnDefinitions><ColumnDefinition Width="72"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+             <Border Grid.Column="0" Background="#E2EAF5" BorderBrush="#CBD7E6" BorderThickness="1" Padding="8,5"><TextBlock Text="제한" Foreground="#1E3A5F" FontWeight="SemiBold" VerticalAlignment="Center"/></Border>
+             <TextBox Grid.Column="1" x:Name="RestrictReferenceBox" Margin="7,0,0,0" IsReadOnly="True" MinHeight="28" MaxHeight="80" Padding="7,5" Foreground="#1E3A5F" Background="#FFFFFF" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+            </Grid>
+            <Grid Margin="0,0,0,7">
+             <Grid.ColumnDefinitions><ColumnDefinition Width="72"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+             <Border Grid.Column="0" Background="#E2EAF5" BorderBrush="#CBD7E6" BorderThickness="1" Padding="8,5"><TextBlock Text="중점" Foreground="#1E3A5F" FontWeight="SemiBold" VerticalAlignment="Center"/></Border>
+             <TextBox Grid.Column="1" x:Name="PriorityReferenceBox" Margin="7,0,0,0" IsReadOnly="True" MinHeight="28" MaxHeight="80" Padding="7,5" Foreground="#1E3A5F" Background="#FFFFFF" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+            </Grid>
+            <Grid Margin="0,0,0,7">
+             <Grid.ColumnDefinitions><ColumnDefinition Width="72"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+             <Border Grid.Column="0" Background="#E2EAF5" BorderBrush="#CBD7E6" BorderThickness="1" Padding="8,5"><TextBlock Text="잔류" Foreground="#1E3A5F" FontWeight="SemiBold" VerticalAlignment="Center"/></Border>
+             <TextBox Grid.Column="1" x:Name="PersistReferenceBox" Margin="7,0,0,0" IsReadOnly="True" MinHeight="28" MaxHeight="80" Padding="7,5" Foreground="#1E3A5F" Background="#FFFFFF" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+            </Grid>
+            <Grid Margin="0,0,0,7">
+             <Grid.ColumnDefinitions><ColumnDefinition Width="72"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+             <Border Grid.Column="0" Background="#E2EAF5" BorderBrush="#CBD7E6" BorderThickness="1" Padding="8,5"><TextBlock Text="배출량" Foreground="#1E3A5F" FontWeight="SemiBold" VerticalAlignment="Center"/></Border>
+             <TextBox Grid.Column="1" x:Name="EmissionReferenceBox" Margin="7,0,0,0" IsReadOnly="True" MinHeight="28" MaxHeight="80" Padding="7,5" Foreground="#1E3A5F" Background="#FFFFFF" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+            </Grid>
+           </StackPanel>
+          </ScrollViewer>
+         </DockPanel>
+        </Border>
+       </Grid>
+      </TabItem>
+     </TabControl>
+    </Grid>
+   </Border>
+   <GridSplitter Grid.Column="3" x:Name="RightSplitter" Width="6" HorizontalAlignment="Stretch" ResizeDirection="Columns" Background="#E2EAF4"/>
+   <!-- 등록 화면과 같은 WebView2 원문 뷰어 -->
+   <Border Grid.Column="4" x:Name="PreviewPanel" Style="{StaticResource Card}">
+    <Grid Margin="10"><Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition Height="36"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <DockPanel Grid.Row="0" Background="#E2EAF5" Height="40" LastChildFill="False"><TextBlock DockPanel.Dock="Left" Text="PDF 원문 미리보기" FontSize="15" FontWeight="SemiBold" Foreground="#1E3A5F" Margin="10,0" VerticalAlignment="Center"/><Button DockPanel.Dock="Right" Content="외부 열기" Click="OpenPdf_Click" Style="{StaticResource ActionButton}"/></DockPanel>
+     <DockPanel Grid.Row="1"><TextBlock DockPanel.Dock="Left" x:Name="PdfFileName" Text="선택된 PDF 없음" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="#617895"/></DockPanel>
+     <Grid Grid.Row="2" Background="#E8EDF3"><wv2:WebView2 x:Name="PdfBrowser" Margin="4"/><Border x:Name="PreviewFallback" Background="#F8FAFC"><TextBlock x:Name="PreviewMessage" Text="MSDS를 선택하세요." Foreground="#64748B" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12"/></Border></Grid>
+    </Grid>
+   </Border>
+  </Grid>
+  <TextBlock Grid.Row="2" x:Name="StatusText" Foreground="#617895" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="4,0"/>
+ </Grid>
+</UserControl>

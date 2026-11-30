@@ -1,0 +1,56 @@
+<Window x:Class="QCS.MsdsStoredReviewWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="MSDS 분석결과 · 변경이력" Width="1060" Height="740" MinWidth="680" MinHeight="440"
+ WindowStartupLocation="CenterOwner">
+ <Grid Margin="12">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="3*"/><RowDefinition Height="6"/><RowDefinition Height="2*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel Margin="0,0,0,8">
+   <ComboBox x:Name="Filter" DockPanel.Dock="Right" Width="130" SelectedIndex="0" SelectionChanged="Filter_Changed">
+    <ComboBoxItem>전체</ComboBoxItem><ComboBoxItem>AI 교정</ComboBoxItem><ComboBoxItem>사용자 수정</ComboBoxItem><ComboBoxItem>변경 항목</ComboBoxItem>
+   </ComboBox>
+   <TextBlock x:Name="Heading" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
+  </DockPanel>
+  <DataGrid x:Name="AnalysisGrid" Grid.Row="1" Style="{StaticResource QcsGrid}" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" SelectionChanged="Analysis_Changed">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="항목명 / 성분" Binding="{Binding Label}" Width="1.15*"/>
+    <DataGridTextColumn Header="최초 추출값" Binding="{Binding Original}" Width="*"/>
+    <DataGridTextColumn Header="AI 교정값" Binding="{Binding Correction}" Width="*"/>
+    <DataGridTextColumn Header="사용자 수정값" Binding="{Binding Modified}" Width="*"/>
+   </DataGrid.Columns>
+  </DataGrid>
+  <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" Background="#E2EAF4"/>
+  <TabControl Grid.Row="3">
+   <TabItem Header="AI 교정 내역">
+    <DataGrid x:Name="CorrectionGrid" Style="{StaticResource QcsGrid}" IsReadOnly="True" AutoGenerateColumns="False">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="순서" Binding="{Binding Sequence}" Width="55"/>
+      <DataGridTextColumn Header="지침명" Binding="{Binding Instruction}" Width="*"/>
+      <DataGridTextColumn Header="버전" Binding="{Binding Version}" Width="60"/>
+      <DataGridTextColumn Header="교정 전" Binding="{Binding Before}" Width="*"/>
+      <DataGridTextColumn Header="교정 후" Binding="{Binding After}" Width="*"/>
+      <DataGridTextColumn Header="결과" Binding="{Binding Status}" Width="95"/>
+     </DataGrid.Columns>
+    </DataGrid>
+   </TabItem>
+   <TabItem Header="변경이력">
+    <DockPanel>
+     <CheckBox x:Name="AllFields" DockPanel.Dock="Top" Margin="8" Content="현재 개정판 전체 보기" Checked="Scope_Changed" Unchecked="Scope_Changed"/>
+     <DataGrid x:Name="HistoryGrid" Style="{StaticResource QcsGrid}" IsReadOnly="True" AutoGenerateColumns="False">
+      <DataGrid.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate>
+       <Border Background="#E2EAF5" Padding="8,4"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/></Border>
+      </DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></DataGrid.GroupStyle>
+      <DataGrid.Columns>
+       <DataGridTextColumn Header="처리일시" Binding="{Binding When}" Width="150"/>
+       <DataGridTextColumn Header="작업자" Binding="{Binding User}" Width="100"/>
+       <DataGridTextColumn Header="작업 유형" Binding="{Binding Operation}" Width="100"/>
+       <DataGridTextColumn Header="변경 전" Binding="{Binding Before}" Width="*"/>
+       <DataGridTextColumn Header="변경 후" Binding="{Binding After}" Width="*"/>
+      </DataGrid.Columns>
+     </DataGrid>
+    </DockPanel>
+   </TabItem>
+  </TabControl>
+  <Button Grid.Row="4" Content="닫기" Style="{StaticResource QcsActionButton}" HorizontalAlignment="Right" Margin="0,8,0,0" Click="Close_Click"/>
+ </Grid>
+</Window>
