@@ -93,9 +93,9 @@ namespace QCS
   private void RefreshAnalysisReview()
   {
    if (_analysisReview == null) return;
-   if (_editing || MasterGrid.SelectedItems.Count != 1 || MasterGrid.SelectedItem is not DataRowView master || !_detailId.HasValue)
+   if (MasterGrid.SelectedItems.Count != 1 || MasterGrid.SelectedItem is not DataRowView master || !_detailId.HasValue)
    {
-    _analysisReview.SetData(_editing ? "편집 종료 후 저장본을 조회합니다." : "조회할 MSDS 한 건을 선택하세요.", new(), new(), Array.Empty<MsdsAuditReader.Entry>());
+    _analysisReview.SetData("조회할 MSDS 한 건을 선택하세요.", new(), new(), Array.Empty<MsdsAuditReader.Entry>());
     return;
    }
    try
@@ -145,21 +145,90 @@ namespace QCS
   {
    if (_analysisReview != null)
    {
+    _analysisReview.SetEditMode(_editing && !_readOnly);
     RefreshAnalysisReview();
     if (_analysisReview.WindowState == WindowState.Minimized) _analysisReview.WindowState = WindowState.Normal;
     _analysisReview.Activate();
     return;
    }
-   if (_editing || MasterGrid.SelectedItems.Count != 1 || !_detailId.HasValue)
+   if (MasterGrid.SelectedItems.Count != 1 || !_detailId.HasValue)
    {
-    PublishStatus("조회할 MSDS 한 건을 선택하고 편집을 종료하세요.");
+    PublishStatus("조회할 MSDS 한 건을 선택하세요.");
     return;
    }
    var window = new MsdsStoredReviewWindow { Owner = Window.GetWindow(this) };
+   window.SetEditMode(_editing && !_readOnly);
+   window.ApplyFieldValue = ApplyStoredReviewEdit;
+   window.SearchValue = SearchStoredReviewValueAsync;
    _analysisReview = window;
    window.Closed += (_, _) => _analysisReview = null;
    RefreshAnalysisReview();
    window.Show();
+  }
+
+  private void ApplyStoredReviewEdit(StoredAnalysisItem item, string value)
+  {
+   if (!_editing || _readOnly) return;
+   if (!item.Source.Order.HasValue)
+   {
+    var stack = new Stack<DependencyObject>();
+    stack.Push(BasicFields);
+    while (stack.Count > 0)
+    {
+     var cur = stack.Pop();
+     if (cur is TextBox box && string.Equals(box.Tag as string, item.Field, StringComparison.OrdinalIgnoreCase) && !box.IsReadOnly)
+     {
+      box.Text = value;
+      return;
+     }
+     for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(cur); i++)
+      stack.Push(System.Windows.Media.VisualTreeHelper.GetChild(cur, i));
+    }
+    return;
+   }
+   if (_detailTable == null || !_detailTable.Columns.Contains(item.Field)) return;
+   foreach (DataRow row in _detailTable.Rows)
+   {
+    if (row.RowState == DataRowState.Deleted) continue;
+    string rowId = row.Table.Columns.Contains("msds_comp_msds_id") ? Convert.ToString(row["msds_comp_msds_id"]) ?? "" : "";
+    bool match = (!string.IsNullOrEmpty(rowId) && rowId == item.Record) ||
+     (row.Table.Columns.Contains("msds_comp_sort_order") && int.TryParse(Convert.ToString(row["msds_comp_sort_order"]), out int ord) && ord == item.Source.Order.Value);
+    if (match)
+    {
+     row[item.Field] = value;
+     return;
+    }
+   }
+  }
+
+  private async System.Threading.Tasks.Task<string?> SearchStoredReviewValueAsync(StoredAnalysisItem item, string currentValue)
+  {
+   if (!_editing || _readOnly || _analysisReview == null || MasterGrid.SelectedItem is not DataRowView master) return null;
+   string filePath = Value(master, "msds_file_path");
+   if (string.IsNullOrWhiteSpace(filePath) || !System.IO.File.Exists(filePath))
+   {
+    MessageBox.Show(_analysisReview, "원본 PDF 파일을 찾을 수 없어 항목값 검색을 실행할 수 없습니다.", "항목값 검색", MessageBoxButton.OK, MessageBoxImage.Information);
+    return null;
+   }
+   var extractor = new Analysis.MsdsPdfTextExtractor();
+   var text = await extractor.ExtractAsync(filePath);
+   string key = item.Source.Order.HasValue
+    ? MsdsIngredientLearningKey.Key(item.Source.CasNumber, item.Source.FieldCode switch
+    {
+     "content_raw" => "ConcentrationRaw", "twa" => "Twa", "stel" => "Stel",
+     "oral_ld50" => "OralLd50", "dermal_ld50" => "DermalLd50", "inhalation_lc50" => "InhalationLc50", _ => ""
+    })
+    : item.Source.FieldCode;
+   var analysis = new Analysis.MsdsAnalysisResult();
+   var search = new MsdsAiCorrectionWindow(() => _editing && !_readOnly) { Owner = _analysisReview };
+   string? selected = null;
+   search.SingleValueSelected = result => selected = result;
+   string title = $"{Value(master, "msds_graco_code")} · {item.Label}";
+   search.SetDocument(title, filePath, text, analysis,
+    new Dictionary<string, string> { [key] = currentValue },
+    new Dictionary<string, string> { [key] = item.RawOriginal });
+   search.ShowDialog();
+   return selected;
   }
 
   private static bool IsLatest(DataRowView row)
@@ -262,7 +331,19 @@ namespace QCS
   {
    if (DateFrom == null || DateTo == null || DateField == null) return;
    if (DateField.SelectedIndex == 0) { DateFrom.SelectedDate = null; DateTo.SelectedDate = null; }
-   else { DateFrom.SelectedDate = DateTime.Today; DateTo.SelectedDate = DateTime.Today; }
+   else { DateFrom.SelectedDate ??= DateTime.Today; DateTo.SelectedDate ??= DateTime.Today; }
+  }
+  private void ResetSearch_Click(object sender, RoutedEventArgs e)
+  {
+   if (_editing) return;
+   if (!ConfirmDiscard()) return;
+   if (TypeAll != null) TypeAll.IsChecked = true;
+   if (DateField != null) DateField.SelectedIndex = 0;
+   if (DateFrom != null) DateFrom.SelectedDate = null;
+   if (DateTo != null) DateTo.SelectedDate = null;
+   if (SearchText != null) SearchText.Clear();
+   if (LatestOnly != null) LatestOnly.IsChecked = true;
+   RefreshData();
   }
   private string? ResolveDateColumn()
   {
@@ -617,6 +698,7 @@ namespace QCS
    private void SetEditMode(bool enabled)
    {
      _editing = enabled;
+   _analysisReview?.SetEditMode(_editing && !_readOnly);
      QueueAnalysisReviewRefresh();
      EditButton.Visibility = enabled || _readOnly ? Visibility.Collapsed : Visibility.Visible;
      SaveEditButton.Visibility = CancelEditButton.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
@@ -843,7 +925,7 @@ namespace QCS
            else
            {
             sets.Add($"\"{key}\"=@{key}");
-            cmd.Parameters.AddWithValue("@"+key, key=="msds_is_latest" ? (box.Text.Trim()=="예" || box.Text.Trim()=="1" ? "1":"0") : box.Text);
+            cmd.Parameters.AddWithValue("@"+key, key=="msds_is_latest" ? (box.Text.Trim()=="예" || box.Text.Trim().Equals("Y", StringComparison.OrdinalIgnoreCase) || box.Text.Trim()=="1" ? "Y":"N") : box.Text);
            }
          }
          if (sets.Count>0)

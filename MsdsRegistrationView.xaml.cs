@@ -1245,8 +1245,11 @@ namespace QCS
             if (_analysisCts?.IsCancellationRequested != true) return;
             foreach (var item in _files)
             {
-                item.AnalysisStatus = "중지됨";
-                item.Status = "중지됨";
+                if (item.Status == "분석 중")
+                {
+                    item.AnalysisStatus = "중지됨";
+                    item.Status = "중지됨";
+                }
             }
             FilesGrid.Items.Refresh();
         }

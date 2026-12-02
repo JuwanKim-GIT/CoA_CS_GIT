@@ -91,7 +91,7 @@ namespace QCS
             if (supplier.Length > 0)
                 filters.Add($"msds_supplier_name LIKE '%{Escape(supplier)}%'");
             if (LatestOnly.IsChecked == true)
-                filters.Add("msds_is_latest = '1'");
+                filters.Add("msds_is_latest = 'Y'");
             _data.DefaultView.RowFilter = string.Join(" AND ", filters);
             CountText.Text = $"MSDS 목록 ({_data.DefaultView.Count}건)";
             InventoryGrid.SelectedIndex = _data.DefaultView.Count > 0 ? 0 : -1;

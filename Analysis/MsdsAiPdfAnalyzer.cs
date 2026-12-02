@@ -16,6 +16,7 @@ namespace QCS.Analysis
     public sealed class MsdsAiPdfAnalyzer
     {
         private static readonly HttpClient Client = new HttpClient { Timeout = TimeSpan.FromMinutes(6) };
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> NoTemperatureModels = new(StringComparer.OrdinalIgnoreCase);
         private static readonly string[] FieldKeys = {
             "msds_product_name", "msds_supplier_name", "msds_sds_code", "msds_supplier_phone",
             "msds_supplier_address", "msds_revision_date", "msds_revision_number",
@@ -60,20 +61,16 @@ namespace QCS.Analysis
                 "Do not confuse first issue date with revision date. Do not merge ingredients sharing CAS unless document explicitly does. Enumerate every section 3 ingredient across page breaks, even if toxicity and exposure data are absent. Korean label 제품 등록 번호 is an MSDS submission number when explicitly printed. " +
                 "Read H codes from the hazard statements entry in section 2 and preserve their printed notation and separators. If that entry explicitly says not classified, return that wording. " +
                 "Preserve 'not applicable', 'not available', and 'not classified' literally instead of null when stated. " +
-                "Preserve revision date and revision number exactly as printed. For each ingredient match section 8 TWA/STEL and section 11 oral LD50, dermal LD50, inhalation LC50 by explicit identity; never use mixture values or other routes. Retain all reported values, species, units, inequalities and exposure times verbatim. Preserve the printed separators and line breaks between multiple results. Do not convert units or infer missing values. Extract physical state and molecular formula from explicit product information, hazardous goods classification from section 15, and reactivity as original section 10 wording, not a yes/no judgment. For supplier phone use the ordinary supplier Tel in section 1 only; never substitute emergency phone or fax. For msds_ppe extract explicit personal protective equipment in section 8. Molecular formula must be explicitly a molecular formula, never molecular weight. Hazardous goods classification must be the Korean Dangerous Substances Safety Management Act entry in section 15, never transport class from section 14. Reactivity must be the explicit chemical stability and hazardous reaction entry, not conditions to avoid; do not infer a boolean. For oral LD50 allow only oral (경구); exclude intraperitoneal (복강내), subcutaneous (피하), intravenous and other routes. For dermal LD50 allow only dermal (경피); exclude subcutaneous injection. For inhalation LC50 allow only explicit inhalation LC50. If no matching route exists return null. Check every returned toxicity line against its route and ingredient before returning JSON. Extract msds_moel_submission_no only from an explicitly labelled MSDS submission or product registration number in the document, never the filename or SDS code. If absent return null. For molecular formula return null if only molecular weight is present. Include every item of the section 15 dangerous goods entry including threshold quantity (역치). Respond in original document language.";
+                "Preserve revision date and revision number exactly as printed. For each ingredient match section 8 TWA/STEL and section 11 oral LD50, dermal LD50, inhalation LC50 by explicit identity; never use mixture values or other routes. Retain all reported values, species, units, inequalities and exposure times verbatim. Preserve the printed separators and line breaks between multiple results. Do not convert units or infer missing values. When multiple LD50/LC50 entries exist for the same route and ingredient, list EVERY entry without omitting secondary or additional species/values; never paraphrase or translate printed route/form words (e.g. keep 가스 as 가스, 기체 as 기체, 증기 as 증기) and do not insert extra words like 흡입 inside parentheses unless explicitly printed that way. Extract physical state and molecular formula from explicit product information, hazardous goods classification from section 15, and reactivity as original section 10 wording, not a yes/no judgment. For supplier phone use the ordinary supplier Tel in section 1 only; never substitute emergency phone or fax. For msds_ppe extract explicit personal protective equipment in section 8. Molecular formula must be explicitly a molecular formula, never molecular weight. Hazardous goods classification must be the Korean Dangerous Substances Safety Management Act entry in section 15, never transport class from section 14. Reactivity must be the explicit chemical stability and hazardous reaction entry, not conditions to avoid; do not infer a boolean. For oral LD50 allow only oral (경구); exclude intraperitoneal (복강내), subcutaneous (피하), intravenous and other routes. For dermal LD50 allow only dermal (경피); exclude subcutaneous injection. For inhalation LC50 allow only explicit inhalation LC50. If no matching route exists return null. Check every returned toxicity line against its route and ingredient before returning JSON. Extract msds_moel_submission_no only from an explicitly labelled MSDS submission or product registration number in the document, never the filename or SDS code. If absent return null. For molecular formula return null if only molecular weight is present. Include every item of the section 15 dangerous goods entry including threshold quantity (역치). Respond in original document language.";
 
-            var payload = new {
-                model = _model,
-                input = new object[] { new {
-                    role = "user",
-                    content = new object[] {
-                        new { type = "input_text", text = prompt },
-                        new { type = "input_file", filename = Path.GetFileName(pdfPath), file_data = "data:application/pdf;base64," + Convert.ToBase64String(bytes) }
-                    }
-                } },
-                text = new { format = new { type = "json_object" } }
-            };
-            return await SendAndParseAsync(payload, pdfPath, MsdsEngineMode.AiDirect, ct);
+            var input = new object[] { new {
+                role = "user",
+                content = new object[] {
+                    new { type = "input_text", text = prompt },
+                    new { type = "input_file", filename = Path.GetFileName(pdfPath), file_data = "data:application/pdf;base64," + Convert.ToBase64String(bytes) }
+                }
+            } };
+            return await SendAndParseAsync(input, pdfPath, MsdsEngineMode.AiDirect, ct);
         }
 
         // Hybrid: send only locally extracted text; never attach the PDF file.
@@ -103,19 +100,15 @@ namespace QCS.Analysis
                 "Do not confuse first issue date with revision date. Do not merge ingredients sharing CAS unless document explicitly does. Enumerate every section 3 ingredient across page breaks, even if toxicity and exposure data are absent. Korean label 제품 등록 번호 is an MSDS submission number when explicitly printed. " +
                 "Read H codes from the hazard statements entry in section 2 and preserve their printed notation and separators. If that entry explicitly says not classified, return that wording. " +
                 "Preserve 'not applicable', 'not available', and 'not classified' literally instead of null when stated. " +
-                "Preserve revision date and revision number exactly as printed. For each ingredient match section 8 TWA/STEL and section 11 oral LD50, dermal LD50, inhalation LC50 by explicit identity; never use mixture values or other routes. Retain all reported values, species, units, inequalities and exposure times verbatim. Preserve the printed separators and line breaks between multiple results. Do not convert units or infer missing values. Extract physical state and molecular formula from explicit product information, hazardous goods classification from section 15, and reactivity as original section 10 wording, not a yes/no judgment. For supplier phone use the ordinary supplier Tel in section 1 only; never substitute emergency phone or fax. For msds_ppe extract explicit personal protective equipment in section 8. Molecular formula must be explicitly a molecular formula, never molecular weight. Hazardous goods classification must be the Korean Dangerous Substances Safety Management Act entry in section 15, never transport class from section 14. Reactivity must be the explicit chemical stability and hazardous reaction entry, not conditions to avoid; do not infer a boolean. For oral LD50 allow only oral (경구); exclude intraperitoneal (복강내), subcutaneous (피하), intravenous and other routes. For dermal LD50 allow only dermal (경피); exclude subcutaneous injection. For inhalation LC50 allow only explicit inhalation LC50. If no matching route exists return null. Check every returned toxicity line against its route and ingredient before returning JSON. Extract msds_moel_submission_no only from an explicitly labelled MSDS submission or product registration number in the document, never the filename or SDS code. If absent return null. For molecular formula return null if only molecular weight is present. Include every item of the section 15 dangerous goods entry including threshold quantity (역치). Respond in original document language.";
+                "Preserve revision date and revision number exactly as printed. For each ingredient match section 8 TWA/STEL and section 11 oral LD50, dermal LD50, inhalation LC50 by explicit identity; never use mixture values or other routes. Retain all reported values, species, units, inequalities and exposure times verbatim. Preserve the printed separators and line breaks between multiple results. Do not convert units or infer missing values. When multiple LD50/LC50 entries exist for the same route and ingredient, list EVERY entry without omitting secondary or additional species/values; never paraphrase or translate printed route/form words (e.g. keep 가스 as 가스, 기체 as 기체, 증기 as 증기) and do not insert extra words like 흡입 inside parentheses unless explicitly printed that way. Extract physical state and molecular formula from explicit product information, hazardous goods classification from section 15, and reactivity as original section 10 wording, not a yes/no judgment. For supplier phone use the ordinary supplier Tel in section 1 only; never substitute emergency phone or fax. For msds_ppe extract explicit personal protective equipment in section 8. Molecular formula must be explicitly a molecular formula, never molecular weight. Hazardous goods classification must be the Korean Dangerous Substances Safety Management Act entry in section 15, never transport class from section 14. Reactivity must be the explicit chemical stability and hazardous reaction entry, not conditions to avoid; do not infer a boolean. For oral LD50 allow only oral (경구); exclude intraperitoneal (복강내), subcutaneous (피하), intravenous and other routes. For dermal LD50 allow only dermal (경피); exclude subcutaneous injection. For inhalation LC50 allow only explicit inhalation LC50. If no matching route exists return null. Check every returned toxicity line against its route and ingredient before returning JSON. Extract msds_moel_submission_no only from an explicitly labelled MSDS submission or product registration number in the document, never the filename or SDS code. If absent return null. For molecular formula return null if only molecular weight is present. Include every item of the section 15 dangerous goods entry including threshold quantity (역치). Respond in original document language.";
 
-            var payload = new {
-                model = _model,
-                input = new object[] { new {
-                    role = "user",
-                    content = new object[] {
-                        new { type = "input_text", text = prompt + "\n\n=== BEGIN MSDS TEXT ===\n" + fullText + "\n=== END MSDS TEXT ===" }
-                    }
-                } },
-                text = new { format = new { type = "json_object" } }
-            };
-            var result = await SendAndParseAsync(payload, pdfPath, MsdsEngineMode.AiDirect, ct);
+            var input = new object[] { new {
+                role = "user",
+                content = new object[] {
+                    new { type = "input_text", text = prompt + "\n\n=== BEGIN MSDS TEXT ===\n" + fullText + "\n=== END MSDS TEXT ===" }
+                }
+            } };
+            var result = await SendAndParseAsync(input, pdfPath, MsdsEngineMode.AiDirect, ct);
             // Section 3 CAS coverage is checked independently of the AI response.
             var section = Regex.Match(fullText, @"(?s)(?:^|\n)\s*3\s*[.．]\s*(?:구성\s*성분|성분의|Composition).*?(?=(?:^|\n)\s*4\s*[.．]\s*(?:응급|First\s*aid))", RegexOptions.IgnoreCase);
             if (section.Success)
@@ -125,9 +118,9 @@ namespace QCS.Analysis
                 if (missing.Length > 0)
                 {
                     // Retry once with explicit missing CAS identifiers, not previous document values.
-                    var retryPayload = new { model = _model, input = new object[] { new { role = "user", content = new object[] { new { type = "input_text", text = prompt + "\nReturn the COMPLETE document result. Section 3 includes these CAS identifiers; do not omit them: " + string.Join(", ", expected) + "\n" + fullText } } } }, text = new { format = new { type = "json_object" } } };
+                    var retryInput = new object[] { new { role = "user", content = new object[] { new { type = "input_text", text = prompt + "\nReturn the COMPLETE document result. Section 3 includes these CAS identifiers; do not omit them: " + string.Join(", ", expected) + "\n" + fullText } } } };
                     MsdsAnalysisResult retry;
-                    try { retry = await SendAndParseAsync(retryPayload, pdfPath, MsdsEngineMode.AiDirect, ct); }
+                    try { retry = await SendAndParseAsync(retryInput, pdfPath, MsdsEngineMode.AiDirect, ct); }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                     catch (Exception) { retry = new MsdsAnalysisResult(); result.Warnings.Add("구성성분 재분석 실패: 원문 확인 필요"); }
                     foreach (var c in missing)
@@ -146,16 +139,17 @@ namespace QCS.Analysis
         private static bool LooksLikeBrokenKorean(string text)
         {
             if (string.IsNullOrWhiteSpace(text)) return false;
-            // The pattern in SR1037 consists of dense mixed Hangul, CJK ideographs,
+            // The pattern in SR1037 consists of dense mixed Hangul, CJK ideographs (including Extension A),
             // and symbols within what should be ordinary Korean prose.
-            int hangul = 0, cjk = 0, replacement = 0;
+            int hangul = 0, cjk = 0, extA = 0, replacement = 0;
             foreach (char ch in text)
             {
                 if (ch >= '\uAC00' && ch <= '\uD7A3') hangul++;
                 else if (ch >= '\u4E00' && ch <= '\u9FFF') cjk++;
+                else if ((ch >= '\u3400' && ch <= '\u4DBF') || (ch >= '\u2E80' && ch <= '\u2FDF')) { cjk++; extA++; }
                 else if (ch == '\uFFFD') replacement++;
             }
-            return replacement >= 5 ||
+            return replacement >= 5 || extA >= 10 ||
                 (hangul >= 30 && cjk >= 30 && cjk > hangul / 3);
         }
 
@@ -172,19 +166,75 @@ namespace QCS.Analysis
                 content.Add(new { type = "input_file", filename = Path.GetFileName(pdfPath),
                     file_data = "data:application/pdf;base64," + Convert.ToBase64String(bytes) });
             }
-            return await SendAsync(new { model = _model, input = new[] { new { role = "user", content } },
-                text = new { format = new { type = "json_object" } } }, ct);
+            return await SendAsync(new object[] { new { role = "user", content } }, ct);
         }
 
-        private async Task<string> SendAsync(object payload, CancellationToken ct)
+        private Dictionary<string, object> BuildPayload(object input, bool includeTemperature)
         {
+            var payload = new Dictionary<string, object>
+            {
+                ["model"] = _model,
+                ["input"] = input,
+                ["text"] = new { format = new { type = "json_object" } }
+            };
+            if (includeTemperature && !NoTemperatureModels.ContainsKey(_model))
+                payload["temperature"] = 0;
+            return payload;
+        }
+
+        private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(150);
+        private const int MaxRetries = 2;
+
+        private static bool IsTransientStatus(int statusCode) =>
+            statusCode is 429 or 500 or 502 or 503 or 504;
+
+        private async Task<(bool Ok, int StatusCode, string Body)> PostResponsesAsync(object payload, CancellationToken ct)
+        {
+            using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            attemptCts.CancelAfter(AttemptTimeout);
             using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/responses");
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
             request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-            using var response = await Client.SendAsync(request, ct);
-            string responseBody = await response.Content.ReadAsStringAsync(ct);
-            if (!response.IsSuccessStatusCode)
-                throw new InvalidOperationException($"AI API 오류 {(int)response.StatusCode}: {SafeError(responseBody).Replace(_apiKey, "[REDACTED]")}");
+            using var response = await Client.SendAsync(request, attemptCts.Token);
+            string responseBody = await response.Content.ReadAsStringAsync(attemptCts.Token);
+            return (response.IsSuccessStatusCode, (int)response.StatusCode, responseBody);
+        }
+
+        private async Task<string> SendAsync(object input, CancellationToken ct)
+        {
+            string responseBody = "";
+            int statusCode = 0;
+            bool ok = false;
+
+            for (int attempt = 0; attempt <= MaxRetries; attempt++)
+            {
+                ct.ThrowIfCancellationRequested();
+                bool sentTemperature = !NoTemperatureModels.ContainsKey(_model);
+                try
+                {
+                    (ok, statusCode, responseBody) = await PostResponsesAsync(BuildPayload(input, includeTemperature: sentTemperature), ct);
+                    if (!ok && sentTemperature && statusCode == 400 && responseBody.Contains("temperature", StringComparison.OrdinalIgnoreCase))
+                    {
+                        NoTemperatureModels[_model] = 1;
+                        (ok, statusCode, responseBody) = await PostResponsesAsync(BuildPayload(input, includeTemperature: false), ct);
+                    }
+                    if (ok) break;
+                    if (!IsTransientStatus(statusCode) || attempt == MaxRetries)
+                        throw new InvalidOperationException($"AI API 오류 {statusCode}: {SafeError(responseBody).Replace(_apiKey, "[REDACTED]")}");
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    if (attempt == MaxRetries)
+                        throw new InvalidOperationException($"AI API 응답 시간 초과 ({(int)AttemptTimeout.TotalSeconds}초, {MaxRetries + 1}회 시도)");
+                }
+                catch (HttpRequestException ex)
+                {
+                    if (attempt == MaxRetries)
+                        throw new InvalidOperationException($"AI API 네트워크 오류 ({MaxRetries + 1}회 시도): {ex.Message}");
+                }
+                await Task.Delay(TimeSpan.FromSeconds(3 * (attempt + 1)), ct);
+            }
+
             using var envelope = JsonDocument.Parse(responseBody);
             var root = envelope.RootElement;
             if (root.TryGetProperty("status", out var status) && status.GetString() != "completed")
@@ -200,9 +250,9 @@ namespace QCS.Analysis
             return string.Join("\n", texts);
         }
 
-        private async Task<MsdsAnalysisResult> SendAndParseAsync(object payload, string pdfPath, MsdsEngineMode engine, CancellationToken ct)
+        private async Task<MsdsAnalysisResult> SendAndParseAsync(object input, string pdfPath, MsdsEngineMode engine, CancellationToken ct)
         {
-            string json = await SendAsync(payload, ct);
+            string json = await SendAsync(input, ct);
             using var parsed = JsonDocument.Parse(json);
             var result = new MsdsAnalysisResult { FilePath = pdfPath, Engine = engine };
             var data = parsed.RootElement;

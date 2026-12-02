@@ -375,12 +375,16 @@ namespace QCS
             sourcePanel.Children.Add(Button("선택값 적용", (_,__) => {
                 if (_fields.SelectedItem is not FieldRow) return;
                 if (_sourceSelection.SelectionLength > 0) _editor.Text = _sourceSelection.SelectedText;
-                else if (SingleValueSelected == null) { _notice.Text = "적용하려는 텍스트를 선택하세요."; return; }
                 if (SingleValueSelected != null)
                 {
                     SingleValueSelected(_editor.Text);
                     Close();
+                    return;
                 }
+                if (!_allowed()) { _notice.Text = "MSDS 등록 권한이 없습니다."; return; }
+                var changed = Changes();
+                if (changed.Count == 0) { _notice.Text = "적용하려는 텍스트를 선택하거나 값을 수정하세요."; return; }
+                if (ApplyChanges?.Invoke(changed) == true) Close();
             }, true));
             Grid.SetRow(sourcePanel,6);centerGrid.Children.Add(sourcePanel);
             var right = new DockPanel { Margin = new Thickness(10,0,0,0) };

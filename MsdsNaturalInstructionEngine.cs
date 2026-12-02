@@ -15,6 +15,30 @@ namespace QCS;
 internal static class MsdsNaturalInstructionEngine
 {
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromMinutes(6) };
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> NoTemperatureModels = new(StringComparer.OrdinalIgnoreCase);
+
+    private static bool ContainsCorruptedControlChars(string text)
+    {
+        foreach (char ch in text)
+        {
+            if (ch == '\uFFFD') return true;
+            if (ch < ' ' && ch != '\r' && ch != '\n' && ch != '\t') return true;
+        }
+        return false;
+    }
+
+    private static Dictionary<string, object> BuildPayload(string model, object content, bool includeTemperature)
+    {
+        var payload = new Dictionary<string, object>
+        {
+            ["model"] = model,
+            ["input"] = new[] { new { role = "user", content } },
+            ["text"] = new { format = new { type = "json_object" } }
+        };
+        if (includeTemperature && !NoTemperatureModels.ContainsKey(model))
+            payload["temperature"] = 0;
+        return payload;
+    }
     internal sealed record Rule(string Id, string Field, string Kind, string Text, string Scope, string Supplier, string Product, string Material, string Graco, string Condition, int Sequence, int Version, string? ReplacesId = null)
     {
         public string ScopeLabel => Scope switch
@@ -156,13 +180,50 @@ internal static class MsdsNaturalInstructionEngine
                 pdf ??= await File.ReadAllBytesAsync(pdfPath,ct);
                 content.Add(new { type="input_file", filename=Path.GetFileName(pdfPath), file_data="data:application/pdf;base64,"+Convert.ToBase64String(pdf) });
             }
-            var payload = new { model, input=new[]{new {role="user",content}}, text=new {format=new {type="json_object"}} };
-            using var req = new HttpRequestMessage(HttpMethod.Post,"https://api.openai.com/v1/responses");
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer",key);
-            req.Content = new StringContent(JsonSerializer.Serialize(payload),Encoding.UTF8,"application/json");
-            using var response = await Client.SendAsync(req,ct);
-            if (!response.IsSuccessStatusCode) throw new InvalidOperationException($"자연어 교정 API 오류 {(int)response.StatusCode}");
-            using var envelope = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            string responseBody = "";
+            int statusCode = 0;
+            bool ok = false;
+            for (int attempt = 0; attempt <= 2; attempt++)
+            {
+                ct.ThrowIfCancellationRequested();
+                bool sentTemp = !NoTemperatureModels.ContainsKey(model);
+                using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                attemptCts.CancelAfter(TimeSpan.FromSeconds(120));
+                try
+                {
+                    using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/responses");
+                    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+                    req.Content = new StringContent(JsonSerializer.Serialize(BuildPayload(model, content, sentTemp)), Encoding.UTF8, "application/json");
+                    using var response = await Client.SendAsync(req, attemptCts.Token);
+                    statusCode = (int)response.StatusCode;
+                    responseBody = await response.Content.ReadAsStringAsync(attemptCts.Token);
+                    ok = response.IsSuccessStatusCode;
+                    if (!ok && sentTemp && statusCode == 400 && responseBody.Contains("temperature", StringComparison.OrdinalIgnoreCase))
+                    {
+                        NoTemperatureModels[model] = 1;
+                        using var retryReq = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/responses");
+                        retryReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+                        retryReq.Content = new StringContent(JsonSerializer.Serialize(BuildPayload(model, content, false)), Encoding.UTF8, "application/json");
+                        using var retryResp = await Client.SendAsync(retryReq, attemptCts.Token);
+                        statusCode = (int)retryResp.StatusCode;
+                        responseBody = await retryResp.Content.ReadAsStringAsync(attemptCts.Token);
+                        ok = retryResp.IsSuccessStatusCode;
+                    }
+                    if (ok) break;
+                    if (statusCode is not (429 or 500 or 502 or 503 or 504) || attempt == 2)
+                        throw new InvalidOperationException($"자연어 교정 API 오류 {statusCode}");
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    if (attempt == 2) throw new InvalidOperationException("자연어 교정 API 응답 시간 초과");
+                }
+                catch (HttpRequestException ex)
+                {
+                    if (attempt == 2) throw new InvalidOperationException($"자연어 교정 API 네트워크 오류: {ex.Message}");
+                }
+                await Task.Delay(TimeSpan.FromSeconds(3 * (attempt + 1)), ct);
+            }
+            using var envelope = JsonDocument.Parse(responseBody);
             var root = envelope.RootElement;
             if (root.GetProperty("status").GetString() != "completed") throw new InvalidOperationException("자연어 교정 응답 미완료");
             var texts = new List<string>();
@@ -188,6 +249,7 @@ internal static class MsdsNaturalInstructionEngine
                 if (v.ValueKind != JsonValueKind.String) continue;
                 string value=v.GetString()?.Trim() ?? "";
                 if(value.Length==0) continue;
+                if(ContainsCorruptedControlChars(value)) { errors[index]="제어문자 또는 깨진 문자가 포함되어 교정을 거부했습니다."; continue; }
                 if(!extract && Eq(rule.Field,"twa") && System.Text.RegularExpressions.Regex.IsMatch(value,@"\d\s*(?:hr|hours?|시간|h)\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase) && !System.Text.RegularExpressions.Regex.IsMatch(prior[index],@"\d\s*(?:hr|hours?|시간|h)\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase)) { errors[index]="기존 추출값에 없는 노출시간이 추가되어 교정을 거부했습니다."; continue; }
                 bool unchanged = value == row.FinalValue;
                 if (unchanged && !extract) { outcomes[index]="UNCHANGED"; errors[index]=null; continue; }

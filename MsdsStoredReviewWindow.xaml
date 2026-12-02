@@ -3,6 +3,15 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="MSDS 분석결과 · 변경이력" Width="1060" Height="740" MinWidth="680" MinHeight="440"
  WindowStartupLocation="CenterOwner">
+ <Window.Resources>
+  <Style x:Key="CellTooltipText" TargetType="TextBlock">
+   <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+   <Setter Property="VerticalAlignment" Value="Center"/>
+   <Setter Property="Padding" Value="4,0"/>
+   <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+   <Setter Property="ToolTipService.ShowDuration" Value="30000"/>
+  </Style>
+ </Window.Resources>
  <Grid Margin="12">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="3*"/><RowDefinition Height="6"/><RowDefinition Height="2*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <DockPanel Margin="0,0,0,8">
@@ -11,12 +20,23 @@
    </ComboBox>
    <TextBlock x:Name="Heading" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
   </DockPanel>
-  <DataGrid x:Name="AnalysisGrid" Grid.Row="1" Style="{StaticResource QcsGrid}" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" SelectionChanged="Analysis_Changed">
+  <DataGrid x:Name="AnalysisGrid" Grid.Row="1" Style="{StaticResource QcsGrid}" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" SelectionChanged="Analysis_Changed" CellEditEnding="Analysis_CellEditEnding" MouseDoubleClick="Analysis_DoubleClick">
+   <DataGrid.ContextMenu>
+    <ContextMenu Opened="AnalysisMenu_Opened">
+     <MenuItem x:Name="CopyOriginalMenu" Header="최초 추출값 복사" Click="CopyOriginal_Click"/>
+     <MenuItem x:Name="CopyCorrectionMenu" Header="AI 교정값 복사" Click="CopyCorrection_Click"/>
+     <MenuItem x:Name="CopyModifiedMenu" Header="사용자 수정값 복사" Click="CopyModified_Click"/>
+     <Separator x:Name="EditMenuSeparator"/>
+     <MenuItem x:Name="RestoreOriginalMenu" Header="최초 추출값으로 복원" Click="RestoreOriginal_Click"/>
+     <MenuItem x:Name="RestoreCorrectionMenu" Header="AI 교정값으로 복원" Click="RestoreCorrection_Click"/>
+     <MenuItem x:Name="SearchValueMenu" Header="항목값 검색..." Click="SearchValue_Click"/>
+    </ContextMenu>
+   </DataGrid.ContextMenu>
    <DataGrid.Columns>
-    <DataGridTextColumn Header="항목명 / 성분" Binding="{Binding Label}" Width="1.15*"/>
-    <DataGridTextColumn Header="최초 추출값" Binding="{Binding Original}" Width="*"/>
-    <DataGridTextColumn Header="AI 교정값" Binding="{Binding Correction}" Width="*"/>
-    <DataGridTextColumn Header="사용자 수정값" Binding="{Binding Modified}" Width="*"/>
+    <DataGridTextColumn Header="항목명 / 성분" Binding="{Binding Label}" Width="1.15*" IsReadOnly="True" ElementStyle="{StaticResource CellTooltipText}"/>
+    <DataGridTextColumn Header="최초 추출값" Binding="{Binding Original}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource CellTooltipText}"/>
+    <DataGridTextColumn Header="AI 교정값" Binding="{Binding Correction}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource CellTooltipText}"/>
+    <DataGridTextColumn x:Name="ModifiedColumn" Header="사용자 수정값" Binding="{Binding EditModified, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource CellTooltipText}"/>
    </DataGrid.Columns>
   </DataGrid>
   <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" Background="#E2EAF4"/>
@@ -24,12 +44,12 @@
    <TabItem Header="AI 교정 내역">
     <DataGrid x:Name="CorrectionGrid" Style="{StaticResource QcsGrid}" IsReadOnly="True" AutoGenerateColumns="False">
      <DataGrid.Columns>
-      <DataGridTextColumn Header="순서" Binding="{Binding Sequence}" Width="55"/>
-      <DataGridTextColumn Header="지침명" Binding="{Binding Instruction}" Width="*"/>
-      <DataGridTextColumn Header="버전" Binding="{Binding Version}" Width="60"/>
-      <DataGridTextColumn Header="교정 전" Binding="{Binding Before}" Width="*"/>
-      <DataGridTextColumn Header="교정 후" Binding="{Binding After}" Width="*"/>
-      <DataGridTextColumn Header="결과" Binding="{Binding Status}" Width="95"/>
+      <DataGridTextColumn Header="순서" Binding="{Binding Sequence}" Width="55" ElementStyle="{StaticResource CellTooltipText}"/>
+      <DataGridTextColumn Header="지침명" Binding="{Binding Instruction}" Width="*" ElementStyle="{StaticResource CellTooltipText}"/>
+      <DataGridTextColumn Header="버전" Binding="{Binding Version}" Width="60" ElementStyle="{StaticResource CellTooltipText}"/>
+      <DataGridTextColumn Header="교정 전" Binding="{Binding Before}" Width="*" ElementStyle="{StaticResource CellTooltipText}"/>
+      <DataGridTextColumn Header="교정 후" Binding="{Binding After}" Width="*" ElementStyle="{StaticResource CellTooltipText}"/>
+      <DataGridTextColumn Header="결과" Binding="{Binding Status}" Width="95" ElementStyle="{StaticResource CellTooltipText}"/>
      </DataGrid.Columns>
     </DataGrid>
    </TabItem>
@@ -41,11 +61,11 @@
        <Border Background="#E2EAF5" Padding="8,4"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/></Border>
       </DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></DataGrid.GroupStyle>
       <DataGrid.Columns>
-       <DataGridTextColumn Header="처리일시" Binding="{Binding When}" Width="150"/>
-       <DataGridTextColumn Header="작업자" Binding="{Binding User}" Width="100"/>
-       <DataGridTextColumn Header="작업 유형" Binding="{Binding Operation}" Width="100"/>
-       <DataGridTextColumn Header="변경 전" Binding="{Binding Before}" Width="*"/>
-       <DataGridTextColumn Header="변경 후" Binding="{Binding After}" Width="*"/>
+       <DataGridTextColumn Header="처리일시" Binding="{Binding When}" Width="150" ElementStyle="{StaticResource CellTooltipText}"/>
+       <DataGridTextColumn Header="작업자" Binding="{Binding User}" Width="100" ElementStyle="{StaticResource CellTooltipText}"/>
+       <DataGridTextColumn Header="작업 유형" Binding="{Binding Operation}" Width="100" ElementStyle="{StaticResource CellTooltipText}"/>
+       <DataGridTextColumn Header="변경 전" Binding="{Binding Before}" Width="*" ElementStyle="{StaticResource CellTooltipText}"/>
+       <DataGridTextColumn Header="변경 후" Binding="{Binding After}" Width="*" ElementStyle="{StaticResource CellTooltipText}"/>
       </DataGrid.Columns>
      </DataGrid>
     </DockPanel>

@@ -162,19 +162,19 @@ namespace QCS
             using var common = new SqliteConnection(DatabaseManager.GetConnectionString("common"));
             common.Open();
             using var cmd = common.CreateCommand();
-            cmd.CommandText = @"SELECT zx_code_num1 FROM zx_code_mstr
+            cmd.CommandText = @"SELECT zx_code_cmmt FROM zx_code_mstr
                 WHERE zx_code_fldname=$field AND (zx_code_value='' OR zx_code_value IS NULL)";
             cmd.Parameters.AddWithValue("$field", NextRevisionField);
             var numbers = new List<long>();
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
-                if (reader.IsDBNull(0))
-                    throw new InvalidOperationException("대장 개정번호(zx_code_num1)가 비어 있습니다.");
-                numbers.Add(Convert.ToInt64(reader.GetValue(0)));
+                if (reader.IsDBNull(0) || !long.TryParse(reader.GetValue(0)?.ToString()?.Trim(), out var parsed))
+                    throw new InvalidOperationException("대장 개정번호(zx_code_cmmt)가 올바르지 않습니다.");
+                numbers.Add(parsed);
             }
             if (numbers.Count != 1 || numbers[0] <= 0)
-                throw new InvalidOperationException("공통코드 MSDS_REV_NEXT_NUMBER의 zx_code_num1 설정을 확인해 주세요.");
+                throw new InvalidOperationException("공통코드 MSDS_REV_NEXT_NUMBER의 zx_code_cmmt 설정을 확인해 주세요.");
             return numbers[0];
         }
 
@@ -182,21 +182,21 @@ namespace QCS
         {
             using var cmd = db.CreateCommand();
             cmd.Transaction = tx;
-            cmd.CommandText = @"SELECT zx_code_num1 FROM common.zx_code_mstr
-                WHERE zx_code_fldname=$field AND zx_code_value=''";
+            cmd.CommandText = @"SELECT zx_code_cmmt FROM common.zx_code_mstr
+                WHERE zx_code_fldname=$field AND (zx_code_value='' OR zx_code_value IS NULL)";
             cmd.Parameters.AddWithValue("$field", NextRevisionField);
             var numbers = new List<long>();
             using (var reader = cmd.ExecuteReader())
             {
                 while (reader.Read())
                 {
-                    if (reader.IsDBNull(0))
-                        throw new InvalidOperationException("다음 대장 개정번호(zx_code_num1)가 비어 있습니다.");
-                    numbers.Add(reader.GetInt64(0));
+                    if (reader.IsDBNull(0) || !long.TryParse(reader.GetValue(0)?.ToString()?.Trim(), out var parsed))
+                        throw new InvalidOperationException("다음 대장 개정번호(zx_code_cmmt)가 올바르지 않습니다.");
+                    numbers.Add(parsed);
                 }
             }
             if (numbers.Count != 1 || numbers[0] <= 0)
-                throw new InvalidOperationException("공통코드 MSDS_REV_NEXT_NUMBER의 zx_code_num1에 다음 대장 개정번호를 정확히 1건 설정해 주세요.");
+                throw new InvalidOperationException("공통코드 MSDS_REV_NEXT_NUMBER의 zx_code_cmmt에 다음 대장 개정번호를 정확히 1건 설정해 주세요.");
             var next = numbers[0];
             using var check = db.CreateCommand();
             check.Transaction = tx;

@@ -99,6 +99,15 @@ namespace QCS
         {
             InitializeComponent();
             Closed += (_, _) => { foreach (var tab in MainTabControl.Items.OfType<System.Windows.Controls.TabItem>()) if (tab.Content is MsdsLearningManagementView learning) learning.CloseDiagnostic(); };
+            MainTabControl.SelectionChanged += (_, e) =>
+            {
+                if (!ReferenceEquals(e.OriginalSource, MainTabControl)) return;
+                foreach (var removed in e.RemovedItems.OfType<System.Windows.Controls.TabItem>())
+                {
+                    if (removed.Content is MsdsRegistrationView reg) reg.CloseAnalysisReview();
+                    else if (removed.Content is MsdsManagementView mgmt) mgmt.CloseAnalysisReview();
+                }
+            };
             // Windows identity can be shown without a database connection.
             // Name, department and activation state will be loaded from QCS_USERS
             // after DatabaseManager integration is available.

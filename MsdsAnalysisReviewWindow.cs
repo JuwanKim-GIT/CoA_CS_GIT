@@ -134,16 +134,38 @@ internal sealed class MsdsAnalysisReviewWindow : Window
         grid.Resources[SystemColors.InactiveSelectionHighlightTextBrushKey]=Paint(30,58,95);
         foreach(var c in columns) {
             var style=new Style(typeof(TextBlock));
-            style.Setters.Add(new Setter(TextBlock.TextWrappingProperty,TextWrapping.NoWrap));
+            style.Setters.Add(new Setter(TextBlock.TextWrappingProperty,TextWrapping.Wrap));
             style.Setters.Add(new Setter(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis));
             style.Setters.Add(new Setter(TextBlock.LineStackingStrategyProperty,LineStackingStrategy.BlockLineHeight));
             style.Setters.Add(new Setter(TextBlock.LineHeightProperty,17d));
-            style.Setters.Add(new Setter(TextBlock.PaddingProperty,new Thickness(8,0,8,0)));
+            style.Setters.Add(new Setter(TextBlock.PaddingProperty,new Thickness(8,4,8,4)));
             if(c.Path=="Correction"||c.Path=="User") style.Setters.Add(new Setter(TextBlock.ForegroundProperty,c.Path=="Correction"?Paint(37,99,235):Paint(21,128,61)));
             style.Setters.Add(new Setter(TextBlock.VerticalAlignmentProperty,VerticalAlignment.Center));
             style.Setters.Add(new Setter(FrameworkElement.ToolTipProperty,new Binding(c.Path == "Item" ? "ItemTooltip" : c.Path)));
-            grid.Columns.Add(new DataGridTextColumn { Header=c.Header, Binding=new Binding(c.Path) { Converter=SingleLineConverter.Instance }, Width=new DataGridLength(c.Width,DataGridLengthUnitType.Star), ElementStyle=style });
+            grid.Columns.Add(new DataGridTextColumn { Header=c.Header, Binding=new Binding(c.Path), Width=new DataGridLength(c.Width,DataGridLengthUnitType.Star), ElementStyle=style });
         }
+        grid.PreviewMouseDoubleClick += (_, e) =>
+        {
+            if (e.OriginalSource is not DependencyObject source) return;
+            DependencyObject? cur = source;
+            System.Windows.Controls.Primitives.Thumb? thumb = null;
+            while (cur != null)
+            {
+                if (cur is System.Windows.Controls.Primitives.Thumb t) { thumb = t; break; }
+                cur = System.Windows.Media.VisualTreeHelper.GetParent(cur);
+            }
+            if (thumb == null || thumb.Name != "PART_BottomHeaderGripper") return;
+            cur = thumb;
+            DataGridRow? row = null;
+            while (cur != null)
+            {
+                if (cur is DataGridRow r) { row = r; break; }
+                cur = System.Windows.Media.VisualTreeHelper.GetParent(cur);
+            }
+            if (row == null) return;
+            row.Height = double.IsNaN(row.Height) ? grid.MinRowHeight : double.NaN;
+            e.Handled = true;
+        };
     }
     private Button Action(string name, Action action) { var b=new Button { Content=name, MinWidth=100, Height=34, Margin=new Thickness(4), Style=TryFindResource("QcsPrimaryButton") as Style }; b.Click+=(_,_)=>action(); return b; }
     internal MsdsAnalysisReviewWindow(MsdsUnifiedMemory memory,string title,List<string[]>? logs,Action<bool, bool>? exportAnalysis=null,string materialType="",string analysisTime="",string gracoCode="")
@@ -229,72 +251,66 @@ internal sealed class MsdsAnalysisReviewWindow : Window
         return System.Text.RegularExpressions.Regex.Replace(text, @"\s*([,;()℃℉])\s*", "$1");
     }
 
-    private static bool Equivalent(string field, string previous, string current)
+    private static bool Equivalent(string previous, string current)
     {
-        if (field is "oral_ld50" or "dermal_ld50" or "inhalation_lc50")
-            return ToxicityTokens(field, previous).SequenceEqual(ToxicityTokens(field, current),
-                StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(previous) || string.IsNullOrWhiteSpace(current))
+            return false;
 
-        previous = Normalize(previous).TrimEnd('.');
-        current = Normalize(current).TrimEnd('.');
-        if (previous == current) return true;
+        // 1. 공백·줄바꿈·구두점 차이만 있는 경우 동일 처리
+        static string StripPunctuation(string text) =>
+            System.Text.RegularExpressions.Regex.Replace(Normalize(text), @"[\s,.;:：()\[\]·\-]+", "");
+        if (string.Equals(StripPunctuation(previous), StripPunctuation(current), StringComparison.OrdinalIgnoreCase))
+            return true;
 
-        if (field is "LelBox" or "UelBox")
-        {
-            var pattern = field == "LelBox" ? @"^(?:하한\s*:\s*)?" : @"^(?:상한\s*:\s*)?";
-            const string value = @"(?<number>[0-9]+(?:\.[0-9]+)?)\s*%(?:\((?<material>[^()]+)\))?$";
-            var oldLimit = System.Text.RegularExpressions.Regex.Match(previous, pattern + value);
-            var newLimit = System.Text.RegularExpressions.Regex.Match(current, pattern + value);
-            if (!oldLimit.Success || !newLimit.Success ||
-                oldLimit.Groups["number"].Value != newLimit.Groups["number"].Value) return false;
-            string oldMaterial = oldLimit.Groups["material"].Value;
-            string newMaterial = newLimit.Groups["material"].Value;
-            return oldMaterial.Length == 0 || newMaterial.Length == 0 ||
-                string.Equals(oldMaterial, newMaterial, StringComparison.OrdinalIgnoreCase);
-        }
-
-        if (field == "PersonalProtectionBox")
-        {
-            const string standard = @"^(.+?)\s+conforming to\s+[A-Z]{2,}\s*\d[\w./ -]*$";
-            var oldProtection = System.Text.RegularExpressions.Regex.Match(previous, standard,
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            var newProtection = System.Text.RegularExpressions.Regex.Match(current, standard,
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            if ((oldProtection.Success && oldProtection.Groups[1].Value == current) ||
-                (newProtection.Success && newProtection.Groups[1].Value == previous)) return true;
-        }
-
-        // Only a trailing qualifier may be omitted. Two explicit qualifiers must agree.
+        // 2. 뒤쪽 괄호 부가설명 유무만 다른 경우
+        string pNorm = Normalize(previous).TrimEnd('.');
+        string cNorm = Normalize(current).TrimEnd('.');
         const string supplemental = @"^([^()]+)\(([^()]+)\)$";
-        var oldValue = System.Text.RegularExpressions.Regex.Match(previous, supplemental);
-        var newValue = System.Text.RegularExpressions.Regex.Match(current, supplemental);
-        return (oldValue.Success && oldValue.Groups[1].Value == current) ||
-            (newValue.Success && newValue.Groups[1].Value == previous);
+        var oldVal = System.Text.RegularExpressions.Regex.Match(pNorm, supplemental);
+        var newVal = System.Text.RegularExpressions.Regex.Match(cNorm, supplemental);
+        if ((oldVal.Success && string.Equals(oldVal.Groups[1].Value.Trim(), cNorm, StringComparison.OrdinalIgnoreCase)) ||
+            (newVal.Success && string.Equals(newVal.Groups[1].Value.Trim(), pNorm, StringComparison.OrdinalIgnoreCase)))
+            return true;
+
+        // 3. 공통 수치·부등호·단위·시간 비교 (독성치·인화점·LEL/UEL·TWA/STEL 등 전체 항목 공통)
+        var oldMeasures = ExtractMeasurements(previous);
+        var newMeasures = ExtractMeasurements(current);
+        return oldMeasures.Count > 0 && oldMeasures.SequenceEqual(newMeasures, StringComparer.OrdinalIgnoreCase);
     }
 
-    private static IEnumerable<string> ToxicityTokens(string field, string value)
+    private static List<string> ExtractMeasurements(string text)
     {
-        var (endpoint, route) = field switch
+        const string pattern = @"(?<ineq>[<>≤≥]=?|[<>])?\s*(?<num>\d+(?:\.\d+)?)\s*(?<unit>mg/m[³3]|mg/kg|g/kg|µg/kg|μg/kg|mg/l|g/l|ppm|ppb|mmHg|kPa|hPa|Pa|°\s*[CF]|℃|℉|%|mg|kg|g|µg|μg|시간|hrs?|h\b|분|mins?|초)";
+        var matches = System.Text.RegularExpressions.Regex.Matches(text, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var list = new List<string>(matches.Count);
+        foreach (System.Text.RegularExpressions.Match m in matches)
         {
-            "oral_ld50" => ("LD50", "경구|oral"),
-            "dermal_ld50" => ("LD50", "경피|dermal"),
-            _ => ("LC50", "흡입|inhalation")
-        };
-
-        // Keep multiple results in their original order so species stay paired with their doses.
-        var groups = System.Text.RegularExpressions.Regex.Split(value.Trim().TrimEnd('.'), @"\r?\n|;|(?<!\d),|,(?!\d)");
-        foreach (var group in groups)
-        {
-            string text = System.Text.RegularExpressions.Regex.Replace(group,
-                $@"(?<![\p{{L}}\d])(?:{endpoint}|{route})(?![\p{{L}}\d])", " ",
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            text = System.Text.RegularExpressions.Regex.Replace(text, @"(?<=\d)\s+(?=(?:mg|g|µg|μg|ppm)\b)", "");
-            text = System.Text.RegularExpressions.Regex.Replace(text, @"(?<=[<>≤≥=])\s+(?=\d)", "");
-            foreach (var token in System.Text.RegularExpressions.Regex.Split(text, @"[\s():：]+")
-                .Where(token => token.Length > 0).OrderBy(token => token, StringComparer.OrdinalIgnoreCase))
-                yield return token;
-            yield return "\n";
+            string ineq = m.Groups["ineq"].Value switch
+            {
+                "<=" => "≤",
+                ">=" => "≥",
+                var x => x
+            };
+            string num = decimal.TryParse(m.Groups["num"].Value, System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out var d)
+                ? d.ToString("0.############################", System.Globalization.CultureInfo.InvariantCulture)
+                : m.Groups["num"].Value;
+            string rawUnit = System.Text.RegularExpressions.Regex.Replace(m.Groups["unit"].Value, @"\s+", "").ToLowerInvariant();
+            string unit = rawUnit switch
+            {
+                "mg/m3" => "mg/m³",
+                "μg/kg" => "µg/kg",
+                "μg" => "µg",
+                "°c" => "℃",
+                "°f" => "℉",
+                "hr" or "hrs" or "h" => "시간",
+                "min" or "mins" => "분",
+                _ => rawUnit
+            };
+            list.Add(ineq + num + unit);
         }
+        list.Sort(StringComparer.OrdinalIgnoreCase);
+        return list;
     }
 
     private static (string Cas, string Name) Identity(MsdsUnifiedMemory.Row row) =>
@@ -308,11 +324,12 @@ internal sealed class MsdsAnalysisReviewWindow : Window
         user.IsReadOnly = false;
         user.Binding = new Binding(nameof(DisplayRow.User)) { Mode = System.Windows.Data.BindingMode.TwoWay };
         var userTemplate = new FrameworkElementFactory(typeof(TextBlock));
-        userTemplate.SetBinding(TextBlock.TextProperty, new Binding(nameof(DisplayRow.User)) { Converter = SingleLineConverter.Instance });
+        userTemplate.SetBinding(TextBlock.TextProperty, new Binding(nameof(DisplayRow.User)));
         userTemplate.SetBinding(FrameworkElement.ToolTipProperty, new Binding(nameof(DisplayRow.User)));
+        userTemplate.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
         userTemplate.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
         userTemplate.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
-        userTemplate.SetValue(TextBlock.MarginProperty, new Thickness(8,0,8,0));
+        userTemplate.SetValue(TextBlock.MarginProperty, new Thickness(8,4,8,4));
         var editTemplate = new FrameworkElementFactory(typeof(TextBox));
         editTemplate.SetBinding(TextBox.TextProperty, new Binding(nameof(DisplayRow.User)) {
             Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged });
@@ -340,10 +357,11 @@ internal sealed class MsdsAnalysisReviewWindow : Window
         }));
         panel.AppendChild(button);
         var text = new FrameworkElementFactory(typeof(TextBlock));
-        text.SetBinding(TextBlock.TextProperty, new Binding(nameof(DisplayRow.Previous)) { Converter = SingleLineConverter.Instance });
+        text.SetBinding(TextBlock.TextProperty, new Binding(nameof(DisplayRow.Previous)));
         text.SetBinding(FrameworkElement.ToolTipProperty, new Binding(nameof(DisplayRow.Previous)));
-        text.SetValue(TextBlock.MarginProperty, new Thickness(8,0,4,0));
+        text.SetValue(TextBlock.MarginProperty, new Thickness(8,4,4,4));
         text.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
+        text.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
         text.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
         panel.AppendChild(text);
         _values.Columns.Insert(1, new DataGridTemplateColumn {
@@ -488,8 +506,8 @@ internal sealed class MsdsAnalysisReviewWindow : Window
             var key = (row.Order, row.FieldCode);
             bool drafted = _draft.TryGetValue(key, out var draft);
             string current = drafted ? draft.Value : row.FinalValue;
-            bool different = _prior != null && (old == null || missing || old.FinalValue != current);
-            bool equivalent = different && old != null && !missing && Equivalent(row.FieldCode, old.FinalValue, current);
+            bool different = _prior != null && row.FieldCode != "FileNameBox" && (old == null || missing || old.FinalValue != current);
+            bool equivalent = different && old != null && !missing && Equivalent(old.FinalValue, current);
             bool visible = _filter.SelectedIndex switch
             {
                 1 => row.ValueCorrection != null,
@@ -510,6 +528,7 @@ internal sealed class MsdsAnalysisReviewWindow : Window
         foreach (var row in _memory.Basics)
             Add(row, priorRows.FirstOrDefault(r => !r.Order.HasValue && r.FieldCode == row.FieldCode));
 
+        bool isAllFilter = _filter.SelectedIndex == 0;
         items.Add(new DisplayRow { Item = "구성성분" });
         foreach (var group in groups)
         {
@@ -519,10 +538,22 @@ internal sealed class MsdsAnalysisReviewWindow : Window
             var old = matches.Count == 1 && groups.Count(g => Identity(g.First()) == identity) == 1 ? matches[0] : null;
             string groupKey = "current:" + group.Key;
             bool collapsed = _collapsed.Contains(groupKey);
+            int beforeCount = items.Count;
             items.Add(new DisplayRow { Group = groupKey, Item = $"{(collapsed ? "▸" : "▾")} {first.IngredientName} ({first.CasNumber})" });
-            if (collapsed) continue;
+            if (collapsed)
+            {
+                if (!isAllFilter) items.RemoveAt(beforeCount);
+                continue;
+            }
+            int headerIndex = beforeCount;
             foreach (var row in group)
                 Add(row, old?.FirstOrDefault(r => r.FieldCode == row.FieldCode));
+            if (!isAllFilter && items.Count == headerIndex + 1)
+            {
+                items.RemoveAt(headerIndex);
+                continue;
+            }
+            if (isAllFilter)
             {
                 if (!_references.TryGetValue(first.CasNumber, out var refs))
                 {
@@ -543,10 +574,17 @@ internal sealed class MsdsAnalysisReviewWindow : Window
             var first = group.First();
             string groupKey = "previous:" + group.Key;
             bool collapsed = _collapsed.Contains(groupKey);
+            int headerIndex = items.Count;
             items.Add(new DisplayRow { Group = groupKey, Item = $"{(collapsed ? "▸" : "▾")} {first.IngredientName} ({first.CasNumber}) · 이번 분석에 없음" });
-            if (collapsed) continue;
+            if (collapsed)
+            {
+                if (!isAllFilter) items.RemoveAt(headerIndex);
+                continue;
+            }
             foreach (var row in group)
                 Add(new MsdsUnifiedMemory.Row { FieldName = row.FieldName }, row, true);
+            if (!isAllFilter && items.Count == headerIndex + 1)
+                items.RemoveAt(headerIndex);
         }
         _total.Text = $"{rows.Count} 건";
         _corrected.Text = $"{rows.Count(r => r.ValueCorrection != null)} 건";

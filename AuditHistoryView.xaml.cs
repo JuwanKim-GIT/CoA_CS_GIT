@@ -75,11 +75,11 @@ namespace QCS
                 {
                     common.Open();
                     using var cmd = common.CreateCommand();
-                    cmd.CommandText = "SELECT zx_code_num1 FROM zx_code_mstr WHERE zx_code_fldname=$field AND (zx_code_value='' OR zx_code_value IS NULL)";
+                    cmd.CommandText = "SELECT zx_code_cmmt FROM zx_code_mstr WHERE zx_code_fldname=$field AND (zx_code_value='' OR zx_code_value IS NULL)";
                     cmd.Parameters.AddWithValue("$field", "MSDS_REV_NEXT_NUMBER");
                     var numbers = new List<long>();
                     using var reader = cmd.ExecuteReader();
-                    while (reader.Read()) if (!reader.IsDBNull(0)) numbers.Add(Convert.ToInt64(reader.GetValue(0)));
+                    while (reader.Read()) if (!reader.IsDBNull(0) && long.TryParse(reader.GetValue(0)?.ToString()?.Trim(), out var parsed)) numbers.Add(parsed);
                     if (numbers.Count != 1 || numbers[0] <= 0) throw new InvalidOperationException("현재 진행중인 대장 REV 설정이 유효하지 않습니다.");
                     pending = numbers[0];
                 }
@@ -248,10 +248,13 @@ namespace QCS
                 using var db = new SqliteConnection(DatabaseManager.GetConnectionString("msds"));
                 db.Open();
                 using var cmd = db.CreateCommand();
-                cmd.CommandText = @"SELECT audit_log_graco_code, audit_log_datetime, audit_log_user_id,
-                        audit_log_action, audit_log_product_name, audit_log_rev_no, audit_log_content, audit_log_msds_id
-                    FROM audit_log_hist WHERE audit_log_rev_no BETWEEN $from AND $rev
-                    ORDER BY audit_log_graco_code COLLATE NOCASE, audit_log_datetime DESC, audit_log_user_id COLLATE NOCASE";
+                cmd.CommandText = @"SELECT h.audit_log_graco_code, h.audit_log_datetime, h.audit_log_user_id,
+                        h.audit_log_action, h.audit_log_product_name, h.audit_log_rev_no, h.audit_log_content, h.audit_log_msds_id,
+                        COALESCE(NULLIF(m.msds_revision_no_mod, ''), NULLIF(m.msds_revision_no_ai, ''), '')
+                    FROM audit_log_hist h
+                    LEFT JOIN msds_mstr m ON CAST(m.msds_msds_id AS TEXT) = CAST(h.audit_log_msds_id AS TEXT)
+                    WHERE h.audit_log_rev_no BETWEEN $from AND $rev
+                    ORDER BY h.audit_log_graco_code COLLATE NOCASE, h.audit_log_datetime DESC, h.audit_log_user_id COLLATE NOCASE";
                 long previous = FindComparisonRevision(selected.Number)?.Number ?? 0;
                 long from = ReadCancellations(db).Keys
                     .Where(number => number > previous && number < selected.Number)
@@ -273,6 +276,7 @@ namespace QCS
                     };
                     string msdsRevision = FinalAuditValue(fields.Where(field => field.Table == "msds_mstr" &&
                         field.RecordId == msdsId), "msds_revision_no");
+                    if (string.IsNullOrWhiteSpace(msdsRevision)) msdsRevision = SqlText(reader, 8);
                     _all.Add(new AuditItem(SqlText(reader, 0), SqlText(reader, 1), SqlText(reader, 2),
                         SqlText(reader, 3), SqlText(reader, 4), reader.GetInt64(5), content, msdsId, msdsRevision, operation));
                 }
@@ -1160,7 +1164,7 @@ namespace QCS
             long? firstCancelled = ReadCancellations(db).Keys
                 .Where(number => number > (basis?.Number ?? 0) && number < revision)
                 .OrderBy(number => number).Select(number => (long?)number).FirstOrDefault();
-            var (newCodes, updatedCodes) = ReadRevisionCodes(db, firstCancelled ?? revision, revision);
+            var (newCodes, updatedCodes, _) = ReadRevisionCodes(db, firstCancelled ?? revision, revision);
             static int Count(List<InventoryLine> lines, SortedSet<string> codes) =>
                 lines.Select(line => line.Cells[0]).Where(codes.Contains).Distinct(StringComparer.OrdinalIgnoreCase).Count();
             var output = QcsExportPaths.Output("MSDS_INVENTORY");
@@ -1263,10 +1267,10 @@ namespace QCS
             using var common = new SqliteConnection(DatabaseManager.GetConnectionString("common"));
             common.Open();
             using var cmd = common.CreateCommand();
-            cmd.CommandText = "SELECT zx_code_num1 FROM zx_code_mstr WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL)";
+            cmd.CommandText = "SELECT zx_code_cmmt FROM zx_code_mstr WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL)";
             var values = new List<long>();
             using var r = cmd.ExecuteReader();
-            while (r.Read()) if (!r.IsDBNull(0)) values.Add(Convert.ToInt64(r.GetValue(0)));
+            while (r.Read()) if (!r.IsDBNull(0) && long.TryParse(r.GetValue(0)?.ToString()?.Trim(), out var parsed)) values.Add(parsed);
             if (values.Count != 1 || values[0] < 1) throw new InvalidOperationException("진행중 REV 설정을 확인할 수 없습니다.");
             return values[0];
         }
@@ -1290,7 +1294,7 @@ namespace QCS
                 using (var verify = db.CreateCommand())
                 {
                     verify.Transaction = tx;
-                    verify.CommandText = "SELECT COUNT(*) FROM common.zx_code_mstr WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL) AND zx_code_num1=$rev";
+                    verify.CommandText = "SELECT COUNT(*) FROM common.zx_code_mstr WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL) AND CAST(TRIM(zx_code_cmmt) AS INTEGER)=$rev";
                     verify.Parameters.AddWithValue("$rev", rev);
                     if (Convert.ToInt64(verify.ExecuteScalar()) != 1)
                         throw new InvalidOperationException("진행중 REV가 변경되어 개정을 중단했습니다.");
@@ -1306,9 +1310,9 @@ namespace QCS
                 using (var update = db.CreateCommand())
                 {
                     update.Transaction = tx;
-                    update.CommandText = "UPDATE common.zx_code_mstr SET zx_code_num1=$next WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL) AND zx_code_num1=$rev";
+                    update.CommandText = "UPDATE common.zx_code_mstr SET zx_code_cmmt=$next WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL) AND CAST(TRIM(zx_code_cmmt) AS INTEGER)=$rev";
                     update.Parameters.AddWithValue("$rev", rev);
-                    update.Parameters.AddWithValue("$next", checked(rev + 1));
+                    update.Parameters.AddWithValue("$next", checked(rev + 1).ToString(CultureInfo.InvariantCulture));
                     if (update.ExecuteNonQuery() != 1) throw new InvalidOperationException("다음 REV 갱신에 실패했습니다.");
                 }
                 QcsAuditLog.RecordChange(this, tx, "대장 개정 관리", "REV_CONFIRM", rev.ToString("D4"), 1,
@@ -1325,7 +1329,7 @@ namespace QCS
             if (to.Number - from.Number > 1000) { SetStatus("개정이력 출력 범위는 최대 1,000개 REV까지 지정해 주세요."); return; }
             try
             {
-                var rows = new List<string[]> { new[] { "개정번호", "개정일자", "신규(Graco Code)", "개정(Graco Code)", "상태", "취소일시", "취소자", "취소 사유", "비고" } };
+                var rows = new List<string[]> { new[] { "개정번호", "개정일자", "신규(Graco Code)", "개정(Graco Code)", "일반 수정(Graco Code)", "상태", "취소일시", "취소자", "취소 사유", "비고" } };
                 using var db = new SqliteConnection(DatabaseManager.GetConnectionString("msds"));
                 db.Open();
                 var dateMap = new Dictionary<long, string>();
@@ -1350,15 +1354,15 @@ namespace QCS
                         .DefaultIfEmpty(0).Max();
                     long[] carried = cancellations.Keys.Where(number => number > previousValid && number < rev).OrderBy(number => number).ToArray();
                     long start = carried.Length == 0 ? rev : carried[0];
-                    var (newCodes, updatedCodes) = ReadRevisionCodes(db, start, rev);
+                    var (newCodes, updatedCodes, editedCodes) = ReadRevisionCodes(db, start, rev);
                     var cancelled = cancellations.GetValueOrDefault(rev);
                     string state = cancelled.When != null ? "취소" : dateMap.ContainsKey(rev) ? "확정" : "진행중";
                     string note = carried.Length == 0 ? "" : string.Join(", ", carried.Select(number => $"REV {number:D4}")) + " 취소 후 변경분 포함";
-                    var ns = newCodes.ToList(); var us = updatedCodes.ToList();
-                    var count = Math.Max(1, Math.Max(ns.Count, us.Count));
+                    var ns = newCodes.ToList(); var us = updatedCodes.ToList(); var es = editedCodes.ToList();
+                    var count = Math.Max(1, Math.Max(ns.Count, Math.Max(us.Count, es.Count)));
                     for (int i = 0; i < count; i++)
                         rows.Add(new[] { rev.ToString("D4"), dateMap.GetValueOrDefault(rev, ""), i < ns.Count ? ns[i] : "",
-                            i < us.Count ? us[i] : "", state, cancelled.When ?? "", cancelled.User ?? "", cancelled.Reason ?? "", note });
+                            i < us.Count ? us[i] : "", i < es.Count ? es[i] : "", state, cancelled.When ?? "", cancelled.User ?? "", cancelled.Reason ?? "", note });
                 }
                 OpenExcelWorkbook(new() { ("개정이력", rows) });
                 SetStatus("개정이력 Excel을 열었습니다. 저장 여부는 Excel에서 직접 선택해 주세요.");
@@ -1366,10 +1370,11 @@ namespace QCS
             catch (Exception ex) { ShowError("개정이력 출력 실패", ex); }
         }
 
-        private static (SortedSet<string> New, SortedSet<string> Updated) ReadRevisionCodes(SqliteConnection db, long from, long to)
+        private static (SortedSet<string> New, SortedSet<string> Updated, SortedSet<string> Edited) ReadRevisionCodes(SqliteConnection db, long from, long to)
         {
             var newCodes = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
             var updatedCodes = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            var editedCodes = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
             using var cmd = db.CreateCommand();
             cmd.CommandText = @"SELECT audit_log_graco_code, audit_log_action, audit_log_content FROM audit_log_hist
                                 WHERE audit_log_rev_no BETWEEN $from AND $to";
@@ -1394,10 +1399,10 @@ namespace QCS
                     if (type.Equals("REV", StringComparison.OrdinalIgnoreCase)) updatedCodes.Add(code);
                     else newCodes.Add(code);
                 }
-                else if (action.Equals("UPDATE", StringComparison.OrdinalIgnoreCase)) updatedCodes.Add(code);
+                else if (action.Equals("UPDATE", StringComparison.OrdinalIgnoreCase)) editedCodes.Add(code);
             }
             updatedCodes.ExceptWith(newCodes);
-            return (newCodes, updatedCodes);
+            return (newCodes, updatedCodes, editedCodes);
         }
 
         private static void OpenExcelWorkbook(List<(string Name, List<string[]> Rows)> sheets)

@@ -33,6 +33,9 @@ public sealed class MsdsNaturalInstructionView : UserControl
         public Instruction? Active { get; init; }
         public int? ActiveVersion => Active?.Version;
         public int? PendingVersion => Status == "PENDING" ? Version : null;
+        public string SuccessRate => AppliedCount + FailedCount == 0
+            ? "-"
+            : $"{(int)Math.Round(AppliedCount * 100.0 / (AppliedCount + FailedCount))}%";
         public string Display => $"{Sequence:D3}  |  {Field}  |  {Kind}  |  {Scope}  |  {Status}  |  {Description}";
     }
     private readonly DataGrid _items = new() { AutoGenerateColumns = false, IsReadOnly = true, SelectionMode = System.Windows.Controls.DataGridSelectionMode.Single, CanUserAddRows = false, SelectionUnit = System.Windows.Controls.DataGridSelectionUnit.FullRow };
@@ -199,7 +202,8 @@ public sealed class MsdsNaturalInstructionView : UserControl
             ("순서","Sequence",0.55,true), ("지침명","Name",2,true), ("교정 항목","Field",1.6,true),
             ("지침 유형","Kind",1.4,true), ("적용 범위","Scope",0.9,true), ("상태","Status",1,true),
             ("자연어 지침","Description",3,false), ("적용 PDF","PdfCount",1,false),
-            ("교정 건수","AppliedCount",1,false), ("실패 건수","FailedCount",1,false),
+            ("적용 건수","AppliedCount",0.9,true), ("교정 성공률",nameof(Instruction.SuccessRate),1.0,true),
+            ("실패 건수","FailedCount",1,false),
             ("최종 적용일시","LastApplied",1.8,false), ("실행 조건","Condition",1.2,false),
             ("품목군","Material",1,false), ("GracoCode","Graco",1.2,false),
             ("적용 버전",nameof(Instruction.ActiveVersion),0.8,true), ("승인 대기 버전",nameof(Instruction.PendingVersion),1.0,true), ("임베딩","Embedding",1.1,false), ("ID","Id",2.5,false) })

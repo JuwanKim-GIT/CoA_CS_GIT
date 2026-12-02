@@ -7,9 +7,30 @@ namespace QCS
 {
     public partial class App : System.Windows.Application
     {
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Window, object> HookedChildWindows = new();
+
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) =>
+            {
+                if (sender is Window child && child.Owner is Window owner && HookedChildWindows.TryAdd(child, owner))
+                {
+                    child.Closed += (_, _) =>
+                    {
+                        try
+                        {
+                            if (owner.IsLoaded && owner.IsVisible)
+                            {
+                                if (owner.WindowState == WindowState.Minimized)
+                                    owner.WindowState = WindowState.Normal;
+                                owner.Activate();
+                            }
+                        }
+                        catch { }
+                    };
+                }
+            }));
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             try
             {
