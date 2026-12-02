@@ -372,6 +372,8 @@ FodyWeavers.xsd
 *.csv
 *.xlsx
 !zx_code_mstr-add.xlsx
+!개발Docs/**/*.xlsx
+~$*
 *.xltm
 
 CoA_csv/
