@@ -302,9 +302,10 @@ public sealed class MsdsNaturalInstructionView : UserControl
             return;
         }
 
-        var picker = new Microsoft.Win32.OpenFileDialog { Title = "시험할 MSDS PDF 선택", Filter = "PDF 파일 (*.pdf)|*.pdf" };
-        if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
-        var path = picker.FileName;
+        string? currentPdfPath = null;
+        long? selectedMsdsId = null;
+        string currentTargetLabel = "문서 미선택";
+
         var selectedRule = _items.SelectedItem as Instruction;
         var scope = _scope.SelectedItem as string ?? selectedRule?.Scope ?? "GLOBAL";
         var draft = new MsdsNaturalInstructionEngine.Rule(_selectedId ?? "~시험", field, kind, _instruction.Text,
@@ -340,14 +341,31 @@ public sealed class MsdsNaturalInstructionView : UserControl
             Margin = new Thickness(8, 4, 0, 0), TextWrapping = TextWrapping.Wrap,
             Foreground = TrialAccent
         };
+        Window? windowRef = null;
         void UpdateTrialOptions()
         {
+            string sourceInfo = selectedMsdsId.HasValue
+                ? $"등록 MSDS: {currentTargetLabel} (DB 원추출값 사용)"
+                : !string.IsNullOrEmpty(currentPdfPath)
+                    ? $"PDF 파일: {currentTargetLabel}"
+                    : "대상 문서: 미선택 (상단에서 등록 MSDS 또는 PDF 파일을 선택하세요)";
             context.Text = $"선택 지침: {_name.Text.Trim()} · {draft.ScopeLabel}" +
-                $"   /   시험 문서 품목군: {material.SelectedItem ?? "선택 필요"}";
-            ShowMessage("시험 시작 버튼을 누르세요.");
+                $"   /   {sourceInfo}" +
+                $"   /   품목군: {material.SelectedItem ?? "선택 필요"}";
+            if (windowRef != null)
+                windowRef.Title = $"지침 시험 실행 · {currentTargetLabel}";
+            ShowMessage(selectedMsdsId.HasValue || !string.IsNullOrEmpty(currentPdfPath)
+                ? "시험 시작 버튼을 누르세요."
+                : "상단의 [등록 MSDS 선택] 또는 [PDF 파일 선택] 버튼으로 시험할 문서를 선택하세요.");
         }
+        var pickMsds = MakeButton("등록 MSDS 선택", (_, _) => { });
+        pickMsds.Width = 130;
+        pickMsds.Margin = new Thickness(0, 3, 6, 3);
+        var pickPdf = MakeButton("PDF 파일 선택", (_, _) => { });
+        pickPdf.Width = 115;
+        pickPdf.Margin = new Thickness(0, 3, 8, 3);
         var start = MakeButton("▶  시험 시작", (_, _) => { });
-        start.Width = 142;
+        start.Width = 132;
         start.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
         var status = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = TrialAccent };
         var statusBadge = new Border
@@ -359,6 +377,8 @@ public sealed class MsdsNaturalInstructionView : UserControl
         DockPanel.SetDock(statusBadge, Dock.Right);
         toolbar.Children.Add(statusBadge);
         var options = new WrapPanel();
+        options.Children.Add(pickMsds);
+        options.Children.Add(pickPdf);
         options.Children.Add(start);
         options.Children.Add(mode);
         options.Children.Add(materialLabel);
@@ -370,11 +390,33 @@ public sealed class MsdsNaturalInstructionView : UserControl
 
         var window = new Window
         {
-            Owner = Window.GetWindow(this), Title = $"지침 시험 실행 · {System.IO.Path.GetFileName(path)}",
+            Owner = Window.GetWindow(this), Title = "지침 시험 실행",
             Width = 1280, Height = 760, MinWidth = 640, MinHeight = 420,
             MaxWidth = SystemParameters.WorkArea.Width, MaxHeight = SystemParameters.WorkArea.Height,
             Background = System.Windows.Media.Brushes.White,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
+        };
+        windowRef = window;
+        pickMsds.Click += (_, _) =>
+        {
+            var chosen = PickRegisteredMsds(window);
+            if (chosen == null) return;
+            selectedMsdsId = chosen.Id;
+            currentPdfPath = null;
+            currentTargetLabel = $"{chosen.GracoCode} · {chosen.ProductName}";
+            if (chosen.MaterialType is "RM" or "FG") material.SelectedItem = chosen.MaterialType;
+            status.Text = "시험 대기";
+            UpdateTrialOptions();
+        };
+        pickPdf.Click += (_, _) =>
+        {
+            var picker = new Microsoft.Win32.OpenFileDialog { Title = "시험할 MSDS PDF 선택", Filter = "PDF 파일 (*.pdf)|*.pdf" };
+            if (picker.ShowDialog(window) != true) return;
+            currentPdfPath = picker.FileName;
+            selectedMsdsId = null;
+            currentTargetLabel = System.IO.Path.GetFileName(currentPdfPath);
+            status.Text = "시험 대기";
+            UpdateTrialOptions();
         };
         var close = new Button
         {
@@ -400,6 +442,11 @@ public sealed class MsdsNaturalInstructionView : UserControl
         window.Closed += (_, _) => cancellation.Cancel();
         start.Click += async (_, _) =>
         {
+            if (!selectedMsdsId.HasValue && string.IsNullOrEmpty(currentPdfPath))
+            {
+                ShowMessage("상단의 [등록 MSDS 선택] 또는 [PDF 파일 선택] 버튼으로 시험할 문서를 먼저 선택하세요.");
+                return;
+            }
             bool selectedOnly = mode.SelectedIndex == 0;
             if (material.SelectedItem is not string materialType)
             {
@@ -407,14 +454,29 @@ public sealed class MsdsNaturalInstructionView : UserControl
                 return;
             }
 
-            start.IsEnabled = mode.IsEnabled = material.IsEnabled = false;
+            pickMsds.IsEnabled = pickPdf.IsEnabled = start.IsEnabled = mode.IsEnabled = material.IsEnabled = false;
             status.Text = "시험 실행 중";
             scroll.ScrollToTop();
-            ShowMessage("PDF에서 값을 추출하고 지침을 적용하는 중입니다.");
+            ShowMessage(selectedMsdsId.HasValue
+                ? "DB 저장 원추출값을 불러와 지침을 적용하는 중입니다."
+                : "PDF에서 값을 추출하고 지침을 적용하는 중입니다.");
             try
             {
-                var memory = await MsdsRegistrationView.TrialNaturalInstructionAsync(path, materialType, draft, selectedOnly,
-                    Allowed, cancellation.Token);
+                MsdsUnifiedMemory memory;
+                Dictionary<string, string>? storedFinals = null;
+                if (selectedMsdsId.HasValue)
+                {
+                    var res = await MsdsRegistrationView.TrialNaturalInstructionFromStoredAsync(
+                        selectedMsdsId.Value, materialType, draft, selectedOnly, Allowed, cancellation.Token);
+                    memory = res.Memory;
+                    storedFinals = res.StoredFinals;
+                }
+                else
+                {
+                    memory = await MsdsRegistrationView.TrialNaturalInstructionAsync(
+                        currentPdfPath!, materialType, draft, selectedOnly, Allowed, cancellation.Token);
+                }
+
                 if (cancellation.IsCancellationRequested) return;
                 if (memory.TrialScopeMismatch is string mismatch)
                 {
@@ -426,13 +488,35 @@ public sealed class MsdsNaturalInstructionView : UserControl
                 status.Text = "✓  시험 완료";
                 if (memory.NaturalHistory.Count == 0)
                 {
-                    ShowMessage("해당 항목에 적용할 지침이나 PDF 분석에서 확인된 대상 값이 없습니다.");
+                    ShowMessage("해당 항목에 적용할 지침이나 확인된 대상 값이 없습니다.");
                     return;
                 }
 
                 results.Children.Clear();
                 foreach (var group in memory.NaturalHistory.GroupBy(step => step.Target))
+                {
+                    if (storedFinals != null && storedFinals.TryGetValue(group.Key.FieldCode, out var storedVal))
+                    {
+                        var compareBanner = new Border
+                        {
+                            Background = TrialBlue,
+                            BorderBrush = TrialLine,
+                            BorderThickness = new Thickness(1),
+                            CornerRadius = new CornerRadius(4),
+                            Padding = new Thickness(10, 6, 10, 6),
+                            Margin = new Thickness(0, 0, 0, 6),
+                            Child = new TextBlock
+                            {
+                                Text = $"기존 저장 최종값 ({group.Key.FieldName}): {(string.IsNullOrWhiteSpace(storedVal) ? "(공란)" : storedVal)}",
+                                Foreground = TrialAccent,
+                                FontWeight = FontWeights.SemiBold,
+                                TextWrapping = TextWrapping.Wrap
+                            }
+                        };
+                        results.Children.Add(compareBanner);
+                    }
                     results.Children.Add(BuildTrialResult(group.Key, group.ToList(), ruleLabels, editing ? draft.Id : null));
+                }
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
             catch (Exception ex)
@@ -443,10 +527,125 @@ public sealed class MsdsNaturalInstructionView : UserControl
             }
             finally
             {
-                if (!cancellation.IsCancellationRequested) start.IsEnabled = mode.IsEnabled = material.IsEnabled = true;
+                if (!cancellation.IsCancellationRequested)
+                    pickMsds.IsEnabled = pickPdf.IsEnabled = start.IsEnabled = mode.IsEnabled = material.IsEnabled = true;
             }
         };
         window.ShowDialog();
+    }
+
+    private sealed record RegisteredMsdsItem(long Id, string GracoCode, string ProductName, string MaterialType, string RevisionDate, string IsLatest);
+
+    private static RegisteredMsdsItem? PickRegisteredMsds(Window owner)
+    {
+        var items = new List<RegisteredMsdsItem>();
+        try
+        {
+            using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("msds"));
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = @"
+                SELECT msds_msds_id,
+                       COALESCE(msds_graco_code, ''),
+                       COALESCE(NULLIF(msds_product_name_mod, ''), NULLIF(msds_product_name_ai, ''), ''),
+                       COALESCE(msds_material_type, ''),
+                       COALESCE(NULLIF(msds_revision_date_mod, ''), NULLIF(msds_revision_date_ai, ''), ''),
+                       COALESCE(msds_is_latest, '')
+                FROM msds_mstr
+                ORDER BY CASE WHEN msds_is_latest = 'Y' THEN 0 ELSE 1 END, msds_msds_id DESC";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                items.Add(new RegisteredMsdsItem(
+                    r.GetInt64(0), r.GetString(1), r.GetString(2),
+                    r.GetString(3), r.GetString(4), r.GetString(5)));
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show(owner, $"등록 MSDS 목록을 불러오지 못했습니다.\n{ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+            return null;
+        }
+
+        if (items.Count == 0)
+        {
+            System.Windows.MessageBox.Show(owner, "DB에 등록된 MSDS가 없습니다.", "알림", MessageBoxButton.OK, MessageBoxImage.Information);
+            return null;
+        }
+
+        RegisteredMsdsItem? chosen = null;
+        var dlg = new Window
+        {
+            Owner = owner,
+            Title = "등록 MSDS 선택",
+            Width = 760,
+            Height = 520,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = System.Windows.Media.Brushes.White
+        };
+
+        var searchBox = new System.Windows.Controls.TextBox { Height = 28, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        var latestOnly = new System.Windows.Controls.CheckBox { Content = "최신 개정판만", IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
+        var topBar = new DockPanel { Margin = new Thickness(12, 12, 12, 8) };
+        DockPanel.SetDock(latestOnly, Dock.Right);
+        topBar.Children.Add(latestOnly);
+        topBar.Children.Add(searchBox);
+
+        var grid = new System.Windows.Controls.DataGrid
+        {
+            AutoGenerateColumns = false,
+            IsReadOnly = true,
+            SelectionMode = DataGridSelectionMode.Single,
+            Margin = new Thickness(12, 0, 12, 8),
+            HeadersVisibility = DataGridHeadersVisibility.Column
+        };
+        grid.Columns.Add(new DataGridTextColumn { Header = "Graco Code", Binding = new Binding(nameof(RegisteredMsdsItem.GracoCode)), Width = 110 });
+        grid.Columns.Add(new DataGridTextColumn { Header = "제품명", Binding = new Binding(nameof(RegisteredMsdsItem.ProductName)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+        grid.Columns.Add(new DataGridTextColumn { Header = "품목군", Binding = new Binding(nameof(RegisteredMsdsItem.MaterialType)), Width = 65 });
+        grid.Columns.Add(new DataGridTextColumn { Header = "개정일", Binding = new Binding(nameof(RegisteredMsdsItem.RevisionDate)), Width = 100 });
+        grid.Columns.Add(new DataGridTextColumn { Header = "최신", Binding = new Binding(nameof(RegisteredMsdsItem.IsLatest)), Width = 50 });
+
+        void ApplyFilter()
+        {
+            string q = searchBox.Text.Trim();
+            bool onlyLatest = latestOnly.IsChecked == true;
+            grid.ItemsSource = items.Where(x =>
+                (!onlyLatest || x.IsLatest == "Y") &&
+                (string.IsNullOrEmpty(q) ||
+                 x.GracoCode.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                 x.ProductName.Contains(q, StringComparison.OrdinalIgnoreCase))).ToList();
+        }
+        searchBox.TextChanged += (_, _) => ApplyFilter();
+        latestOnly.Checked += (_, _) => ApplyFilter();
+        latestOnly.Unchecked += (_, _) => ApplyFilter();
+        ApplyFilter();
+
+        var okBtn = new Button { Content = "선택", Width = 84, Height = 30, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancelBtn = new Button { Content = "취소", Width = 84, Height = 30, IsCancel = true };
+        void Confirm()
+        {
+            if (grid.SelectedItem is RegisteredMsdsItem sel)
+            {
+                chosen = sel;
+                dlg.DialogResult = true;
+            }
+        }
+        okBtn.Click += (_, _) => Confirm();
+        grid.MouseDoubleClick += (_, _) => Confirm();
+
+        var bottom = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right, Margin = new Thickness(12, 4, 12, 12) };
+        bottom.Children.Add(okBtn);
+        bottom.Children.Add(cancelBtn);
+
+        var root = new DockPanel();
+        DockPanel.SetDock(topBar, Dock.Top);
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        root.Children.Add(topBar);
+        root.Children.Add(bottom);
+        root.Children.Add(grid);
+        dlg.Content = root;
+
+        return dlg.ShowDialog() == true ? chosen : null;
     }
 
     private static readonly System.Windows.Media.Brush TrialAccent = TrialBrush(13, 57, 127);

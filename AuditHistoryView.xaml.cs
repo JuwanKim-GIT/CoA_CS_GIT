@@ -646,19 +646,15 @@ namespace QCS
                         rmBook.Close(false);
                         fgBook.Close(false);
                         rmBook = fgBook = null;
-                        if (output.Network != null)
+                        if (DatabaseManager.ActiveDatabaseMode == 1)
                         {
-                            try
-                            {
-                                SaveInventoryPair(rmTemp, fgTemp, output.Network, revision, date);
-                                savedDirectory = output.Network;
-                            }
-                            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                            if (string.IsNullOrWhiteSpace(output.Network))
+                                throw new IOException("[MOD1] 서버 대장 저장 경로(MSDS_INVENTORY_N)가 공통코드에 설정되어 있지 않습니다.");
+                            SaveInventoryPair(rmTemp, fgTemp, output.Network, revision, date);
+                            savedDirectory = output.Network;
                         }
-                        if (savedDirectory == null)
+                        else
                         {
-                            if (!allowLocal)
-                                throw new IOException("서버 대장 저장 경로를 사용할 수 없습니다.");
                             SaveInventoryPair(rmTemp, fgTemp, output.Local, revision, date);
                             savedDirectory = output.Local;
                             localOutput = true;
@@ -867,8 +863,18 @@ namespace QCS
             string suffix = $"REV{revision:D4}_{date:yyyyMMdd}.xlsx";
             string rmPath = Path.Combine(directory, $"MSDS_Inventory_RM_{suffix}");
             string fgPath = Path.Combine(directory, $"MSDS_Inventory_FG_{suffix}");
+            bool overwrite = false;
             if (File.Exists(rmPath) || File.Exists(fgPath))
-                throw new InvalidOperationException($"REV {revision:D4} 파일이 이미 있습니다: {directory}");
+            {
+                var confirm = System.Windows.MessageBox.Show(
+                    $"REV {revision:D4} 대장 파일이 이미 존재합니다.\n기존 파일을 덮어쓰고 개정을 확정하시겠습니까?\n\n경로: {directory}",
+                    "기존 파일 덮어쓰기 확인",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+                if (confirm != MessageBoxResult.Yes)
+                    throw new InvalidOperationException("기존 파일 덮어쓰기를 취소하여 개정 확정이 중단되었습니다.");
+                overwrite = true;
+            }
 
             string stage = Path.Combine(directory, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(stage);
@@ -879,13 +885,13 @@ namespace QCS
             {
                 File.Copy(rmSource, rmTemp);
                 File.Copy(fgSource, fgTemp);
-                File.Move(rmTemp, rmPath);
+                File.Move(rmTemp, rmPath, overwrite);
                 publishedRm = true;
-                File.Move(fgTemp, fgPath);
+                File.Move(fgTemp, fgPath, overwrite);
             }
             catch (Exception original)
             {
-                if (publishedRm)
+                if (publishedRm && !overwrite)
                 {
                     try { File.Delete(rmPath); }
                     catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
@@ -893,7 +899,7 @@ namespace QCS
                         throw new InvalidOperationException($"일부 파일이 남았습니다: {rmPath}", new AggregateException(original, cleanup));
                     }
                 }
-                if (File.Exists(rmPath) || File.Exists(fgPath))
+                if (!overwrite && (File.Exists(rmPath) || File.Exists(fgPath)))
                     throw new InvalidOperationException($"REV {revision:D4} 파일이 이미 있습니다: {directory}", original);
                 throw;
             }
@@ -1282,44 +1288,77 @@ namespace QCS
             var commonPath = DatabaseManager.GetDbPath("common");
             using var db = new SqliteConnection(DatabaseManager.GetConnectionString("msds"));
             db.Open();
-            using (var attach = db.CreateCommand())
-            {
-                attach.CommandText = "ATTACH DATABASE $path AS common";
-                attach.Parameters.AddWithValue("$path", commonPath);
-                attach.ExecuteNonQuery();
-            }
-            using var tx = db.BeginTransaction();
+            bool attachedCommon = false;
             try
             {
-                using (var verify = db.CreateCommand())
+                bool alreadyAttached = false;
+                using (var checkAttach = db.CreateCommand())
                 {
-                    verify.Transaction = tx;
-                    verify.CommandText = "SELECT COUNT(*) FROM common.zx_code_mstr WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL) AND CAST(TRIM(zx_code_cmmt) AS INTEGER)=$rev";
-                    verify.Parameters.AddWithValue("$rev", rev);
-                    if (Convert.ToInt64(verify.ExecuteScalar()) != 1)
-                        throw new InvalidOperationException("진행중 REV가 변경되어 개정을 중단했습니다.");
+                    checkAttach.CommandText = "PRAGMA database_list";
+                    using var r = checkAttach.ExecuteReader();
+                    while (r.Read())
+                    {
+                        if (string.Equals(r.GetString(1), "common", StringComparison.OrdinalIgnoreCase))
+                        {
+                            alreadyAttached = true;
+                            break;
+                        }
+                    }
                 }
-                using (var insert = db.CreateCommand())
+                if (!alreadyAttached)
                 {
-                    insert.Transaction = tx;
-                    insert.CommandText = "INSERT INTO rev_mstr (rev_no,rev_date) VALUES ($rev,$date)";
-                    insert.Parameters.AddWithValue("$rev", rev);
-                    insert.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-                    if (insert.ExecuteNonQuery() != 1) throw new InvalidOperationException("개정 이력 등록에 실패했습니다.");
+                    using var attach = db.CreateCommand();
+                    attach.CommandText = "ATTACH DATABASE $path AS common";
+                    attach.Parameters.AddWithValue("$path", commonPath);
+                    attach.ExecuteNonQuery();
+                    attachedCommon = true;
                 }
-                using (var update = db.CreateCommand())
+                using var tx = db.BeginTransaction();
+                try
                 {
-                    update.Transaction = tx;
-                    update.CommandText = "UPDATE common.zx_code_mstr SET zx_code_cmmt=$next WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL) AND CAST(TRIM(zx_code_cmmt) AS INTEGER)=$rev";
-                    update.Parameters.AddWithValue("$rev", rev);
-                    update.Parameters.AddWithValue("$next", checked(rev + 1).ToString(CultureInfo.InvariantCulture));
-                    if (update.ExecuteNonQuery() != 1) throw new InvalidOperationException("다음 REV 갱신에 실패했습니다.");
+                    using (var verify = db.CreateCommand())
+                    {
+                        verify.Transaction = tx;
+                        verify.CommandText = "SELECT COUNT(*) FROM common.zx_code_mstr WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL) AND CAST(TRIM(zx_code_cmmt) AS INTEGER)=$rev";
+                        verify.Parameters.AddWithValue("$rev", rev);
+                        if (Convert.ToInt64(verify.ExecuteScalar()) != 1)
+                            throw new InvalidOperationException("진행중 REV가 변경되어 개정을 중단했습니다.");
+                    }
+                    using (var insert = db.CreateCommand())
+                    {
+                        insert.Transaction = tx;
+                        insert.CommandText = "INSERT INTO rev_mstr (rev_no,rev_date) VALUES ($rev,$date)";
+                        insert.Parameters.AddWithValue("$rev", rev);
+                        insert.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                        if (insert.ExecuteNonQuery() != 1) throw new InvalidOperationException("개정 이력 등록에 실패했습니다.");
+                    }
+                    using (var update = db.CreateCommand())
+                    {
+                        update.Transaction = tx;
+                        update.CommandText = "UPDATE common.zx_code_mstr SET zx_code_cmmt=$next WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL) AND CAST(TRIM(zx_code_cmmt) AS INTEGER)=$rev";
+                        update.Parameters.AddWithValue("$rev", rev);
+                        update.Parameters.AddWithValue("$next", checked(rev + 1).ToString(CultureInfo.InvariantCulture));
+                        if (update.ExecuteNonQuery() != 1) throw new InvalidOperationException("다음 REV 갱신에 실패했습니다.");
+                    }
+                    QcsAuditLog.RecordChange(this, tx, "대장 개정 관리", "REV_CONFIRM", rev.ToString("D4"), 1,
+                        new { changes = new[] { new { field = "상태", old = "진행 중", @new = "확정" } }, date });
+                    tx.Commit();
                 }
-                QcsAuditLog.RecordChange(this, tx, "대장 개정 관리", "REV_CONFIRM", rev.ToString("D4"), 1,
-                    new { changes = new[] { new { field = "상태", old = "진행 중", @new = "확정" } }, date });
-                tx.Commit();
+                catch { tx.Rollback(); throw; }
             }
-            catch { tx.Rollback(); throw; }
+            finally
+            {
+                if (attachedCommon)
+                {
+                    try
+                    {
+                        using var detach = db.CreateCommand();
+                        detach.CommandText = "DETACH DATABASE common";
+                        detach.ExecuteNonQuery();
+                    }
+                    catch { }
+                }
+            }
         }
 
         private void HistoryExportClick(object sender, RoutedEventArgs e)

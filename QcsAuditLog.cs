@@ -87,9 +87,21 @@ internal static class QcsAuditLog
         throw new InvalidOperationException("감사 로그 작업자를 확인할 수 없습니다.");
     }
 
-    internal static object[] DescribeRows(DataTable table, bool includeValues, params string[] keys)
+    internal static bool IsSensitiveTarget(string? target) =>
+        !string.IsNullOrEmpty(target) &&
+        (target.Contains("API_KEY", StringComparison.OrdinalIgnoreCase) ||
+         target.Contains("SECRET", StringComparison.OrdinalIgnoreCase) ||
+         target.Contains("PASSWORD", StringComparison.OrdinalIgnoreCase) ||
+         target.Contains("TOKEN", StringComparison.OrdinalIgnoreCase));
+
+    internal static object[] DescribeRows(DataTable table, bool includeValues, params string[] keys) =>
+        DescribeRows(table, includeValues, null, 200, keys);
+
+    internal static object[] DescribeRows(DataTable table, bool includeValues,
+        Func<string, bool>? maskTarget, int maxEntries, params string[] keys)
     {
         var changes = new List<object>();
+        int totalChanges = 0;
         foreach (DataRow row in table.Rows)
         {
             if (row.RowState is not (DataRowState.Added or DataRowState.Modified or DataRowState.Deleted)) continue;
@@ -97,15 +109,33 @@ internal static class QcsAuditLog
                 row.HasVersion(version) && row[column, version] is not DBNull
                     ? Convert.ToString(row[column, version], CultureInfo.InvariantCulture) : null;
             var version = row.RowState == DataRowState.Added ? DataRowVersion.Current : DataRowVersion.Original;
-            string target = string.Join("/", keys.Where(table.Columns.Contains).Select(key => row[key, version]));
+            string target = string.Join("/", keys.Where(table.Columns.Contains)
+                .Select(key => Convert.ToString(row[key, version], CultureInfo.InvariantCulture))
+                .Where(v => !string.IsNullOrEmpty(v)));
+            bool masked = maskTarget != null && maskTarget(target);
             foreach (DataColumn column in table.Columns)
             {
                 var before = Value(column, DataRowVersion.Original);
                 var after = Value(column, DataRowVersion.Current);
                 if (before == after) continue;
-                changes.Add(new { target, field = column.ColumnName, old = includeValues ? before : null,
-                    @new = includeValues ? after : null, operation = row.RowState.ToString() });
+                totalChanges++;
+                if (maxEntries > 0 && changes.Count >= maxEntries) continue;
+                string? oldVal = !includeValues ? null : masked && !string.IsNullOrEmpty(before) ? "***" : before;
+                string? newVal = !includeValues ? null : masked && !string.IsNullOrEmpty(after) ? "***" : after;
+                changes.Add(new { target, field = column.ColumnName, old = oldVal,
+                    @new = newVal, operation = row.RowState.ToString() });
             }
+        }
+        if (maxEntries > 0 && totalChanges > maxEntries)
+        {
+            changes.Add(new
+            {
+                target = "(요약)",
+                field = $"외 {totalChanges - maxEntries:N0}건 생략",
+                old = (string?)null,
+                @new = $"총 {totalChanges:N0}건 중 상위 {maxEntries:N0}건만 기록",
+                operation = "TRUNCATED"
+            });
         }
         return changes.ToArray();
     }
@@ -141,7 +171,19 @@ internal static class QcsAuditLog
         command.Parameters.AddWithValue("$action", action);
         command.Parameters.AddWithValue("$target", (object?)target ?? DBNull.Value);
         command.Parameters.AddWithValue("$count", (object?)affectedCount ?? DBNull.Value);
-        command.Parameters.AddWithValue("$details", details == null ? "{}" : JsonSerializer.Serialize(details));
+        string detailsJson = details == null ? "{}" : JsonSerializer.Serialize(details);
+        const int maxDetailBytes = 256 * 1024;
+        if (detailsJson.Length > maxDetailBytes)
+        {
+            detailsJson = JsonSerializer.Serialize(new
+            {
+                truncated = true,
+                originalLength = detailsJson.Length,
+                summary = $"상세 로그 용량 초과({detailsJson.Length:N0}자)로 요약 저장됨",
+                affectedCount
+            });
+        }
+        command.Parameters.AddWithValue("$details", detailsJson);
         command.ExecuteNonQuery();
     }
 

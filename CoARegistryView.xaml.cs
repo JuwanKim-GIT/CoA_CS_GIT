@@ -799,9 +799,16 @@ namespace QCS
                 return;
             }
 
-            string docsDir = System.IO.Path.Combine(
-                System.IO.Path.GetDirectoryName(Environment.ProcessPath!)!,
-                "CoA_Docs");
+            string docsDir;
+            try
+            {
+                docsDir = QcsExportPaths.ResolveOutputDirectory("COA_DOCS", "CoA_Docs");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "CoA 저장 경로", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
 
             if (!System.IO.Directory.Exists(docsDir))
             {
@@ -813,16 +820,38 @@ namespace QCS
 
             Excel.Application? excelApp = null;
             Excel.Workbook? wb = null;
+            string? tempTemplatePath = null;
 
             try
             {
+                string openTemplatePath = templatePath;
+                if (templatePath.StartsWith(@"\\", StringComparison.Ordinal))
+                {
+                    tempTemplatePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"QCS_CoA_{Guid.NewGuid():N}{System.IO.Path.GetExtension(templatePath)}");
+                    System.IO.File.Copy(templatePath, tempTemplatePath, true);
+                    openTemplatePath = tempTemplatePath;
+                }
+
                 excelApp = new Excel.Application();
                 excelApp.Visible = false;
                 excelApp.DisplayAlerts = false;
+                excelApp.ScreenUpdating = false;
 
-                wb = excelApp.Workbooks.Open(templatePath);
+                wb = excelApp.Workbooks.Open(openTemplatePath);
                 Excel.Worksheet baseWs = (Excel.Worksheet)wb.Sheets[1];
 
+                using var loopConn = DatabaseManager.OpenConnection("coa");
+                var coaMethodMap = new Dictionary<string, (string Desc1, string Desc2)>(StringComparer.OrdinalIgnoreCase);
+                using (var preCmd = new Microsoft.Data.Sqlite.SqliteCommand("SELECT UPPER(TRIM(zx_code_cmmt)), zx_code_desc1, zx_code_desc2 FROM zx_code_mstr WHERE zx_code_fldname = 'CoA_Method'", loopConn))
+                using (var preReader = preCmd.ExecuteReader())
+                {
+                    while (preReader.Read())
+                    {
+                        string k = preReader.IsDBNull(0) ? "" : preReader.GetString(0);
+                        if (!string.IsNullOrEmpty(k) && !coaMethodMap.ContainsKey(k))
+                            coaMethodMap[k] = (preReader.IsDBNull(1) ? "" : preReader.GetString(1), preReader.IsDBNull(2) ? "" : preReader.GetString(2));
+                    }
+                }
                 int validLineIdx = 0;
 
                 for (int idx = 0; idx < rowCount; idx++)
@@ -947,11 +976,10 @@ namespace QCS
                     int startRow = 21;
                     int excelRowOffset = 0;
 
-                    using (var conn = DatabaseManager.OpenConnection("coa"))
                     {
                         string detailQuery = "SELECT qmir_charac, qmir_first_value, qmir_uom, qmir_ltol, qmir_utol FROM qmir_det WHERE qmir_batch = @BatchNo;";
 
-                        using (var detCmd = new Microsoft.Data.Sqlite.SqliteCommand(detailQuery, conn))
+                        using (var detCmd = new Microsoft.Data.Sqlite.SqliteCommand(detailQuery, loopConn))
                         {
                             detCmd.Parameters.AddWithValue("@BatchNo", batchStr);
                             using (var reader = detCmd.ExecuteReader())
@@ -978,22 +1006,10 @@ namespace QCS
                                     string methodTxt = "";
                                     string zxUomTxt = "";
 
-                                    string methodQuery = @"
-                                        SELECT zx_code_desc1, zx_code_desc2 
-                                        FROM zx_code_mstr 
-                                        WHERE zx_code_fldname = 'CoA_Method' AND UPPER(TRIM(zx_code_cmmt)) = @CharTarget LIMIT 1;";
-
-                                    using (var mCmd = new Microsoft.Data.Sqlite.SqliteCommand(methodQuery, conn))
+                                    if (coaMethodMap.TryGetValue(charTxt.Trim().ToUpper(), out var methodInfo))
                                     {
-                                        mCmd.Parameters.AddWithValue("@CharTarget", charTxt.Trim().ToUpper());
-                                        using (var mReader = mCmd.ExecuteReader())
-                                        {
-                                            if (mReader.Read())
-                                            {
-                                                methodTxt = mReader["zx_code_desc1"]?.ToString() ?? "";
-                                                zxUomTxt = mReader["zx_code_desc2"]?.ToString() ?? "";
-                                            }
-                                        }
+                                        methodTxt = methodInfo.Desc1;
+                                        zxUomTxt = methodInfo.Desc2;
                                     }
 
                                     string finalUom = !string.IsNullOrEmpty(zxUomTxt) ? zxUomTxt : uomTxt;
@@ -1055,6 +1071,7 @@ namespace QCS
             {
                 if (wb != null) { try { wb.Close(false); } finally { wb.Dispose(); wb = null; } }
                 if (excelApp != null) { try { excelApp.Quit(); } finally { excelApp.Dispose(); excelApp = null; } }
+                if (!string.IsNullOrEmpty(tempTemplatePath)) { try { System.IO.File.Delete(tempTemplatePath); } catch { } }
             }
 
 

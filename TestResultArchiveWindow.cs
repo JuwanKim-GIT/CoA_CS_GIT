@@ -172,6 +172,28 @@ namespace QCS
                     "qmirh_hist", count, new { batches });
             tx.Commit();return (batches.Count,count);
         }
+        internal static (int batches, int records) MoveAllEligibleBatches(DateRanges ranges, QcsUser actor)
+        {
+            var keys = new List<string>();
+            using (var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality")))
+            {
+                conn.Open(); Ensure(conn);
+                string predicate = ArchiveDatePredicate(ranges);
+                string sql = "SELECT qmir_batch FROM qmir_det GROUP BY qmir_batch HAVING COUNT(*)=SUM(CASE WHEN " + predicate + " THEN 1 ELSE 0 END) ORDER BY qmir_batch";
+                using var cmd = new SqliteCommand(sql, conn);
+                AddDateRange(cmd, ranges);
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    if (!reader.IsDBNull(0))
+                    {
+                        string b = Convert.ToString(reader.GetValue(0)) ?? "";
+                        if (!string.IsNullOrWhiteSpace(b)) keys.Add(b);
+                    }
+                }
+            }
+            return MoveSelectedBatches(keys, ranges, actor);
+        }
         internal static (long batches,long records) Preview(DateRanges ranges)
         {
             using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality")); conn.Open(); Ensure(conn);
@@ -407,23 +429,26 @@ namespace QCS
                 controls.Children.Add(line);
             }
             var actions=new StackPanel { Orientation=Orientation.Horizontal, Margin=new Thickness(0,6,0,0) };
-            foreach(var b in new[]{search,previous,next,move}) { b.Margin=new Thickness(0,0,10,0);actions.Children.Add(b); }
+            foreach(var b in new[]{search,previous,next,move,moveAll}) { b.Margin=new Thickness(0,0,10,0);actions.Children.Add(b); }
             controls.Children.Add(actions);
             top.Children.Add(controls);
             info.Margin=new Thickness(0,8,0,0);top.Children.Add(info);
             root.Children.Add(grid);
-            previous.IsEnabled=false;next.IsEnabled=false;
+            previous.IsEnabled=false;next.IsEnabled=false;moveAll.IsEnabled=false;
             search.Click+=(s,e)=>{offset=0;Refresh(true);};
             previous.Click+=(s,e)=>{offset=Math.Max(0,offset-PageSize);Refresh(false);};
             next.Click+=(s,e)=>{offset+=PageSize;Refresh(false);};
             grid.SelectionChanged+=(s,e)=>UpdateSelection();
             move.Click+=(s,e)=>MoveSelected();
+            moveAll.Click+=(s,e)=>MoveAll();
         }
+        private readonly Button moveAll = new Button { Content = "조회 전체 이관", Height = 26, Padding = new Thickness(12, 0, 12, 0), IsEnabled = false };
         private void UpdateSelection()
         {
             int count=grid.SelectedItems.OfType<DataRowView>().Count();
             long rows=grid.SelectedItems.OfType<DataRowView>().Sum(x=>long.TryParse(Convert.ToString(x["대상 건수"]),out var n)?n:0);
             move.IsEnabled=loaded && count>0;
+            moveAll.IsEnabled=loaded && totalBatches>0;
             if(loaded) info.Text=$"대상 전체 {totalBatches:N0} Batch / {totalRows:N0}행 · 페이지 {offset+1:N0}~{Math.Min(offset+grid.Items.Count,totalBatches):N0} Batch · 선택 {count:N0} Batch / {rows:N0}행";
         }
         private async void Refresh(bool newCriteria)
@@ -482,6 +507,21 @@ namespace QCS
                 offset=0;Refresh(false);
             }
             catch(Exception ex){MessageBox.Show("Archive 이관 오류: "+ex.Message,"오류",MessageBoxButton.OK,MessageBoxImage.Error);search.IsEnabled=true;UpdateSelection();}
+        }
+        private async void MoveAll()
+        {
+            if(!loaded || totalBatches<=0 || lastRanges==null) return;
+            if(MessageBox.Show($"조회 조건에 해당하는 전체 {totalBatches:N0}개 Batch / {totalRows:N0}행을 모두 Archive로 이관하시겠습니까?","조회 전체 이관",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+            move.IsEnabled=false;moveAll.IsEnabled=false;search.IsEnabled=false;info.Text="전체 대상 Batch 이관 중...";
+            try
+            {
+                var actor = QcsAuditLog.RequireActor(this);
+                var result=await System.Threading.Tasks.Task.Run(()=>TestResultArchiveStore.MoveAllEligibleBatches(lastRanges, actor));
+                MovedAnything=true;
+                MessageBox.Show($"{result.batches:N0}개 Batch / {result.records:N0}행 전체 이관 완료","Archive 이관",MessageBoxButton.OK,MessageBoxImage.Information);
+                offset=0;Refresh(false);
+            }
+            catch(Exception ex){MessageBox.Show("Archive 전체 이관 오류: "+ex.Message,"오류",MessageBoxButton.OK,MessageBoxImage.Error);search.IsEnabled=true;UpdateSelection();}
         }
     }
 

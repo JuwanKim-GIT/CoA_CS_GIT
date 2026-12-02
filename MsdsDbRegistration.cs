@@ -321,11 +321,12 @@ namespace QCS
                 RequireMatchingMaterialType(db, tx, doc.MaterialType, gracoCode);
                 var pendingRevision = GetPendingRevision(db, tx);
                 bool hasExisting = false;
+                string? latestRevisionNo = null;
                 var changes = new List<object>();
                 using (var check = db.CreateCommand())
                 {
                     check.Transaction = tx;
-                    check.CommandText = @"SELECT COALESCE(msds_revision_no_mod,msds_revision_no_ai), COALESCE(msds_revision_date_mod,msds_revision_date_ai) FROM msds_mstr
+                    check.CommandText = @"SELECT COALESCE(msds_revision_no_mod,msds_revision_no_ai), COALESCE(msds_revision_date_mod,msds_revision_date_ai), COALESCE(msds_is_latest,'') FROM msds_mstr
                         WHERE msds_material_type=$type AND msds_graco_code=$code AND COALESCE(msds_is_deleted,0)=0";
                     check.Parameters.AddWithValue("$type", doc.MaterialType);
                     check.Parameters.AddWithValue("$code", gracoCode);
@@ -335,11 +336,20 @@ namespace QCS
                         hasExisting = true;
                         string oldNo = reader.IsDBNull(0) ? "" : reader.GetValue(0).ToString() ?? "";
                         string oldDate = reader.IsDBNull(1) ? "" : reader.GetValue(1).ToString() ?? "";
+                        string isLatestFlag = reader.IsDBNull(2) ? "" : reader.GetValue(2).ToString() ?? "";
+                        if (isLatestFlag == "Y" && !string.IsNullOrWhiteSpace(oldNo))
+                            latestRevisionNo = oldNo.Trim();
                         if ((!string.IsNullOrWhiteSpace(revisionNo) || !string.IsNullOrWhiteSpace(revisionDate)) &&
                             string.Equals(oldNo.Trim(), revisionNo, StringComparison.OrdinalIgnoreCase) &&
                             string.Equals(oldDate.Trim(), revisionDate, StringComparison.OrdinalIgnoreCase))
                             return new Result { Duplicate = true, Message = "동일한 개정번호와 개정일자가 등록되어 있습니다." };
                     }
+                }
+                bool registerAsLatest = true;
+                if (hasExisting && !string.IsNullOrWhiteSpace(latestRevisionNo) && !string.IsNullOrWhiteSpace(revisionNo)
+                    && CompareRevisionNumbers(revisionNo, latestRevisionNo) < 0)
+                {
+                    registerAsLatest = false;
                 }
                 // Use the canonical Graco code for newly registered PDFs.
                 var baseName = gracoCode;
@@ -349,7 +359,7 @@ namespace QCS
                     path => File.Copy(doc.FilePath, path, false), allowLocalPdf);
                 copiedPath = destination;
                 stage = "DB";
-                if (hasExisting)
+                if (hasExisting && registerAsLatest)
                 {
                     using (var previous = db.CreateCommand())
                     {
@@ -384,7 +394,7 @@ namespace QCS
                         ["msds_file_name"] = fileName, ["msds_file_path"] = destination,
                         ["msds_file_hash"] = hash,
                         ["msds_graco_code"] = gracoCode,
-                        ["msds_material_type"] = doc.MaterialType, ["msds_is_latest"] = "Y",
+                        ["msds_material_type"] = doc.MaterialType, ["msds_is_latest"] = registerAsLatest ? "Y" : "N",
                         // AI extraction and user modifications are stored independently.
                         ["msds_registered_at"] = now, ["msds_updated_at"] = now,
                         ["msds_is_deleted"] = 0
@@ -466,7 +476,13 @@ namespace QCS
                         new { legacyLogId, revision = pendingRevision, changes });
                 }
                 tx.Commit();
-                return new Result { Success = true };
+                return new Result
+                {
+                    Success = true,
+                    Message = registerAsLatest
+                        ? ""
+                        : $"기존 최신 개정번호({latestRevisionNo})보다 이전 버전({revisionNo})으로 과거 이력(N) 등록됨"
+                };
             }
             catch (Exception ex)
             {
@@ -474,6 +490,29 @@ namespace QCS
                     try { File.Delete(copiedPath); } catch { }
                 return new Result { Stage = stage, Message = ex.Message };
             }
+        }
+
+        private static int CompareRevisionNumbers(string a, string b)
+        {
+            var tokensA = System.Text.RegularExpressions.Regex.Matches(a.Trim(), @"\d+|\D+");
+            var tokensB = System.Text.RegularExpressions.Regex.Matches(b.Trim(), @"\d+|\D+");
+            int count = Math.Min(tokensA.Count, tokensB.Count);
+            for (int i = 0; i < count; i++)
+            {
+                string ta = tokensA[i].Value;
+                string tb = tokensB[i].Value;
+                if (long.TryParse(ta, out long na) && long.TryParse(tb, out long nb))
+                {
+                    int cmp = na.CompareTo(nb);
+                    if (cmp != 0) return cmp;
+                }
+                else
+                {
+                    int cmp = string.Compare(ta, tb, StringComparison.OrdinalIgnoreCase);
+                    if (cmp != 0) return cmp;
+                }
+            }
+            return tokensA.Count.CompareTo(tokensB.Count);
         }
     }
 }

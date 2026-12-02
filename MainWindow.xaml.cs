@@ -198,7 +198,7 @@ namespace QCS
             RecordScreenOpened("Data Import");
             var actor = GetCurrentUser();
             if (actor == null) return;
-            string currentFolder = AppDomain.CurrentDomain.BaseDirectory;
+            string currentFolder = QcsExportPaths.AppBaseDirectory;
 
             OpenFileDialog openFileDialog = new OpenFileDialog
             {

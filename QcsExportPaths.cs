@@ -6,8 +6,14 @@ namespace QCS;
 
 internal static class QcsExportPaths
 {
+    internal static string AppBaseDirectory =>
+        Path.GetDirectoryName(Environment.ProcessPath) is { Length: > 0 } dir
+            ? Path.GetFullPath(dir)
+            : AppContext.BaseDirectory;
+
     private static (string? Network, string Local) Read(string group, string key, string localDefault)
     {
+        bool useNetwork = DatabaseManager.ActiveDatabaseMode == 1;
         string? network = null;
         string local = localDefault;
         using var connection = new SqliteConnection(DatabaseManager.GetConnectionString("common"));
@@ -26,25 +32,20 @@ internal static class QcsExportPaths
             if (reader.GetString(0) == key + "_N") network = path;
             else local = path;
         }
-        return (network, Path.GetFullPath(local, AppContext.BaseDirectory));
+        return (useNetwork ? network : null, Path.GetFullPath(local, AppBaseDirectory));
     }
 
     internal static (string Path, bool IsLocal) Template(string key, string file, bool allowLocal = true)
     {
         var paths = Read("TEMPLATE_PATH", key, "QCS_xltm");
-        if (paths.Network != null)
+        if (DatabaseManager.ActiveDatabaseMode == 1)
         {
+            if (string.IsNullOrWhiteSpace(paths.Network))
+                throw new IOException($"[MOD1] 네트워크 템플릿 경로({key}_N)가 공통코드에 설정되어 있지 않습니다.");
             string networkFile = Path.Combine(paths.Network, file);
-            try
-            {
-                using var stream = File.Open(networkFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                return (networkFile, false);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            using var stream = File.Open(networkFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return (networkFile, false);
         }
-
-        if (!allowLocal)
-            throw new IOException($"서버 템플릿을 열 수 없습니다: {file}");
 
         string localFile = Path.Combine(paths.Local, file);
         using var localStream = File.Open(localFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -54,16 +55,27 @@ internal static class QcsExportPaths
     internal static (string? Network, string Local) Output(string key) =>
         Read("OUTPUT_PATH", key, Path.Combine("OUTPUT", key));
 
+    internal static string ResolveOutputDirectory(string key, string localDefault)
+    {
+        var paths = Read("OUTPUT_PATH", key, localDefault);
+        if (DatabaseManager.ActiveDatabaseMode == 1)
+        {
+            if (string.IsNullOrWhiteSpace(paths.Network))
+                throw new IOException($"[MOD1] 네트워크 출력 경로({key}_N)가 공통코드에 설정되어 있지 않습니다.");
+            return paths.Network;
+        }
+        return paths.Local;
+    }
+
     internal static (string Path, bool IsLocal) Save(string key, string file, Action<string> write, bool allowLocal = true)
     {
         var paths = Output(key);
-        if (paths.Network != null)
+        if (DatabaseManager.ActiveDatabaseMode == 1)
         {
-            try { return (WriteFile(paths.Network, file, write), false); }
-            catch (Exception ex) when (allowLocal && (ex is IOException or UnauthorizedAccessException)) { }
+            if (string.IsNullOrWhiteSpace(paths.Network))
+                throw new IOException($"[MOD1] 네트워크 출력 경로({key}_N)가 공통코드에 설정되어 있지 않습니다.");
+            return (WriteFile(paths.Network, file, write), false);
         }
-        if (!allowLocal)
-            throw new IOException($"Server output path is not configured: {key}");
         return (WriteFile(paths.Local, file, write), true);
     }
 

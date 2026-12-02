@@ -12,6 +12,7 @@ namespace QCS
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            DataGridPersonalization.Install();
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) =>
             {
                 if (sender is Window child && child.Owner is Window owner && HookedChildWindows.TryAdd(child, owner))

@@ -366,7 +366,7 @@ namespace QCS
                                 }
                             }
                             QcsAuditLog.RecordChange(this, tx, "공통코드 관리", "TABLE_SAVE", "zx_code_mstr",
-                                insertCount + updateCount + deleteCount, new { insertCount, updateCount, deleteCount, changes = QcsAuditLog.DescribeRows(_dtSource, false, "zx_code_fldname", "zx_code_value") });
+                                insertCount + updateCount + deleteCount, new { insertCount, updateCount, deleteCount, changes = QcsAuditLog.DescribeRows(_dtSource, true, QcsAuditLog.IsSensitiveTarget, 200, "Field Name", "Code Value") });
                             tx.Commit();
                         }
                     }

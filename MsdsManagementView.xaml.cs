@@ -500,6 +500,7 @@ namespace QCS
     _detailId = null;
     _detailTable=null; QueueAnalysisReviewRefresh();
    foreach(var box in BasicTextBoxes()) box.Text="";
+   IsLatestCombo.SelectedIndex = -1;
    DetailGrid.ItemsSource=null; DetailCount.Text="구성성분 (0건)";
    _selectedPdfPath=""; PdfFileName.Text="선택된 PDF 없음";
    _previewRequest++;
@@ -542,6 +543,7 @@ namespace QCS
    _detailId = id;
    foreach(var box in BasicTextBoxes())
     if(box.Tag is string key) box.Text=key=="msds_is_latest" ? (IsLatest(row)?"예":"아니오") : key=="msds_material_type" ? (Value(row,key)=="RM" ? "원료(RM)" : Value(row,key)=="FG" ? "제품(FG)" : Value(row,key)) : Value(row,key);
+   IsLatestCombo.SelectedIndex = IsLatest(row) ? 0 : 1;
    _selectedPdfPath=Value(row,"msds_file_path");
    PdfFileName.Text=Value(row,"msds_file_name");
    LoadPreview();
@@ -698,6 +700,7 @@ namespace QCS
    private void SetEditMode(bool enabled)
    {
      _editing = enabled;
+     IsLatestCombo.IsEnabled = enabled;
    _analysisReview?.SetEditMode(_editing && !_readOnly);
      QueueAnalysisReviewRefresh();
      EditButton.Visibility = enabled || _readOnly ? Visibility.Collapsed : Visibility.Visible;
@@ -928,11 +931,25 @@ namespace QCS
             cmd.Parameters.AddWithValue("@"+key, key=="msds_is_latest" ? (box.Text.Trim()=="예" || box.Text.Trim().Equals("Y", StringComparison.OrdinalIgnoreCase) || box.Text.Trim()=="1" ? "Y":"N") : box.Text);
            }
          }
+         string selectedLatest = (IsLatestCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? (IsLatestCombo.SelectedIndex == 0 ? "Y" : "N");
+         sets.Add("\"msds_is_latest\"=@msds_is_latest");
+         cmd.Parameters.AddWithValue("@msds_is_latest", selectedLatest);
          if (sets.Count>0)
          {
            cmd.CommandText="UPDATE msds_mstr SET "+string.Join(",",sets)+" WHERE msds_msds_id=@id";
            cmd.Parameters.AddWithValue("@id",id);
            if(cmd.ExecuteNonQuery()!=1) throw new InvalidOperationException("MSDS 기본정보 저장 대상이 정확히 1건이 아닙니다.");
+         }
+         if (selectedLatest == "Y")
+         {
+           using var demote = conn.CreateCommand();
+           demote.Transaction = tx;
+           demote.CommandText = @"UPDATE msds_mstr SET msds_is_latest='N'
+             WHERE msds_material_type=@mtype AND msds_graco_code=@gcode AND msds_msds_id<>@id AND COALESCE(msds_is_deleted,0)=0";
+           demote.Parameters.AddWithValue("@mtype", beforeMaster.GetValueOrDefault("msds_material_type") ?? "");
+           demote.Parameters.AddWithValue("@gcode", beforeMaster.GetValueOrDefault("msds_graco_code") ?? "");
+           demote.Parameters.AddWithValue("@id", id);
+           demote.ExecuteNonQuery();
          }
        }
        string pk="msds_comp_msds_id";

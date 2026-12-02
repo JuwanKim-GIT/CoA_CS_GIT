@@ -777,14 +777,13 @@ namespace QCS
             if (LogList.Items.Count == 0) { PublishStatus("열 수 있는 분석 로그가 없습니다."); return; }
             try
             {
-                var folder = System.IO.Path.Combine(AppContext.BaseDirectory, "Output");
-                Directory.CreateDirectory(folder);
+                var folder = System.IO.Path.GetTempPath();
                 var path = System.IO.Path.Combine(folder, "QCS_MSDS_Log_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fffffff") + ".txt");
                 var text = string.Join(Environment.NewLine, LogList.Items.Cast<object>().Select(x=>x?.ToString() ?? ""));
                 try { var secret = GetAiSetting("MSDS_API_KEY"); if (!string.IsNullOrEmpty(secret)) text = text.Replace(secret, "[REDACTED]", StringComparison.Ordinal); } catch { /* No configured key available. */ }
                 System.IO.File.WriteAllText(path, text, new System.Text.UTF8Encoding(true));
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe", "\"" + path + "\"") { UseShellExecute = true });
-                PublishStatus("분석 로그 저장 및 열기 완료: " + System.IO.Path.GetFileName(path));
+                PublishStatus("분석 로그 열기 완료 (저장 필요 시 메모장에서 다른 이름으로 저장)");
             }
             catch (Exception ex) { PublishStatus("분석 로그 열기 실패: " + ex.Message); }
         }
@@ -1204,6 +1203,84 @@ namespace QCS
             var aliases = UnifiedFields.ToDictionary(x => x.Ui, x => x.Field, StringComparer.OrdinalIgnoreCase);
             await MsdsNaturalInstructionEngine.TrialAsync(item.Unified, path, type, key, model, aliases, authorized, draft, selectedOnly, ct);
             return item.Unified;
+        }
+
+        internal static async Task<(MsdsUnifiedMemory Memory, Dictionary<string, string> StoredFinals)> TrialNaturalInstructionFromStoredAsync(
+            long msdsId, string materialType, MsdsNaturalInstructionEngine.Rule draft, bool selectedOnly,
+            Func<bool> authorized, CancellationToken ct)
+        {
+            if (!authorized()) throw new InvalidOperationException("Admin 권한이 필요합니다.");
+            var key = GetAiSetting("MSDS_API_KEY");
+            var model = ResolveDefaultAiModel(ReadAiModels());
+
+            var memory = new MsdsUnifiedMemory();
+            var storedFinals = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string pdfPath = "";
+            string gracoCode = "";
+
+            using (var conn = new SqliteConnection(DatabaseManager.GetConnectionString("msds")))
+            {
+                conn.Open();
+                var dbCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (var colCmd = conn.CreateCommand())
+                {
+                    colCmd.CommandText = "PRAGMA table_info(msds_mstr)";
+                    using var cr = colCmd.ExecuteReader();
+                    while (cr.Read()) dbCols.Add(cr.GetString(1));
+                }
+
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT * FROM msds_mstr WHERE msds_msds_id = $id LIMIT 1";
+                cmd.Parameters.AddWithValue("$id", msdsId);
+                using var reader = cmd.ExecuteReader();
+                if (!reader.Read())
+                    throw new InvalidOperationException($"등록된 MSDS(ID: {msdsId})를 찾을 수 없습니다.");
+
+                string ReadCol(string col)
+                {
+                    if (!dbCols.Contains(col)) return "";
+                    int ord = reader.GetOrdinal(col);
+                    return reader.IsDBNull(ord) ? "" : Convert.ToString(reader.GetValue(ord)) ?? "";
+                }
+
+                gracoCode = ReadCol("msds_graco_code");
+                pdfPath = ReadCol("msds_file_path");
+                if (!string.IsNullOrWhiteSpace(pdfPath) && !File.Exists(pdfPath))
+                {
+                    var pdfOut = QcsExportPaths.Output("MSDS_PDF");
+                    string fileName = Path.GetFileName(pdfPath);
+                    string localCandidate = Path.Combine(pdfOut.Local, fileName);
+                    if (File.Exists(localCandidate)) pdfPath = localCandidate;
+                    else if (!string.IsNullOrWhiteSpace(pdfOut.Network))
+                    {
+                        string netCandidate = Path.Combine(pdfOut.Network, fileName);
+                        if (File.Exists(netCandidate)) pdfPath = netCandidate;
+                    }
+                }
+
+                foreach (var (ui, fieldKey, name) in UnifiedFields)
+                {
+                    string aiCol = fieldKey + "_ai";
+                    string modCol = fieldKey + "_mod";
+                    string aiVal = ui == "GracoCodeBox" ? gracoCode : ReadCol(aiCol);
+                    string modVal = ReadCol(modCol);
+                    string finalVal = !string.IsNullOrWhiteSpace(modVal) ? modVal : aiVal;
+                    storedFinals[ui] = finalVal;
+
+                    memory.Rows.Add(new MsdsUnifiedMemory.Row
+                    {
+                        MsdsId = gracoCode,
+                        Category = "기본정보",
+                        FieldCode = ui,
+                        FieldName = name,
+                        ValueAi = aiVal
+                    });
+                }
+            }
+
+            var aliases = UnifiedFields.ToDictionary(x => x.Ui, x => x.Field, StringComparer.OrdinalIgnoreCase);
+            await MsdsNaturalInstructionEngine.TrialAsync(memory, pdfPath, materialType, key, model, aliases, authorized, draft, selectedOnly, ct);
+            return (memory, storedFinals);
         }
 
         private static string GetAiSetting(string fieldName, bool required = true)

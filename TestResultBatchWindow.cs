@@ -64,6 +64,8 @@ namespace QCS
             DockPanel.SetDock(upperBar,Dock.Top); upper.Children.Add(upperBar);
             var save = new Button { Content = "DB 저장", Width = 100, Height = 32, FontWeight = FontWeights.SemiBold, Background = new SolidColorBrush(Color.FromRgb(45,101,204)), Foreground = Brushes.White };
             save.Click += (s,e) => SavePending(); DockPanel.SetDock(save,Dock.Right); upperBar.Children.Add(save);
+            var importBtn = new Button { Content = "파일 불러오기", Width = 110, Height = 32, Margin = new Thickness(0,0,8,0) };
+            importBtn.Click += (s,e) => ImportFile(); DockPanel.SetDock(importBtn,Dock.Right); upperBar.Children.Add(importBtn);
             DockPanel.SetDock(overwriteMf,Dock.Right); upperBar.Children.Add(overwriteMf);
             var label = new StackPanel { Orientation = Orientation.Vertical };
             label.Children.Add(new TextBlock { Text = "상단 · 저장 전 데이터", FontSize = 15, FontWeight = FontWeights.SemiBold });
@@ -138,24 +140,117 @@ namespace QCS
             if (cell.Length > 0 || cells.Count > 0) { cells.Add(cell.ToString()); if (cells.Any(x=>!string.IsNullOrWhiteSpace(x))) rows.Add(cells.ToArray()); }
             return rows;
         }
+        private void LoadRows(List<string[]> rows)
+        {
+            pending.Clear();
+            foreach (var cells in rows)
+            {
+                var r = pending.NewRow();
+                for (int i=0;i<Math.Min(cells.Length,Names.Length);i++) r[i] = cells[i].Trim();
+                if (TestResultDateInput.TryNormalize(Convert.ToString(r["mfdate"]), out var dateValue))
+                    r["mfdate"] = dateValue;
+                if (cells.Length != Names.Length) r["오류 사유"] = $"열 개수 오류 ({cells.Length}/{Names.Length})";
+                pending.Rows.Add(r);
+            }
+            UpdateSummary(); inputGrid.Items.Refresh();
+        }
         private void Paste()
         {
             try
             {
                 var rows = ParseClipboard(); if (rows.Count == 0) return;
-                pending.Clear();
-                foreach (var cells in rows)
-                {
-                    var r = pending.NewRow();
-                    for (int i=0;i<Math.Min(cells.Length,Names.Length);i++) r[i] = cells[i].Trim();
-                    if (TestResultDateInput.TryNormalize(Convert.ToString(r["mfdate"]), out var dateValue))
-                        r["mfdate"] = dateValue;
-                    if (cells.Length != Names.Length) r["오류 사유"] = $"열 개수 오류 ({cells.Length}/{Names.Length})";
-                    pending.Rows.Add(r);
-                }
-                UpdateSummary(); inputGrid.Items.Refresh();
+                LoadRows(rows);
             }
             catch (Exception ex) { MessageBox.Show("붙여넣기 오류: " + ex.Message); }
+        }
+        private void ImportFile()
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Test Result 일괄 등록 파일 선택",
+                Filter = "Excel/CSV 파일 (*.xlsx;*.xls;*.csv)|*.xlsx;*.xls;*.csv|Excel 파일 (*.xlsx;*.xls)|*.xlsx;*.xls|CSV 파일 (*.csv)|*.csv|모든 파일 (*.*)|*.*"
+            };
+            if (dlg.ShowDialog(this) != true) return;
+            try
+            {
+                string ext = System.IO.Path.GetExtension(dlg.FileName).ToLowerInvariant();
+                var rows = ext == ".csv" ? ReadCsvRows(dlg.FileName) : ReadExcelRows(dlg.FileName);
+                if (rows.Count > 0 && IsHeaderRow(rows[0])) rows.RemoveAt(0);
+                if (rows.Count == 0)
+                {
+                    MessageBox.Show("불러올 데이터가 없습니다.", "파일 불러오기", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+                LoadRows(rows);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("파일 불러오기 오류: " + ex.Message, "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        private static bool IsHeaderRow(string[] row)
+        {
+            if (row.Length == 0) return false;
+            string first = row[0].Trim();
+            return first.Equals("batch no", StringComparison.OrdinalIgnoreCase) ||
+                   first.Equals("qmir_batch", StringComparison.OrdinalIgnoreCase) ||
+                   first.Equals("batch", StringComparison.OrdinalIgnoreCase);
+        }
+        private static List<string[]> ReadExcelRows(string filePath)
+        {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            var rows = new List<string[]>();
+            using var stream = System.IO.File.Open(filePath, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite);
+            using var reader = ExcelDataReader.ExcelReaderFactory.CreateReader(stream);
+            while (reader.Read())
+            {
+                int colCount = Math.Min(reader.FieldCount, Names.Length);
+                var cells = new string[colCount];
+                bool any = false;
+                for (int i = 0; i < colCount; i++)
+                {
+                    object? val = reader.GetValue(i);
+                    string text = val is DateTime dt ? dt.ToString("yy/MM/dd", CultureInfo.InvariantCulture) : Convert.ToString(val, CultureInfo.InvariantCulture) ?? "";
+                    cells[i] = text.Trim();
+                    if (!string.IsNullOrWhiteSpace(cells[i])) any = true;
+                }
+                if (any) rows.Add(cells);
+            }
+            return rows;
+        }
+        private static List<string[]> ReadCsvRows(string filePath)
+        {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            string text = System.IO.File.ReadAllText(filePath, Encoding.UTF8);
+            if (text.Contains('\uFFFD')) text = System.IO.File.ReadAllText(filePath, Encoding.GetEncoding(949));
+            var rows = new List<string[]>();
+            var cells = new List<string>();
+            var cell = new StringBuilder();
+            bool quoted = false;
+            string normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
+            for (int i = 0; i < normalized.Length; i++)
+            {
+                char ch = normalized[i];
+                if (ch == '"')
+                {
+                    if (quoted && i + 1 < normalized.Length && normalized[i + 1] == '"') { cell.Append('"'); i++; }
+                    else quoted = !quoted;
+                }
+                else if (ch == ',' && !quoted) { cells.Add(cell.ToString().Trim()); cell.Clear(); }
+                else if (ch == '\n' && !quoted)
+                {
+                    cells.Add(cell.ToString().Trim()); cell.Clear();
+                    if (cells.Any(x => !string.IsNullOrWhiteSpace(x))) rows.Add(cells.ToArray());
+                    cells = new List<string>();
+                }
+                else cell.Append(ch);
+            }
+            if (cell.Length > 0 || cells.Count > 0)
+            {
+                cells.Add(cell.ToString().Trim());
+                if (cells.Any(x => !string.IsNullOrWhiteSpace(x))) rows.Add(cells.ToArray());
+            }
+            return rows;
         }
         private static string NormalizePart(string? value)
         {

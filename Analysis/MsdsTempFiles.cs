@@ -9,7 +9,7 @@ namespace QCS.Analysis
 {
     public static class MsdsTempFiles
     {
-        public static string Folder => Path.Combine(AppContext.BaseDirectory, "TempFiles");
+        public static string Folder => Path.Combine(QcsExportPaths.AppBaseDirectory, "TempFiles");
         private static string Prefix(string path)
         {
             var full = Path.GetFullPath(path).ToUpperInvariant();
