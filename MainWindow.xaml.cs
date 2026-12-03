@@ -225,7 +225,7 @@ namespace QCS
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"임포트 중 오류 발생:\n{ex.Message}", "에러", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show($"임포트 중 오류 발생:\n{DatabaseManager.FormatDbError(ex)}", "에러", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         }
@@ -337,7 +337,7 @@ namespace QCS
 
         private void Menu_Code_Click(object sender, RoutedEventArgs e)
         {
-            if (GetCurrentUser()?.UserLevel != 9) { SetRunStatus("공통코드 관리: Admin 전용입니다."); return; }
+            if (GetCurrentUser()?.UserLevel != 9) { SetRunStatus("공통코드 관리: Admin 전용입니다."); MessageBox.Show("해당 프로그램은 Admin 전용입니다.", "권한 안내", MessageBoxButton.OK, MessageBoxImage.Information); return; }
             CodeListView codeListView = new CodeListView();
             AddOrSelectTab("공통코드 관리", codeListView);
         }
@@ -393,6 +393,7 @@ namespace QCS
             if (GetCurrentUser()?.UserLevel != QcsAuthorizationService.LevelAdmin)
             {
                 SetRunStatus("AI 교정학습 관리: Admin 전용입니다.");
+                MessageBox.Show("해당 프로그램은 Admin 전용입니다.", "권한 안내", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             AddOrSelectTab("AI 교정학습 관리", new MsdsNaturalInstructionView());

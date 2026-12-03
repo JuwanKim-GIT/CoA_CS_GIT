@@ -181,7 +181,8 @@ namespace QCS
                         sql.AppendLine("    pt2_color_code, pt2_um, pt2_alt_um1,  ");
                         sql.AppendLine("    CAST(pt2_conv1 AS TEXT) AS pt2_conv1, ");
                         sql.AppendLine("    CAST(pt2_shelf AS TEXT) AS pt2_shelf, ");
-                        sql.AppendLine("    pt2_mfg_part, pt2_prod_line ");
+                        sql.AppendLine("    pt2_mfg_part, pt2_prod_line, ");
+                        sql.AppendLine("    CAST(pt2_deci1 AS TEXT) AS pt2_deci1 ");
                         sql.AppendLine("FROM pt2_mstr WHERE 1=1");
 
                         if (!string.IsNullOrEmpty(key1))
@@ -268,7 +269,8 @@ namespace QCS
                                             pt2_conv1 = @Conv1,
                                             pt2_shelf = @Shelf,
                                             pt2_mfg_part = @MfgPart,
-                                            pt2_prod_line = @ProdLine
+                                            pt2_prod_line = @ProdLine,
+                                            pt2_deci1 = @Deci1
                                         WHERE pt2_domain = @DomainKey AND pt2_part = @PartKey;";
 
                                     using (var cmd = new SqliteCommand(updateQuery, conn, tx))
@@ -282,11 +284,13 @@ namespace QCS
 
                                         double.TryParse(row["pt2_conv1"]?.ToString(), out double cVal);
                                         int.TryParse(row["pt2_shelf"]?.ToString(), out int sVal);
+                                        double.TryParse(row["pt2_deci1"]?.ToString(), out double d1Val);
 
                                         cmd.Parameters.AddWithValue("@Conv1", cVal);
                                         cmd.Parameters.AddWithValue("@Shelf", sVal);
                                         cmd.Parameters.AddWithValue("@MfgPart", row["pt2_mfg_part"] ?? DBNull.Value);
                                         cmd.Parameters.AddWithValue("@ProdLine", row["pt2_prod_line"] ?? DBNull.Value);
+                                        cmd.Parameters.AddWithValue("@Deci1", d1Val);
 
                                         cmd.Parameters.AddWithValue("@DomainKey", row["pt2_domain", DataRowVersion.Original]);
                                         cmd.Parameters.AddWithValue("@PartKey", row["pt2_part", DataRowVersion.Original]);
@@ -304,11 +308,11 @@ namespace QCS
                                         INSERT INTO pt2_mstr (
                                             pt2_domain, pt2_part, pt2_part_type, pt2_desc1, pt2_desc2, 
                                             pt2_color_code, pt2_um, pt2_alt_um1, pt2_conv1, 
-                                            pt2_shelf, pt2_mfg_part, pt2_prod_line
+                                            pt2_shelf, pt2_mfg_part, pt2_prod_line, pt2_deci1
                                         ) VALUES (
                                             @Domain, @Part, @PartType, @Desc1, @Desc2, 
                                             @ColorCode, @Um, @AltUm1, @Conv1, 
-                                            @Shelf, @MfgPart, @ProdLine
+                                            @Shelf, @MfgPart, @ProdLine, @Deci1
                                         );";
 
                                     using (var cmd = new SqliteCommand(insertQuery, conn, tx))
@@ -324,11 +328,13 @@ namespace QCS
 
                                         double.TryParse(row["pt2_conv1"]?.ToString(), out double cVal);
                                         int.TryParse(row["pt2_shelf"]?.ToString(), out int sVal);
+                                        double.TryParse(row["pt2_deci1"]?.ToString(), out double d1Val);
 
                                         cmd.Parameters.AddWithValue("@Conv1", cVal);
                                         cmd.Parameters.AddWithValue("@Shelf", sVal);
                                         cmd.Parameters.AddWithValue("@MfgPart", row["pt2_mfg_part"] ?? DBNull.Value);
                                         cmd.Parameters.AddWithValue("@ProdLine", row["pt2_prod_line"] ?? DBNull.Value);
+                                        cmd.Parameters.AddWithValue("@Deci1", d1Val);
 
                                         insertCount += cmd.ExecuteNonQuery();
                                     }
@@ -353,7 +359,7 @@ namespace QCS
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"데이터 저장 중 오류가 발생했습니다:\n{ex.Message}", "저장 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show($"데이터 저장 중 오류가 발생했습니다:\n{DatabaseManager.FormatDbError(ex)}", "저장 오류", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             };
 
@@ -403,25 +409,23 @@ namespace QCS
                     ws.Name = "ItemList_View";
 
                     int colCount = _dtSource.Columns.Count;
+                    var validRows = new List<DataRow>(_dtSource.Rows.Count);
+                    foreach (DataRow row in _dtSource.Rows)
+                        if (row.RowState != DataRowState.Deleted) validRows.Add(row);
+
+                    int totalRows = validRows.Count + 1;
+                    var matrix = new object[totalRows, colCount];
                     for (int c = 0; c < colCount; c++)
+                        matrix[0, c] = _dtSource.Columns[c].ColumnName;
+
+                    for (int r = 0; r < validRows.Count; r++)
                     {
-                        ((Excel.Range)ws.Cells[1, c + 1]).Value = _dtSource.Columns[c].ColumnName;
-                    }
-
-                    int rowCount = _dtSource.Rows.Count;
-                    int excelRowIdx = 2;
-
-                    for (int r = 0; r < rowCount; r++)
-                    {
-                        DataRow row = _dtSource.Rows[r];
-                        if (row.RowState == DataRowState.Deleted) continue;
-
+                        DataRow row = validRows[r];
                         for (int c = 0; c < colCount; c++)
-                        {
-                            ((Excel.Range)ws.Cells[excelRowIdx, c + 1]).Value = row[c]?.ToString() ?? "";
-                        }
-                        excelRowIdx++;
+                            matrix[r + 1, c] = row[c]?.ToString() ?? "";
                     }
+
+                    ws.Range(ws.Cells[1, 1], ws.Cells[totalRows, colCount]).Value2 = matrix;
 
                     excelApp.Visible = true;
                     excelApp.DisplayAlerts = true;

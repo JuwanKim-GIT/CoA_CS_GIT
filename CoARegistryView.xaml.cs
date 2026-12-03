@@ -169,7 +169,6 @@ namespace QCS
                 MessageBox.Show($"초기 설정 검사 중 오류가 발생했습니다:\n{ex.Message}", "시스템 오류", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
-
         /// <summary>
         /// New 버튼 클릭 이벤트 핸들러 (마스터, 수량, 크로마스칸, 배치 및 날짜/만료일 통합 검증)
         /// </summary>
@@ -240,7 +239,6 @@ namespace QCS
                 }
             }
         }
-
         private void BtnNew_Click(object sender, RoutedEventArgs e)
         {
             if (_inputList.Count == 0)
@@ -420,6 +418,7 @@ namespace QCS
                 if (statusVal == "O")
                 {
                     bool isBatchValid = false;
+                    bool isArchivedBatch = false;
                     string dbMfDate = "";
                     string rawQmirItem = "";
 
@@ -438,6 +437,26 @@ namespace QCS
                                     isBatchValid = true;
                                     dbMfDate = qmirReader["qmir_mf_date"] != DBNull.Value ? qmirReader["qmir_mf_date"].ToString()?.Trim() ?? "" : "";
                                     rawQmirItem = qmirReader["qmir_part"] != DBNull.Value ? qmirReader["qmir_part"].ToString()?.Trim() ?? "" : "";
+                                }
+                            }
+                        }
+
+                        // qmir_det에 없으면 Archive(qmirh_hist)에서 읽기 전용 참조
+                        if (!isBatchValid && ArchiveTableExists(conn))
+                        {
+                            string archQuery = "SELECT qmirh_mf_date, qmirh_part FROM qmirh_hist WHERE qmirh_batch = @BatchNo LIMIT 1;";
+                            using (var archCmd = new SqliteCommand(archQuery, conn))
+                            {
+                                archCmd.Parameters.AddWithValue("@BatchNo", batchNo);
+                                using (var archReader = archCmd.ExecuteReader())
+                                {
+                                    if (archReader.Read())
+                                    {
+                                        isBatchValid = true;
+                                        isArchivedBatch = true;
+                                        dbMfDate = archReader["qmirh_mf_date"] != DBNull.Value ? archReader["qmirh_mf_date"].ToString()?.Trim() ?? "" : "";
+                                        rawQmirItem = archReader["qmirh_part"] != DBNull.Value ? archReader["qmirh_part"].ToString()?.Trim() ?? "" : "";
+                                    }
                                 }
                             }
                         }
@@ -535,6 +554,10 @@ namespace QCS
                                      (upperMfgPart.Length < 6 || !currentCombinedDesc.Contains(upperMfgPart.Substring(0, 6))))
                             {
                                 msgVal = "Wrong FINI2";
+                            }
+                            else if (isArchivedBatch)
+                            {
+                                msgVal = "Archived Batch";
                             }
                         }
                     }
@@ -655,43 +678,55 @@ namespace QCS
                     {
                         openedMs = perf.ElapsedMilliseconds;
 
-                        string query = @"
+                        void LoadDetailsFrom(string queryText)
+                        {
+                            using (var cmd = new SqliteCommand(queryText, conn))
+                            {
+                                cmd.Parameters.AddWithValue("@BatchNo", batchNo);
+                                using (var reader = cmd.ExecuteReader())
+                                {
+                                    while (reader.Read())
+                                    {
+                                        string FormatTo5(object val)
+                                        {
+                                            if (val == DBNull.Value || val == null) return "";
+                                            string raw = (val.ToString() ?? "").Replace("?", "").Trim();
+                                            if (double.TryParse(raw, out double d)) return d.ToString("F5");
+                                            return raw;
+                                        }
+
+                                        DetailItem detail = new DetailItem
+                                        {
+                                            No = reader["qmir_no"] != DBNull.Value ? reader["qmir_no"].ToString()?.Trim() ?? "" : "",
+                                            Characteristic = reader["qmir_charac"] != DBNull.Value ? reader["qmir_charac"].ToString()?.Trim() ?? "" : "",
+                                            FirstValue = FormatTo5(reader["qmir_first_value"]),
+                                            LastValue = FormatTo5(reader["qmir_last_value"]),
+                                            Uom = reader["qmir_uom"] != DBNull.Value ? reader["qmir_uom"].ToString()?.Trim() ?? "" : "",
+                                            LowerLimit = FormatTo5(reader["qmir_ltol"]),
+                                            UpperLimit = FormatTo5(reader["qmir_utol"]),
+                                            MfDateDetail = reader["qmir_mf_date"] != DBNull.Value ? reader["qmir_mf_date"].ToString()?.Trim() ?? "" : "",
+                                            ItemCode = reader["qmir_part"] != DBNull.Value ? reader["qmir_part"].ToString()?.Trim() ?? "" : ""
+                                        };
+
+                                        detailList.Add(detail);
+                                    }
+                                }
+                            }
+                        }
+
+                        LoadDetailsFrom(@"
                             SELECT qmir_no, qmir_charac, qmir_first_value, qmir_last_value, 
                                    qmir_uom, qmir_ltol, qmir_utol, qmir_mf_date, qmir_part 
                             FROM qmir_det 
-                            WHERE qmir_batch = @BatchNo;";
+                            WHERE qmir_batch = @BatchNo;");
 
-                        using (var cmd = new SqliteCommand(query, conn))
+                        if (detailList.Count == 0 && ArchiveTableExists(conn))
                         {
-                            cmd.Parameters.AddWithValue("@BatchNo", batchNo);
-                            using (var reader = cmd.ExecuteReader())
-                            {
-                                while (reader.Read())
-                                {
-                                    string FormatTo5(object val)
-                                    {
-                                        if (val == DBNull.Value || val == null) return "";
-                                        string raw = (val.ToString() ?? "").Replace("?", "").Trim();
-                                        if (double.TryParse(raw, out double d)) return d.ToString("F5");
-                                        return raw;
-                                    }
-
-                                    DetailItem detail = new DetailItem
-                                    {
-                                        No = reader["qmir_no"] != DBNull.Value ? reader["qmir_no"].ToString()?.Trim() ?? "" : "",
-                                        Characteristic = reader["qmir_charac"] != DBNull.Value ? reader["qmir_charac"].ToString()?.Trim() ?? "" : "",
-                                        FirstValue = FormatTo5(reader["qmir_first_value"]),
-                                        LastValue = FormatTo5(reader["qmir_last_value"]),
-                                        Uom = reader["qmir_uom"] != DBNull.Value ? reader["qmir_uom"].ToString()?.Trim() ?? "" : "",
-                                        LowerLimit = FormatTo5(reader["qmir_ltol"]),
-                                        UpperLimit = FormatTo5(reader["qmir_utol"]),
-                                        MfDateDetail = reader["qmir_mf_date"] != DBNull.Value ? reader["qmir_mf_date"].ToString()?.Trim() ?? "" : "",
-                                        ItemCode = reader["qmir_part"] != DBNull.Value ? reader["qmir_part"].ToString()?.Trim() ?? "" : ""
-                                    };
-
-                                    detailList.Add(detail);
-                                }
-                            }
+                            LoadDetailsFrom(@"
+                                SELECT qmirh_no AS qmir_no, qmirh_charac AS qmir_charac, qmirh_first_value AS qmir_first_value, qmirh_last_value AS qmir_last_value,
+                                       qmirh_uom AS qmir_uom, qmirh_ltol AS qmir_ltol, qmirh_utol AS qmir_utol, qmirh_mf_date AS qmir_mf_date, qmirh_part AS qmir_part
+                                FROM qmirh_hist
+                                WHERE qmirh_batch = @BatchNo;");
                         }
                     }
 
@@ -707,6 +742,11 @@ namespace QCS
             }
         }
 
+        private static bool ArchiveTableExists(SqliteConnection conn)
+        {
+            using var cmd = new SqliteCommand("SELECT 1 FROM quality.sqlite_master WHERE type='table' AND name='qmirh_hist' LIMIT 1;", conn);
+            return cmd.ExecuteScalar() != null;
+        }
 
 
 
@@ -978,6 +1018,15 @@ namespace QCS
 
                     {
                         string detailQuery = "SELECT qmir_charac, qmir_first_value, qmir_uom, qmir_ltol, qmir_utol FROM qmir_det WHERE qmir_batch = @BatchNo;";
+                        bool useArchive = false;
+                        using (var cntCmd = new Microsoft.Data.Sqlite.SqliteCommand("SELECT COUNT(*) FROM qmir_det WHERE qmir_batch = @BatchNo;", loopConn))
+                        {
+                            cntCmd.Parameters.AddWithValue("@BatchNo", batchStr);
+                            if (Convert.ToInt64(cntCmd.ExecuteScalar()) == 0 && ArchiveTableExists(loopConn))
+                                useArchive = true;
+                        }
+                        if (useArchive)
+                            detailQuery = "SELECT qmirh_charac AS qmir_charac, qmirh_first_value AS qmir_first_value, qmirh_uom AS qmir_uom, qmirh_ltol AS qmir_ltol, qmirh_utol AS qmir_utol FROM qmirh_hist WHERE qmirh_batch = @BatchNo;";
 
                         using (var detCmd = new Microsoft.Data.Sqlite.SqliteCommand(detailQuery, loopConn))
                         {
@@ -1040,8 +1089,10 @@ namespace QCS
                 catch { }
                 finally { excelApp.DisplayAlerts = true; }
 
-                // 🎯 NetOffice 규칙에 맞춰 파일 포맷 번호(51 = xlsx) 지정 및 소괄호 마감
-                wb.SaveAs(savePath, 51);
+                // 🎯 NetOffice 규칙에 맞춰 파일 포맷 번호(51 = xlsx) 지정 및 임시 경로에 먼저 저장
+                // (DB 커밋 성공 후 최종 Output 폴더로 복사해 미등록 파일 잔존을 방지)
+                string tempOutputPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"QCS_CoA_{Guid.NewGuid():N}.xlsx");
+                wb.SaveAs(tempOutputPath, 51);
                 wb.Close(false);
                 wb.Dispose();
                 wb = null;
@@ -1050,17 +1101,131 @@ namespace QCS
                 excelApp.Dispose();
                 excelApp = null;
 
-                // 🎯 4단계 완료 시점에서 생성된 엑셀 파일 바로 화면에 열어주기!
-                if (System.IO.File.Exists(savePath))
+                try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(savePath) { UseShellExecute = true });
+                    // ===================================================================
+                    // [5단계] DB 최종 마스터/디테일 저장 (성공 후 Output 폴더 최종 저장)
+                    // ===================================================================
+                    using (var conn = DatabaseManager.OpenConnection("coa"))
+                    {
+                        using (var tx = conn.BeginTransaction())
+                        {
+                            try
+                            {
+                                string masterPjtNo = "";
+                                if (rowCount > 0)
+                                {
+                                    if (TblPreview.Items[0] is PreviewItem firstRow)
+                                        masterPjtNo = firstRow.PjtNo ?? "";
+                                }
+
+                                // ① coa_mstr 마스터 테이블 인서트
+                                string syncFlag = DatabaseManager.IsOnline ? "" : "1";
+                                string insertMstrQuery = @"
+                                        INSERT INTO coa_mstr (
+                                            coa_no, coa_customer, coa_proj_name, coa_proj_no, 
+                                            coa_reg_date, coa_reg_psn, coa_upd_date, coa_upd_psn, coa_char4
+                                        ) VALUES (
+                                            @CoaNo, @CoaCustomer, @CoaProjName, @CoaProjNo, 
+                                            @RegDate, 'System', @UpdDate, 'System', @SyncFlag
+                                        );";
+
+                                using (var mstrCmd = new Microsoft.Data.Sqlite.SqliteCommand(insertMstrQuery, conn, tx))
+                                {
+                                    mstrCmd.Parameters.AddWithValue("@CoaNo", coaMasterNo);
+                                    mstrCmd.Parameters.AddWithValue("@CoaCustomer", custName);
+                                    mstrCmd.Parameters.AddWithValue("@CoaProjName", TxtPjt.Text.Trim());
+                                    mstrCmd.Parameters.AddWithValue("@CoaProjNo", masterPjtNo);
+                                    mstrCmd.Parameters.AddWithValue("@RegDate", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                                    mstrCmd.Parameters.AddWithValue("@UpdDate", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                                    mstrCmd.Parameters.AddWithValue("@SyncFlag", syncFlag);
+                                    mstrCmd.ExecuteNonQuery();
+                                }
+
+                                // ② coad_det 디테일 테이블 인서트
+                                int detLineSeq = 0;
+                                for (int idx = 0; idx < rowCount; idx++)
+                                {
+                                    var rowData = TblPreview.Items[idx];
+                                    if (rowData is not PreviewItem dynamicRow) continue;
+                                    string statusVal = dynamicRow.Valid?.Trim() ?? "";
+
+                                    if (statusVal != "O") continue;
+                                    detLineSeq++; // 1부터 시작하는 라인 순번 (coad_line)
+
+                                    string rawItemCode = dynamicRow.BaseItemCode ?? "";
+                                    string combinedDesc = dynamicRow.Desc ?? "";
+                                    string batchStr = dynamicRow.BatchNumber ?? "";
+                                    string colorRaw = dynamicRow.ColorCode ?? "";
+                                    string qtyStr = dynamicRow.Qty ?? "0";
+                                    string ltqtyStr = dynamicRow.LtQty ?? "0";
+                                    string mfDateRaw = dynamicRow.MfDate ?? "";
+                                    string expDateRaw = dynamicRow.ExpDate ?? "";
+
+                                    string insertDetQuery = @"
+                                            INSERT INTO coad_det (
+                                                coad_no, coad_line, coad_part, coad_desc1, 
+                                                coad_batch, coad_color_code, coad_qty, coad_ltqty, 
+                                                coad_mf_date, coad_exp_date, coad_char4
+                                            ) VALUES (
+                                                @CoadNo, @CoadLine, @CoadPart, @CoadDesc1, 
+                                                @CoadBatch, @CoadColorCode, @CoadQty, @CoadLtQty, 
+                                                @CoadMfDate, @CoadExpDate, @SyncFlag
+                                            );";
+
+                                    using (var detCmd = new Microsoft.Data.Sqlite.SqliteCommand(insertDetQuery, conn, tx))
+                                    {
+                                        detCmd.Parameters.AddWithValue("@CoadNo", coaMasterNo); // 마스터키와 매싱
+                                        detCmd.Parameters.AddWithValue("@CoadLine", detLineSeq);
+                                        detCmd.Parameters.AddWithValue("@CoadPart", rawItemCode);
+                                        detCmd.Parameters.AddWithValue("@CoadDesc1", combinedDesc);
+                                        detCmd.Parameters.AddWithValue("@CoadBatch", batchStr);
+                                        detCmd.Parameters.AddWithValue("@CoadColorCode", colorRaw);
+                                        detCmd.Parameters.AddWithValue("@CoadQty", Convert.ToDouble(qtyStr.Replace(",", "")));
+                                        detCmd.Parameters.AddWithValue("@CoadLtQty", Convert.ToDouble(ltqtyStr.Replace("LT", "").Replace(",", "").Trim()));
+                                        detCmd.Parameters.AddWithValue("@CoadMfDate", mfDateRaw);
+                                        detCmd.Parameters.AddWithValue("@CoadExpDate", expDateRaw);
+                                        detCmd.Parameters.AddWithValue("@SyncFlag", syncFlag);
+                                        detCmd.ExecuteNonQuery();
+                                    }
+                                }
+
+                                QcsAuditLog.RecordChange(this, tx, "CoA 발행", "COA_ISSUE", coaMasterNo, 1,
+                                    new { customer = custName, project = masterPjtNo });
+                                tx.Commit(); // 최종 승인
+                            }
+                            catch (Exception dbEx)
+                            {
+                                tx.Rollback();
+                                throw new Exception($"DB 저장 중 오류가 발생하여 롤백되었습니다:\n{DatabaseManager.FormatDbError(dbEx)}", dbEx);
+                            }
+                        }
+                    }
+
+                    // DB 저장 완료 후 최종 Output 폴더에 파일 복사 및 최대화 상태로 열기
+                    System.IO.File.Copy(tempOutputPath, savePath, true);
+                    if (System.IO.File.Exists(savePath))
+                    {
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(savePath)
+                        {
+                            UseShellExecute = true,
+                            WindowStyle = System.Diagnostics.ProcessWindowStyle.Maximized
+                        });
+                    }
+                }
+                finally
+                {
+                    if (System.IO.File.Exists(tempOutputPath))
+                    {
+                        try { System.IO.File.Delete(tempOutputPath); } catch { }
+                    }
                 }
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.ToString(),
-                    "4단계 Excel 처리 오류 - 상세 정보",
+                    DatabaseManager.FormatDbError(ex),
+                    "CoA 발행 오류",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error
                 );
@@ -1072,111 +1237,6 @@ namespace QCS
                 if (wb != null) { try { wb.Close(false); } finally { wb.Dispose(); wb = null; } }
                 if (excelApp != null) { try { excelApp.Quit(); } finally { excelApp.Dispose(); excelApp = null; } }
                 if (!string.IsNullOrEmpty(tempTemplatePath)) { try { System.IO.File.Delete(tempTemplatePath); } catch { } }
-            }
-
-
-            // ===================================================================
-            // [5단계] DB 최종 마스터/디테일 저장 및 화면 초기화 (실제 컬럼 스펙 반영)
-            // ===================================================================
-
-            using (var conn = DatabaseManager.OpenConnection("coa"))
-            {
-                using (var tx = conn.BeginTransaction())
-                {
-                    try
-                    {
-                        // 🎯 [여기서부터] 첫 번째 행에서 프로젝트 번호를 미리 추출해서 변수 꼬임 방지
-                        string masterPjtNo = "";
-                        if (rowCount > 0)
-                        {
-                            if (TblPreview.Items[0] is PreviewItem firstRow)
-                                masterPjtNo = firstRow.PjtNo ?? "";
-                        }
-
-                        // ① coa_mstr 마스터 테이블 인서트
-                        string syncFlag = DatabaseManager.IsOnline ? "" : "1";
-                        string insertMstrQuery = @"
-                                INSERT INTO coa_mstr (
-                                    coa_no, coa_customer, coa_proj_name, coa_proj_no, 
-                                    coa_reg_date, coa_reg_psn, coa_upd_date, coa_upd_psn, coa_char4
-                                ) VALUES (
-                                    @CoaNo, @CoaCustomer, @CoaProjName, @CoaProjNo, 
-                                    @RegDate, 'System', @UpdDate, 'System', @SyncFlag
-                                );";
-
-                        using (var mstrCmd = new Microsoft.Data.Sqlite.SqliteCommand(insertMstrQuery, conn, tx))
-                        {
-                            mstrCmd.Parameters.AddWithValue("@CoaNo", coaMasterNo);
-                            mstrCmd.Parameters.AddWithValue("@CoaCustomer", custName);
-                            mstrCmd.Parameters.AddWithValue("@CoaProjName", TxtPjt.Text.Trim());
-                            mstrCmd.Parameters.AddWithValue("@CoaProjNo", masterPjtNo);
-                            mstrCmd.Parameters.AddWithValue("@RegDate", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-                            mstrCmd.Parameters.AddWithValue("@UpdDate", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-                            mstrCmd.Parameters.AddWithValue("@SyncFlag", syncFlag);
-                            mstrCmd.ExecuteNonQuery();
-                        }
-                        // 🎯 [여기까지] 기존 라인에 대체해서 덮어쓰면 끝!
-
-                        // ② coad_det 디테일 테이블 인서트 (이하 기존 코드 그대로 유지...)
-
-                        // ② coad_det 디테일 테이블 인서트
-                        int detLineSeq = 0;
-                        for (int idx = 0; idx < rowCount; idx++)
-                        {
-                            var rowData = TblPreview.Items[idx];
-                            if (rowData is not PreviewItem dynamicRow) continue;
-                            string statusVal = dynamicRow.Valid?.Trim() ?? "";
-
-                            if (statusVal != "O") continue;
-                            detLineSeq++; // 1부터 시작하는 라인 순번 (coad_line)
-
-                            string rawItemCode = dynamicRow.BaseItemCode ?? "";
-                            string combinedDesc = dynamicRow.Desc ?? "";
-                            string batchStr = dynamicRow.BatchNumber ?? "";
-                            string colorRaw = dynamicRow.ColorCode ?? "";
-                            string qtyStr = dynamicRow.Qty ?? "0";
-                            string ltqtyStr = dynamicRow.LtQty ?? "0";
-                            string mfDateRaw = dynamicRow.MfDate ?? "";
-                            string expDateRaw = dynamicRow.ExpDate ?? "";
-
-                            string insertDetQuery = @"
-                                    INSERT INTO coad_det (
-                                        coad_no, coad_line, coad_part, coad_desc1, 
-                                        coad_batch, coad_color_code, coad_qty, coad_ltqty, 
-                                        coad_mf_date, coad_exp_date, coad_char4
-                                    ) VALUES (
-                                        @CoadNo, @CoadLine, @CoadPart, @CoadDesc1, 
-                                        @CoadBatch, @CoadColorCode, @CoadQty, @CoadLtQty, 
-                                        @CoadMfDate, @CoadExpDate, @SyncFlag
-                                    );";
-
-                            using (var detCmd = new Microsoft.Data.Sqlite.SqliteCommand(insertDetQuery, conn, tx))
-                            {
-                                detCmd.Parameters.AddWithValue("@CoadNo", coaMasterNo); // 마스터키와 매싱
-                                detCmd.Parameters.AddWithValue("@CoadLine", detLineSeq);
-                                detCmd.Parameters.AddWithValue("@CoadPart", rawItemCode);
-                                detCmd.Parameters.AddWithValue("@CoadDesc1", combinedDesc);
-                                detCmd.Parameters.AddWithValue("@CoadBatch", batchStr);
-                                detCmd.Parameters.AddWithValue("@CoadColorCode", colorRaw);
-                                detCmd.Parameters.AddWithValue("@CoadQty", Convert.ToDouble(qtyStr.Replace(",", "")));
-                                detCmd.Parameters.AddWithValue("@CoadLtQty", Convert.ToDouble(ltqtyStr.Replace("LT", "").Replace(",", "").Trim()));
-                                detCmd.Parameters.AddWithValue("@CoadMfDate", mfDateRaw);
-                                detCmd.Parameters.AddWithValue("@CoadExpDate", expDateRaw);
-                                detCmd.Parameters.AddWithValue("@SyncFlag", syncFlag);
-                                detCmd.ExecuteNonQuery();
-                            }
-                        }
-
-                        QcsAuditLog.RecordChange(this, tx, "CoA 발행", "COA_ISSUE", coaMasterNo, 1,
-                            new { customer = custName, project = masterPjtNo });
-                        tx.Commit(); // 최종 승인
-                    }
-                    catch (Exception dbEx)
-                    {
-                        tx.Rollback();
-                        throw new Exception($"DB 저장 중 오류가 발생하여 롤백되었습니다: {dbEx.Message}");
-                    }
-                }
             }
 
             //// ③ 성적서 정상 발행 알림창 출력
@@ -1341,7 +1401,6 @@ namespace QCS
                 DgInput.SelectedIndex = selectedIndex;
             }
         }
-
         /// <summary>
         /// 🎯 메일/웹 HTML 표 구조(tr, td)를 직접 추출하는 파서
         /// </summary>

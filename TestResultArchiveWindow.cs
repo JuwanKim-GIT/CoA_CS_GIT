@@ -19,8 +19,42 @@ namespace QCS
     internal static class TestResultArchiveStore
     {
         private static readonly string[] Columns = { "no","charac","uom","batch","first_value","last_value","ltol","utol","char1","char2","char3","char4","deci1","deci2","deci3","deci4","upd_date","upd_psn","reg_date","reg_psn","part","mf_date" };
+        private static volatile bool _batchIndexesChecked;
+        internal static void EnsureBatchIndexes(SqliteConnection conn)
+        {
+            if (_batchIndexesChecked) return;
+            try
+            {
+                bool hasQmirIdx, hasQmirhIdx, hasArchiveTable;
+                using (var chk = new SqliteCommand(
+                    "SELECT " +
+                    "EXISTS(SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_qmir_batch_no'), " +
+                    "EXISTS(SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_qmirh_batch_no'), " +
+                    "EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='qmirh_hist')", conn))
+                using (var r = chk.ExecuteReader())
+                {
+                    r.Read();
+                    hasQmirIdx = r.GetInt64(0) == 1;
+                    hasQmirhIdx = r.GetInt64(1) == 1;
+                    hasArchiveTable = r.GetInt64(2) == 1;
+                }
+                if (!hasQmirIdx)
+                {
+                    using var c1 = new SqliteCommand("CREATE INDEX IF NOT EXISTS idx_qmir_batch_no ON qmir_det(qmir_batch COLLATE NOCASE, qmir_no)", conn);
+                    c1.ExecuteNonQuery();
+                }
+                if (hasArchiveTable && !hasQmirhIdx)
+                {
+                    using var c2 = new SqliteCommand("CREATE INDEX IF NOT EXISTS idx_qmirh_batch_no ON qmirh_hist(qmirh_batch COLLATE NOCASE, qmirh_no)", conn);
+                    c2.ExecuteNonQuery();
+                }
+                _batchIndexesChecked = true;
+            }
+            catch { }
+        }
         internal static void Ensure(SqliteConnection conn)
         {
+            if (ArchiveExists(conn)) { EnsureBatchIndexes(conn); return; }
             // Archive schema mirrors the existing active table, without changing it.
             using var pragma = new SqliteCommand("PRAGMA table_info(qmir_det)",conn);
             var fields = new List<string>();
@@ -33,6 +67,8 @@ namespace QCS
             fields.Add("PRIMARY KEY(qmirh_no,qmirh_batch)");
             using var cmd = new SqliteCommand("CREATE TABLE IF NOT EXISTS qmirh_hist ("+string.Join(",",fields)+")",conn);
             cmd.ExecuteNonQuery();
+            _batchIndexesChecked = false;
+            EnsureBatchIndexes(conn);
         }
         internal static string DateExpression(string field)
         {
@@ -123,7 +159,7 @@ namespace QCS
         }
         internal static DataTable EligibleBatches(DateRanges ranges, int offset, int pageSize)
         {
-            using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality")); conn.Open(); Ensure(conn);
+            using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality")); conn.Open();
             string predicate = ArchiveDatePredicate(ranges);
             string sql = "SELECT qmir_batch AS [Batch No], MAX(qmir_part) AS [Material No], " +
                 "MAX(qmir_reg_date) AS [등록일], MAX(qmir_upd_date) AS [수정일], MAX(qmir_mf_date) AS [제조일자], " +
@@ -177,7 +213,7 @@ namespace QCS
             var keys = new List<string>();
             using (var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality")))
             {
-                conn.Open(); Ensure(conn);
+                conn.Open();
                 string predicate = ArchiveDatePredicate(ranges);
                 string sql = "SELECT qmir_batch FROM qmir_det GROUP BY qmir_batch HAVING COUNT(*)=SUM(CASE WHEN " + predicate + " THEN 1 ELSE 0 END) ORDER BY qmir_batch";
                 using var cmd = new SqliteCommand(sql, conn);
@@ -196,7 +232,7 @@ namespace QCS
         }
         internal static (long batches,long records) Preview(DateRanges ranges)
         {
-            using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality")); conn.Open(); Ensure(conn);
+            using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality")); conn.Open();
             string predicate = ArchiveDatePredicate(ranges);
             string sql = "SELECT COUNT(*),COALESCE(SUM(n),0) FROM (SELECT qmir_batch,COUNT(*) n FROM qmir_det GROUP BY qmir_batch HAVING COUNT(*)=SUM(CASE WHEN "+predicate+" THEN 1 ELSE 0 END))";
             using var cmd = new SqliteCommand(sql,conn); AddDateRange(cmd, ranges);
@@ -214,13 +250,14 @@ namespace QCS
             using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality"));
             conn.Open();
             if (!ArchiveExists(conn)) return (0, 0);
+            EnsureBatchIndexes(conn);
             var sql = new StringBuilder("SELECT COUNT(*),COUNT(DISTINCT qmirh_batch) FROM qmirh_hist WHERE 1=1 ");
             if (batch.Length>0) sql.Append("AND qmirh_batch LIKE @batch ");
             if (part.Length>0) sql.Append("AND qmirh_part LIKE @part ");
             if (from.HasValue) sql.Append("AND "+DateExpression("qmirh_mf_date")+">=@from ");
             if (to.HasValue) sql.Append("AND "+DateExpression("qmirh_mf_date")+"<=@to ");
             using var cmd=new SqliteCommand(sql.ToString(),conn);
-            cmd.Parameters.AddWithValue("@batch","%"+batch+"%");cmd.Parameters.AddWithValue("@part","%"+part+"%");
+            cmd.Parameters.AddWithValue("@batch",batch+"%");cmd.Parameters.AddWithValue("@part","%"+part+"%");
             if(from.HasValue)cmd.Parameters.AddWithValue("@from",from.Value.ToString("yyyy-MM-dd"));
             if(to.HasValue)cmd.Parameters.AddWithValue("@to",to.Value.ToString("yyyy-MM-dd"));
             using var reader=cmd.ExecuteReader();reader.Read();return (reader.GetInt64(0),reader.GetInt64(1));
@@ -230,6 +267,7 @@ namespace QCS
             using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality"));
             conn.Open();
             if (!ArchiveExists(conn)) return new DataTable();
+            EnsureBatchIndexes(conn);
             var sql = new StringBuilder("SELECT "+string.Join(",",Columns.Select(x=>"qmirh_"+x+" AS ["+x+"]"))+",qmirh_archive_date AS [archive_date] FROM qmirh_hist WHERE 1=1 ");
             if (batch.Length>0) sql.Append("AND qmirh_batch LIKE @batch ");
             if (part.Length>0) sql.Append("AND qmirh_part LIKE @part ");
@@ -237,7 +275,7 @@ namespace QCS
             if (to.HasValue) sql.Append("AND "+DateExpression("qmirh_mf_date")+"<=@to ");
             sql.Append("ORDER BY qmirh_batch,qmirh_no LIMIT @limit OFFSET @offset");
             using var cmd = new SqliteCommand(sql.ToString(),conn);
-            cmd.Parameters.AddWithValue("@batch","%"+batch+"%");cmd.Parameters.AddWithValue("@part","%"+part+"%");
+            cmd.Parameters.AddWithValue("@batch",batch+"%");cmd.Parameters.AddWithValue("@part","%"+part+"%");
             if(from.HasValue)cmd.Parameters.AddWithValue("@from",from.Value.ToString("yyyy-MM-dd"));
             if(to.HasValue)cmd.Parameters.AddWithValue("@to",to.Value.ToString("yyyy-MM-dd"));
             cmd.Parameters.AddWithValue("@limit",pageSize);
@@ -361,7 +399,7 @@ namespace QCS
             {
                 if(id!=requestId)return;
                 info.Text="Archive 조회 실패";
-                MessageBox.Show("Archive 조회 오류: "+ex.Message,"오류",MessageBoxButton.OK,MessageBoxImage.Error);
+                MessageBox.Show("Archive 조회 오류: "+DatabaseManager.FormatDbError(ex),"오류",MessageBoxButton.OK,MessageBoxImage.Error);
             }
         }
         private async void RestoreSelected()
@@ -379,7 +417,7 @@ namespace QCS
                 Restored=true;
                 Refresh();
             }
-            catch(Exception ex){MessageBox.Show("복원 실패: "+ex.Message,"오류",MessageBoxButton.OK,MessageBoxImage.Error);}
+            catch(Exception ex){info.Text="선택 행 복원 실패";MessageBox.Show("복원 실패: "+DatabaseManager.FormatDbError(ex),"오류",MessageBoxButton.OK,MessageBoxImage.Error);}
         }
     }
     internal sealed class TestResultArchiveMoveWindow : Window
@@ -488,7 +526,7 @@ namespace QCS
                 previous.IsEnabled=offset>0;next.IsEnabled=offset+result.table.Rows.Count<totalBatches;
                 UpdateSelection();
             }
-            catch(Exception ex){if(id==requestId)MessageBox.Show("대상 조회 오류: "+ex.Message,"오류",MessageBoxButton.OK,MessageBoxImage.Error);}
+            catch(Exception ex){if(id==requestId){info.Text="대상 조회 실패";MessageBox.Show("대상 조회 오류: "+DatabaseManager.FormatDbError(ex),"오류",MessageBoxButton.OK,MessageBoxImage.Error);}}
             finally{if(id==requestId)search.IsEnabled=true;}
         }
         private async void MoveSelected()
@@ -506,7 +544,7 @@ namespace QCS
                 MessageBox.Show($"{result.batches:N0}개 Batch / {result.records:N0}행 이관 완료","Archive 이관",MessageBoxButton.OK,MessageBoxImage.Information);
                 offset=0;Refresh(false);
             }
-            catch(Exception ex){MessageBox.Show("Archive 이관 오류: "+ex.Message,"오류",MessageBoxButton.OK,MessageBoxImage.Error);search.IsEnabled=true;UpdateSelection();}
+            catch(Exception ex){MessageBox.Show("Archive 이관 오류: "+DatabaseManager.FormatDbError(ex),"오류",MessageBoxButton.OK,MessageBoxImage.Error);search.IsEnabled=true;UpdateSelection();}
         }
         private async void MoveAll()
         {
@@ -521,7 +559,7 @@ namespace QCS
                 MessageBox.Show($"{result.batches:N0}개 Batch / {result.records:N0}행 전체 이관 완료","Archive 이관",MessageBoxButton.OK,MessageBoxImage.Information);
                 offset=0;Refresh(false);
             }
-            catch(Exception ex){MessageBox.Show("Archive 전체 이관 오류: "+ex.Message,"오류",MessageBoxButton.OK,MessageBoxImage.Error);search.IsEnabled=true;UpdateSelection();}
+            catch(Exception ex){MessageBox.Show("Archive 전체 이관 오류: "+DatabaseManager.FormatDbError(ex),"오류",MessageBoxButton.OK,MessageBoxImage.Error);search.IsEnabled=true;UpdateSelection();}
         }
     }
 

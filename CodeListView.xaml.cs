@@ -384,7 +384,7 @@ namespace QCS
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"데이터 저장 중 오류가 발생했습니다:\n{ex.Message}", "저장 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show($"데이터 저장 중 오류가 발생했습니다:\n{DatabaseManager.FormatDbError(ex)}", "저장 오류", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             };
 
@@ -433,25 +433,23 @@ namespace QCS
                     ws.Name = "CodeList_View";
 
                     int colCount = _dtSource.Columns.Count;
+                    var validRows = new List<DataRow>(_dtSource.Rows.Count);
+                    foreach (DataRow row in _dtSource.Rows)
+                        if (row.RowState != DataRowState.Deleted) validRows.Add(row);
+
+                    int totalRows = validRows.Count + 1;
+                    var matrix = new object[totalRows, colCount];
                     for (int c = 0; c < colCount; c++)
+                        matrix[0, c] = _dtSource.Columns[c].ColumnName;
+
+                    for (int r = 0; r < validRows.Count; r++)
                     {
-                        ((Excel.Range)ws.Cells[1, c + 1]).Value = _dtSource.Columns[c].ColumnName;
-                    }
-
-                    int rowCount = _dtSource.Rows.Count;
-                    int excelRowIdx = 2;
-
-                    for (int r = 0; r < rowCount; r++)
-                    {
-                        DataRow row = _dtSource.Rows[r];
-                        if (row.RowState == DataRowState.Deleted) continue;
-
+                        DataRow row = validRows[r];
                         for (int c = 0; c < colCount; c++)
-                        {
-                            ((Excel.Range)ws.Cells[excelRowIdx, c + 1]).Value = row[c]?.ToString() ?? "";
-                        }
-                        excelRowIdx++;
+                            matrix[r + 1, c] = row[c]?.ToString() ?? "";
                     }
+
+                    ws.Range(ws.Cells[1, 1], ws.Cells[totalRows, colCount]).Value2 = matrix;
 
                     excelApp.Visible = true;
                     excelApp.DisplayAlerts = true;

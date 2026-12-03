@@ -141,6 +141,41 @@ namespace QCS
             DockPanel.SetDock(outerBar, Dock.Top);
             mainPanel.Children.Add(outerBar);
 
+            // 하단 페이지 이동 바 (<< < [현재페이지] / 전체페이지 > >>)
+            var pagerBar = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                Margin = new Thickness(10, 2, 10, 8)
+            };
+            var btnFirstPage = new Button { Content = "<<", Width = 36, Height = 26, Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+            var btnPrevPage = new Button { Content = "<", Width = 32, Height = 26, Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
+            var txtPageInput = new TextBox
+            {
+                Text = "1",
+                Width = 54,
+                Height = 26,
+                HorizontalContentAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 4, 0)
+            };
+            var lblPageSummary = new TextBlock
+            {
+                Text = "/ 1 페이지 (총 0건)",
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            var btnNextPage = new Button { Content = ">", Width = 32, Height = 26, Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+            var btnLastPage = new Button { Content = ">>", Width = 36, Height = 26, IsEnabled = false };
+            pagerBar.Children.Add(btnFirstPage);
+            pagerBar.Children.Add(btnPrevPage);
+            pagerBar.Children.Add(txtPageInput);
+            pagerBar.Children.Add(lblPageSummary);
+            pagerBar.Children.Add(btnNextPage);
+            pagerBar.Children.Add(btnLastPage);
+            DockPanel.SetDock(pagerBar, Dock.Bottom);
+            mainPanel.Children.Add(pagerBar);
+
             _dataGrid = new DataGrid
             {
                 Margin = new Thickness(10, 5, 10, 10),
@@ -241,7 +276,24 @@ namespace QCS
             };
             _dataGrid.CurrentCellChanged += (sender,e) => Dispatcher.BeginInvoke(new Action(HighlightChangedCells));
 
-            mainPanel.Children.Add(_dataGrid);
+            var gridHost = new Grid();
+            gridHost.Children.Add(_dataGrid);
+            var loadingOverlay = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(190, 255, 255, 255)),
+                Visibility = Visibility.Collapsed,
+                Child = new TextBlock
+                {
+                    Text = "데이터 조회 중입니다...",
+                    FontSize = 15,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Color.FromRgb(30, 58, 95)),
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            gridHost.Children.Add(loadingOverlay);
+            mainPanel.Children.Add(gridHost);
 
             int archiveCountVersion = 0;
             Action refreshArchiveCount = () => {
@@ -301,124 +353,207 @@ namespace QCS
             };
 
             bool skipDiscardOnce = false;
-            bool initialLoad = true;
-            const int InitialRowLimit = int.MaxValue - 1;
-            const int SearchRowLimit = int.MaxValue - 1;
+            const int PageSize = 1000;
+            int currentPage = 1;
+            int totalPages = 1;
+            long totalRowCount = 0;
+            int searchRequestId = 0;
 
-            // 데이터 조회 로직 (네트워크 병목 완벽 방어형으로 튜닝 🎯)
-            Action ActionSearch = () =>
+            Action updatePagerUi = () =>
+            {
+                txtPageInput.Text = currentPage.ToString();
+                lblPageSummary.Text = $"/ {totalPages:N0} 페이지 (총 {totalRowCount:N0}건)";
+                btnFirstPage.IsEnabled = currentPage > 1;
+                btnPrevPage.IsEnabled = currentPage > 1;
+                btnNextPage.IsEnabled = currentPage < totalPages;
+                btnLastPage.IsEnabled = currentPage < totalPages;
+            };
+
+            // 데이터 조회 로직 (1,000건 단위 페이지 조회 + 비동기 로딩)
+            Action ActionSearch = async () =>
             {
                 if (!skipDiscardOnce && !confirmDiscard()) return;
                 skipDiscardOnce = false;
-                DataTable loadedTable = new DataTable();
                 string batchKey = txtBatch.Text.Trim();
                 string partKey = txtPart.Text.Trim();
-                if (dateFrom.SelectedDate.HasValue && dateTo.SelectedDate.HasValue &&
-                    dateFrom.SelectedDate.Value.Date > dateTo.SelectedDate.Value.Date)
+                DateTime? dFrom = dateFrom.SelectedDate?.Date;
+                DateTime? dTo = dateTo.SelectedDate?.Date;
+                if (dFrom.HasValue && dTo.HasValue && dFrom.Value > dTo.Value)
                 {
                     MessageBox.Show("제조일자 시작일은 종료일보다 늦을 수 없습니다.", "검색 조건", MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
-                int rowLimit = initialLoad ? InitialRowLimit : SearchRowLimit;
-                initialLoad = false;
 
-                //// 🔒 [보안 및 성능 자물쇠] 네트워크 마비 방지를 위해 검색어가 둘 다 없으면 전체 조회를 막거나 최신순 제한을 둡니다.
-                //if (string.IsNullOrEmpty(key1) && string.IsNullOrEmpty(key2))
-                //{
-                //    MessageBox.Show("네트워크 속도 안정성을 위해 검색어를 입력하신 후 조회를 진행해 주세요.\n(예: batch no, 품번, 검사항목 등)", "검색어 입력 필요", MessageBoxButton.OK, MessageBoxImage.Warning);
-                //    return;
-                //}
+                int reqId = ++searchRequestId;
+                int requestedPage = Math.Max(1, currentPage);
+                outerBar.IsEnabled = false;
+                pagerBar.IsEnabled = false;
+                loadingOverlay.Visibility = Visibility.Visible;
+                Cursor = System.Windows.Input.Cursors.Wait;
+                ReportLoadStatus("TestResult: 조회 중...");
 
                 try
                 {
-                    ReportLoadStatus("TestResult: DB 연결 중...");
-                    using (var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality")))
+                    var queryResult = await System.Threading.Tasks.Task.Run(() =>
                     {
-                        conn.Open();
-                        ReportLoadStatus("TestResult: SQL 조회 준비 중...");
+                        var table = new DataTable();
+                        long totalCount = 0;
+                        int actualPage = requestedPage;
+                        int pages = 1;
 
-                        StringBuilder sql = new StringBuilder();
-                        sql.AppendLine("SELECT ");
-                        sql.AppendLine("    qmir_batch AS [batch no], ");
-                        sql.AppendLine("    qmir_no AS [no], ");
-                        sql.AppendLine("    qmir_charac AS [Characteristic], ");
-                        sql.AppendLine("    printf('%.5f', qmir_first_value) AS [First Value], ");
-                        sql.AppendLine("    printf('%.5f', qmir_last_value) AS [Last Value], ");
-                        sql.AppendLine("    printf('%.5f', qmir_ltol) AS [Lower Limit], ");
-                        sql.AppendLine("    printf('%.5f', qmir_utol) AS [Upper Limit], ");
-                        sql.AppendLine("    qmir_uom AS [UoM], ");
-                        sql.AppendLine("    qmir_part AS [part], ");
-                        sql.AppendLine("    qmir_mf_date AS [mfdate], ");
-                        sql.AppendLine("    qmir_reg_date AS [reg_date], ");
-                        sql.AppendLine("    qmir_upd_date AS [upd_date] ");
-                        sql.AppendLine("FROM qmir_det WHERE 1=1");
-
-                        if (!string.IsNullOrEmpty(batchKey)) sql.AppendLine("AND qmir_batch LIKE @batchLike");
-                        if (!string.IsNullOrEmpty(partKey)) sql.AppendLine("AND qmir_part LIKE @partLike");
-
-                        // Stored manufacturing dates include dd/MM/yy; normalize only for date-range comparisons.
-                        const string mfDateIso = @"(CASE
-                            WHEN qmir_mf_date GLOB '[0-9][0-9]/[0-9][0-9]/[0-9][0-9]'
-                                THEN '20' || substr(qmir_mf_date,1,2) || '-' || substr(qmir_mf_date,4,2) || '-' || substr(qmir_mf_date,7,2)
-                            WHEN qmir_mf_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'
-                                THEN substr(qmir_mf_date,1,10)
-                            WHEN qmir_mf_date GLOB '[0-9][0-9]/[0-9][0-9]/[0-9][0-9][0-9][0-9]'
-                                THEN substr(qmir_mf_date,7,4) || '-' || substr(qmir_mf_date,4,2) || '-' || substr(qmir_mf_date,1,2)
-                            ELSE NULL END)";
-                        if (dateFrom.SelectedDate.HasValue) sql.AppendLine("AND " + mfDateIso + " >= @dateFrom");
-                        if (dateTo.SelectedDate.HasValue) sql.AppendLine("AND " + mfDateIso + " <= @dateTo");
-
-                        // Natural sort for numeric and Q/.../numeric inspection characteristics.
-                        // For slash-form codes, the last segment is numeric; numeric-only codes are handled too.
-                        const string noNatural = @"CASE
-                            WHEN qmir_no <> '' AND qmir_no NOT GLOB '*[^0-9]*' THEN CAST(qmir_no AS INTEGER)
-                            WHEN instr(qmir_no, '/') > 0 AND
-                                 substr(qmir_no, length(rtrim(qmir_no, '0123456789')) + 1) <> ''
-                                 THEN CAST(substr(qmir_no, length(rtrim(qmir_no, '0123456789')) + 1) AS INTEGER)
-                            ELSE NULL END";
-                        // Group by original prefix first; numeric suffixes are ordered numerically within a prefix.
-                        sql.AppendLine(@"ORDER BY COALESCE(NULLIF(qmir_upd_date,''), qmir_reg_date) DESC,
-                            qmir_batch ASC,
-                            CASE WHEN qmir_no <> '' AND qmir_no NOT GLOB '*[^0-9]*' THEN ''
-                                 WHEN instr(qmir_no,'/') > 0 THEN rtrim(qmir_no, '0123456789')
-                                 ELSE qmir_no END ASC,");
-                        sql.AppendLine(noNatural + " ASC, qmir_no ASC LIMIT @rowLimit");
-
-                        using (var cmd = new SqliteCommand(sql.ToString(), conn))
+                        using (var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality")))
                         {
-                            cmd.Parameters.AddWithValue("@rowLimit", rowLimit + 1);
-                            if (!string.IsNullOrEmpty(batchKey)) cmd.Parameters.AddWithValue("@batchLike", "%" + batchKey + "%");
-                            if (!string.IsNullOrEmpty(partKey)) cmd.Parameters.AddWithValue("@partLike", "%" + partKey + "%");
-                            if (dateFrom.SelectedDate.HasValue) cmd.Parameters.AddWithValue("@dateFrom", dateFrom.SelectedDate.Value.ToString("yyyy-MM-dd"));
-                            if (dateTo.SelectedDate.HasValue) cmd.Parameters.AddWithValue("@dateTo", dateTo.SelectedDate.Value.ToString("yyyy-MM-dd"));
+                            conn.Open();
+                            TestResultArchiveStore.EnsureBatchIndexes(conn);
 
-                            ReportLoadStatus("TestResult: SQL 실행 중...");
-                            using (var reader = cmd.ExecuteReader())
+                            const string mfDateIso = @"(CASE
+                                WHEN qmir_mf_date GLOB '[0-9][0-9]/[0-9][0-9]/[0-9][0-9]'
+                                    THEN '20' || substr(qmir_mf_date,1,2) || '-' || substr(qmir_mf_date,4,2) || '-' || substr(qmir_mf_date,7,2)
+                                WHEN qmir_mf_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'
+                                    THEN substr(qmir_mf_date,1,10)
+                                WHEN qmir_mf_date GLOB '[0-9][0-9]/[0-9][0-9]/[0-9][0-9][0-9][0-9]'
+                                    THEN substr(qmir_mf_date,7,4) || '-' || substr(qmir_mf_date,4,2) || '-' || substr(qmir_mf_date,1,2)
+                                ELSE NULL END)";
+
+                            var whereClause = new StringBuilder("WHERE 1=1 ");
+                            if (!string.IsNullOrEmpty(batchKey)) whereClause.AppendLine("AND qmir_batch LIKE @batchLike");
+                            if (!string.IsNullOrEmpty(partKey)) whereClause.AppendLine("AND qmir_part LIKE @partLike");
+                            if (dFrom.HasValue) whereClause.AppendLine("AND " + mfDateIso + " >= @dateFrom");
+                            if (dTo.HasValue) whereClause.AppendLine("AND " + mfDateIso + " <= @dateTo");
+
+                            void BindParams(SqliteCommand c)
                             {
-                                ReportLoadStatus("TestResult: 조회 데이터 적재 중...");
-                                loadedTable.Load(reader);
+                                if (!string.IsNullOrEmpty(batchKey)) c.Parameters.AddWithValue("@batchLike", batchKey + "%");
+                                if (!string.IsNullOrEmpty(partKey)) c.Parameters.AddWithValue("@partLike", "%" + partKey + "%");
+                                if (dFrom.HasValue) c.Parameters.AddWithValue("@dateFrom", dFrom.Value.ToString("yyyy-MM-dd"));
+                                if (dTo.HasValue) c.Parameters.AddWithValue("@dateTo", dTo.Value.ToString("yyyy-MM-dd"));
+                            }
+
+                            using (var countCmd = new SqliteCommand("SELECT COUNT(*) FROM qmir_det " + whereClause, conn))
+                            {
+                                BindParams(countCmd);
+                                totalCount = Convert.ToInt64(countCmd.ExecuteScalar());
+                            }
+
+                            pages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+                            actualPage = Math.Clamp(requestedPage, 1, pages);
+                            int offset = (actualPage - 1) * PageSize;
+
+                            const string noNatural = @"CASE
+                                WHEN qmir_no <> '' AND qmir_no NOT GLOB '*[^0-9]*' THEN CAST(qmir_no AS INTEGER)
+                                WHEN instr(qmir_no, '/') > 0 AND
+                                     substr(qmir_no, length(rtrim(qmir_no, '0123456789')) + 1) <> ''
+                                     THEN CAST(substr(qmir_no, length(rtrim(qmir_no, '0123456789')) + 1) AS INTEGER)
+                                ELSE NULL END";
+
+                            var sql = new StringBuilder();
+                            sql.AppendLine("SELECT ");
+                            sql.AppendLine("    qmir_batch AS [batch no], ");
+                            sql.AppendLine("    qmir_no AS [no], ");
+                            sql.AppendLine("    qmir_charac AS [Characteristic], ");
+                            sql.AppendLine("    printf('%.5f', qmir_first_value) AS [First Value], ");
+                            sql.AppendLine("    printf('%.5f', qmir_last_value) AS [Last Value], ");
+                            sql.AppendLine("    printf('%.5f', qmir_ltol) AS [Lower Limit], ");
+                            sql.AppendLine("    printf('%.5f', qmir_utol) AS [Upper Limit], ");
+                            sql.AppendLine("    qmir_uom AS [UoM], ");
+                            sql.AppendLine("    qmir_part AS [part], ");
+                            sql.AppendLine("    qmir_mf_date AS [mfdate], ");
+                            sql.AppendLine("    qmir_reg_date AS [reg_date], ");
+                            sql.AppendLine("    qmir_upd_date AS [upd_date] ");
+                            sql.AppendLine("FROM qmir_det " + whereClause);
+                            sql.AppendLine(@"ORDER BY COALESCE(NULLIF(qmir_upd_date,''), qmir_reg_date) DESC,
+                                qmir_batch ASC,
+                                CASE WHEN qmir_no <> '' AND qmir_no NOT GLOB '*[^0-9]*' THEN ''
+                                     WHEN instr(qmir_no,'/') > 0 THEN rtrim(qmir_no, '0123456789')
+                                     ELSE qmir_no END ASC,");
+                            sql.AppendLine(noNatural + " ASC, qmir_no ASC LIMIT @limit OFFSET @offset");
+
+                            using (var cmd = new SqliteCommand(sql.ToString(), conn))
+                            {
+                                BindParams(cmd);
+                                cmd.Parameters.AddWithValue("@limit", PageSize);
+                                cmd.Parameters.AddWithValue("@offset", offset);
+                                using (var reader = cmd.ExecuteReader())
+                                {
+                                    table.Load(reader);
+                                }
                             }
                         }
-                    }
+                        return (table, totalCount, actualPage, pages);
+                    });
 
-                    bool hasMore = loadedTable.Rows.Count > rowLimit;
-                    if (hasMore) loadedTable.Rows.RemoveAt(loadedTable.Rows.Count - 1);
-                    resultTruncated = hasMore;
-                    currentRowLimit = rowLimit;
-                    ReportLoadStatus($"TestResult: DataGrid 표시 중... ({loadedTable.Rows.Count:N0}건)");
-                    _dtSource = loadedTable;
+                    if (reqId != searchRequestId) return;
+
+                    totalRowCount = queryResult.totalCount;
+                    totalPages = queryResult.pages;
+                    currentPage = queryResult.actualPage;
+                    resultTruncated = false;
+                    currentRowLimit = PageSize;
+                    _dtSource = queryResult.table;
                     _dataGrid.AutoGenerateColumns = true;
                     _dataGrid.ItemsSource = null;
                     _dataGrid.ItemsSource = _dtSource.DefaultView;
+                    if (_dataGrid.Items.Count > 0) _dataGrid.ScrollIntoView(_dataGrid.Items[0]);
+                    outerBar.IsEnabled = true;
+                    pagerBar.IsEnabled = true;
+                    loadingOverlay.Visibility = Visibility.Collapsed;
+                    Cursor = null;
+                    updatePagerUi();
                     refreshArchiveCount();
                     watchTable(_dtSource);
-                    ReportLoadStatus($"TestResult: 조회 완료 ({_dtSource.Rows.Count:N0}건)");
-
+                    _dataGrid.Focus();
+                    ReportLoadStatus($"TestResult: 조회 완료 ({_dtSource.Rows.Count:N0}건 / 전체 {totalRowCount:N0}건)");
                 }
                 catch (Exception ex)
                 {
+                    if (reqId != searchRequestId) return;
+                    outerBar.IsEnabled = true;
+                    pagerBar.IsEnabled = true;
+                    loadingOverlay.Visibility = Visibility.Collapsed;
+                    Cursor = null;
+                    updatePagerUi();
                     ReportLoadStatus("TestResult: 조회 실패 - " + ex.Message);
-                    MessageBox.Show($"데이터 조회 중 에러 발생:\n{ex.Message}", "조회 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show($"데이터 조회 중 에러 발생:\n{DatabaseManager.FormatDbError(ex)}", "조회 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            };
+
+            Action<int> goToPage = (targetPage) =>
+            {
+                int clamped = Math.Clamp(targetPage, 1, Math.Max(1, totalPages));
+                if (clamped == currentPage && _dtSource.Rows.Count > 0)
+                {
+                    txtPageInput.Text = currentPage.ToString();
+                    return;
+                }
+                currentPage = clamped;
+                ActionSearch();
+            };
+
+            btnFirstPage.Click += (s, e) => goToPage(1);
+            btnPrevPage.Click += (s, e) => goToPage(currentPage - 1);
+            btnNextPage.Click += (s, e) => goToPage(currentPage + 1);
+            btnLastPage.Click += (s, e) => goToPage(totalPages);
+            txtPageInput.KeyDown += (s, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Enter) return;
+                e.Handled = true;
+                if (int.TryParse(txtPageInput.Text.Trim(), out int p)) goToPage(p);
+                else txtPageInput.Text = currentPage.ToString();
+            };
+
+            // 기본 단축키 유지 + 화면 전체에서 Ctrl+PageUp(이전 페이지) / Ctrl+PageDown(다음 페이지) 연속 동작
+            this.PreviewKeyDown += (s, e) =>
+            {
+                if (!pagerBar.IsEnabled) return;
+                if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.PageUp)
+                {
+                    e.Handled = true;
+                    if (currentPage > 1) goToPage(currentPage - 1);
+                }
+                else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.PageDown)
+                {
+                    e.Handled = true;
+                    if (currentPage < totalPages) goToPage(currentPage + 1);
                 }
             };
 
@@ -598,7 +733,7 @@ namespace QCS
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"데이터 저장 중 오류가 발생했습니다:\n{ex.Message}", "저장 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show($"데이터 저장 중 오류가 발생했습니다:\n{DatabaseManager.FormatDbError(ex)}", "저장 오류", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             };
 
@@ -648,24 +783,28 @@ namespace QCS
                     ws.Name = "TestResult_View";
 
                     int colCount = _dtSource.Columns.Count;
+                    var validRows = new List<DataRow>(_dtSource.Rows.Count);
+                    foreach (DataRow row in _dtSource.Rows)
+                        if (row.RowState != DataRowState.Deleted) validRows.Add(row);
+
+                    var headerRow = new object[1, colCount];
                     for (int c = 0; c < colCount; c++)
+                        headerRow[0, c] = _dtSource.Columns[c].ColumnName;
+                    ws.Range(ws.Cells[1, 1], ws.Cells[1, colCount]).Value2 = headerRow;
+
+                    const int chunkSize = 10000;
+                    for (int start = 0; start < validRows.Count; start += chunkSize)
                     {
-                        ((Excel.Range)ws.Cells[1, c + 1]).Value = _dtSource.Columns[c].ColumnName;
-                    }
-
-                    int rowCount = _dtSource.Rows.Count;
-                    int excelRowIdx = 2;
-
-                    for (int r = 0; r < rowCount; r++)
-                    {
-                        DataRow row = _dtSource.Rows[r];
-                        if (row.RowState == DataRowState.Deleted) continue;
-
-                        for (int c = 0; c < colCount; c++)
+                        int count = Math.Min(chunkSize, validRows.Count - start);
+                        var chunk = new object[count, colCount];
+                        for (int r = 0; r < count; r++)
                         {
-                            ((Excel.Range)ws.Cells[excelRowIdx, c + 1]).Value = row[c]?.ToString() ?? "";
+                            DataRow row = validRows[start + r];
+                            for (int c = 0; c < colCount; c++)
+                                chunk[r, c] = row[c]?.ToString() ?? "";
                         }
-                        excelRowIdx++;
+                        int excelStart = start + 2;
+                        ws.Range(ws.Cells[excelStart, 1], ws.Cells[excelStart + count - 1, colCount]).Value2 = chunk;
                     }
 
                     excelApp.Visible = true;
@@ -692,7 +831,7 @@ namespace QCS
             };
             Loaded += initialSearch;
 
-            btnSearch.Click += (s, e) => ActionSearch();
+            btnSearch.Click += (s, e) => { currentPage = 1; ActionSearch(); };
             btnAll.Click += (s, e) =>
             {
                 // 기존 검색 조건을 보존할 수 있도록 확인 후에만 초기화
@@ -702,6 +841,7 @@ namespace QCS
                 dateFrom.SelectedDate = null;
                 dateTo.SelectedDate = null;
                 skipDiscardOnce = true;
+                currentPage = 1;
                 ActionSearch();
             };
             btnSave.Click += (s, e) => ActionSave();
@@ -732,8 +872,8 @@ namespace QCS
                 if (dlg.MovedAnything) { skipDiscardOnce = true; ActionSearch(); }
                 else refreshArchiveCount();
             };
-            txtBatch.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) ActionSearch(); };
-            txtPart.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) ActionSearch(); };
+            txtBatch.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) { currentPage = 1; ActionSearch(); } };
+            txtPart.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) { currentPage = 1; ActionSearch(); } };
 
             return mainPanel;
         }

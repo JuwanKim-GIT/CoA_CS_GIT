@@ -526,6 +526,7 @@ namespace QCS
   }
   private void MasterGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
   {
+    if (!ReferenceEquals(e.OriginalSource, MasterGrid)) return;
     if (_editing && !_restoringSelection)
     {
       if (MasterGrid.SelectedItems.Count != 1 || !ReferenceEquals(MasterGrid.SelectedItem, _lockedMasterRow))
@@ -554,7 +555,7 @@ namespace QCS
     AddEffectiveColumns(detail, ComponentAiFields);
     _detailTable=detail; detail.AcceptChanges(); DetailGrid.ItemsSource=detail.DefaultView; DetailCount.Text=$"구성성분 ({detail.Rows.Count}건) — MSDS ID: {id}";
    }
-   catch(Exception ex) { _detailTable=null; DetailGrid.ItemsSource=null; DetailCount.Text="구성성분 조회 실패"; StatusText.Text="구성성분 조회 실패: "+ex.Message; }
+   catch(Exception ex) { _detailId=null; _detailTable=null; DetailGrid.ItemsSource=null; DetailCount.Text="구성성분 조회 실패"; StatusText.Text="구성성분 조회 실패: "+DatabaseManager.FormatDbError(ex); }
   }
   private static readonly string[] CasReferenceTypes = { "인체", "사고", "제한", "중점", "잔류", "배출량" };
   private TextBox[] ReferenceBoxes => new[] { HumanReferenceBox, AccidentReferenceBox, RestrictReferenceBox, PriorityReferenceBox, PersistReferenceBox, EmissionReferenceBox };

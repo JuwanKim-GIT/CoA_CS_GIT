@@ -269,8 +269,9 @@ namespace QCS
             }
             catch (Exception ex)
             {
-                Notify("참조자료 등록 실패: " + ex.Message);
-                MessageBox.Show("등록되지 않았습니다. 기존 데이터는 유지됩니다.\n" + ex.Message, "참조자료 등록 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                string msg = DatabaseManager.FormatDbError(ex);
+                Notify("참조자료 등록 실패: " + msg);
+                MessageBox.Show("등록되지 않았습니다. 기존 데이터는 유지됩니다.\n" + msg, "참조자료 등록 오류", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally { UpdatePendingFiles(); }
         }

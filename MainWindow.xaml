@@ -132,10 +132,10 @@
                         <TextBlock Text="원료 MSDS 등록" FontSize="10" Foreground="#334155" TextAlignment="Center" Margin="0,2,0,0"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource QcsToolbarButton}" ToolTip="MSDS 조회/관리" Click="Menu_MsdsManage_Click">
+                <Button Style="{StaticResource QcsToolbarButton}" ToolTip="MSDS 관리" Click="Menu_MsdsManage_Click">
                     <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
                         <Image Source="/Resources/Icons/msds_search.png" Width="36" Height="36" Stretch="Uniform"/>
-                        <TextBlock Text="MSDS 조회/관리" FontSize="10" Foreground="#334155"
+                        <TextBlock Text="MSDS 관리" FontSize="10" Foreground="#334155"
                                    TextAlignment="Center" Margin="0,2,0,0"/>
                     </StackPanel>
                 </Button>

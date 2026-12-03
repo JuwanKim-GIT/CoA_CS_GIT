@@ -456,13 +456,15 @@ namespace QCS
 
         private sealed record InventoryLine(string[] Cells, decimal? AnnualQuantity, bool First);
 
-        private static Dictionary<string, decimal> ReadAnnualQuantities()
+        private static Dictionary<string, decimal> ReadAnnualQuantities(string materialType)
         {
+            string partType = string.Equals(materialType, "RM", StringComparison.OrdinalIgnoreCase) ? "RAW" : "FINI";
             using var connection = DatabaseManager.OpenConnection("reference");
             using var command = connection.CreateCommand();
             command.CommandText = @"SELECT TRIM(pt2_mfg_part), pt2_deci1 FROM pt2_mstr
-                WHERE pt2_part_type = 'SEFI' AND TRIM(pt2_mfg_part) <> '' AND pt2_deci1 IS NOT NULL
-                ORDER BY pt2_domain, pt2_part";
+                WHERE pt2_part_type = $partType AND TRIM(pt2_mfg_part) <> '' AND pt2_deci1 IS NOT NULL
+                ORDER BY CASE WHEN pt2_deci1 <> 0 THEN 0 ELSE 1 END, pt2_domain, pt2_part";
+            command.Parameters.AddWithValue("$partType", partType);
             using var reader = command.ExecuteReader();
             var quantities = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
             while (reader.Read()) quantities.TryAdd(reader.GetString(0), reader.GetDecimal(1));
@@ -517,7 +519,7 @@ namespace QCS
         {
             var result = new List<InventoryLine>();
             var casReferences = ReadInventoryCasReferences();
-            var quantities = ReadAnnualQuantities();
+            var quantities = ReadAnnualQuantities(materialType);
             using var db = new SqliteConnection(DatabaseManager.GetConnectionString("msds"));
             db.Open();
             using var cmd = db.CreateCommand();
@@ -600,7 +602,7 @@ namespace QCS
             QcsExportPaths.Template("MSDS_INVENTORY", materialType == "RM"
                 ? "원료 유해위험물질목록.xltm" : "제품 유해위험물질목록.xltm", allowLocal);
 
-        private static bool OpenInventoryWorkbooks(List<InventoryLine>? rm, List<InventoryLine>? fg, long revision, DateTime? confirmedOn, Revision? basis, bool highlightChanges, bool allowLocal, out string? savedDirectory, out bool localOutput)
+        private static bool OpenInventoryWorkbooks(List<InventoryLine>? rm, List<InventoryLine>? fg, long revision, DateTime? confirmedOn, Revision? basis, bool highlightChanges, bool allowLocal, out string? savedDirectory, out bool localOutput, Action? beforeSaveToOutput = null)
         {
             savedDirectory = null;
             localOutput = false;
@@ -646,11 +648,13 @@ namespace QCS
                         rmBook.Close(false);
                         fgBook.Close(false);
                         rmBook = fgBook = null;
+                        if (DatabaseManager.ActiveDatabaseMode == 1 && string.IsNullOrWhiteSpace(output.Network))
+                            throw new IOException("[MOD1] 서버 대장 저장 경로(MSDS_INVENTORY_N)가 공통코드에 설정되어 있지 않습니다.");
+                        // DB 개정 확정을 먼저 완료한 뒤 Output 폴더에 최종 저장한다.
+                        beforeSaveToOutput?.Invoke();
                         if (DatabaseManager.ActiveDatabaseMode == 1)
                         {
-                            if (string.IsNullOrWhiteSpace(output.Network))
-                                throw new IOException("[MOD1] 서버 대장 저장 경로(MSDS_INVENTORY_N)가 공통코드에 설정되어 있지 않습니다.");
-                            SaveInventoryPair(rmTemp, fgTemp, output.Network, revision, date);
+                            SaveInventoryPair(rmTemp, fgTemp, output.Network!, revision, date);
                             savedDirectory = output.Network;
                         }
                         else
@@ -1150,17 +1154,13 @@ namespace QCS
                 if (!ConfirmExportSummary(selected.Number, basis, rm, fg)) return;
                 DateTime confirmedOn = DateTime.Today;
                 bool localTemplate = OpenInventoryWorkbooks(rm, fg, selected.Number, confirmedOn, basis,
-                    true, CanUseLocalLedgerPaths, out string? savedDirectory, out bool localOutput);
-                try { ConfirmRevision(selected.Number, confirmedOn); }
-                catch (Exception ex)
-                {
-                    throw new InvalidOperationException($"대장 파일 저장 완료 · REV 확정 실패: {savedDirectory}\n{ex.Message}", ex);
-                }
+                    true, CanUseLocalLedgerPaths, out string? savedDirectory, out bool localOutput,
+                    beforeSaveToOutput: () => ConfirmRevision(selected.Number, confirmedOn));
                 LoadRevisions();
                 SetStatus($"REV {selected.Number:D4} 개정 확정 완료. RM {rm.Count}행, FG {fg.Count}행 저장." +
                     $"{(localTemplate ? " (로컬 템플릿 사용)" : "")} {(localOutput ? "로컬 저장: " : "")}{savedDirectory}");
             }
-            catch (Exception ex) { ShowError("개정 확정 실패", ex); }
+            catch (Exception ex) { ShowError("개정 확정 실패", new InvalidOperationException(DatabaseManager.FormatDbError(ex), ex)); }
         }
 
         private bool ConfirmExportSummary(long revision, Revision? basis, List<InventoryLine> rm, List<InventoryLine> fg)

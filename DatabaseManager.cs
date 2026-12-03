@@ -378,13 +378,28 @@ namespace QCS
             }
         }
 
+        /// <summary>SQLite 잠금 초과(SQLITE_BUSY/SQLITE_LOCKED) 시 사용자 친화적 한글 안내를 포함한 오류 메시지를 반환한다.</summary>
+        internal static string FormatDbError(Exception ex)
+        {
+            for (Exception? cur = ex; cur != null; cur = cur.InnerException)
+            {
+                if (cur is SqliteException sqliteEx && (sqliteEx.SqliteErrorCode == 5 || sqliteEx.SqliteErrorCode == 6))
+                {
+                    try { SqliteConnection.ClearAllPools(); } catch { }
+                    return $"다른 PC에서 데이터베이스를 사용 중입니다. 잠시 후 다시 시도해 주세요.\n({ex.Message})";
+                }
+            }
+            return ex.Message;
+        }
+
         internal static void ImportCsvToSqlite(string filePath, QcsUser actor)
         {
             System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+            var encoding = System.Text.Encoding.GetEncoding("euc-kr");
 
             string[] cleanedHeaders;
             using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-            using (var reader = new StreamReader(stream, System.Text.Encoding.GetEncoding("euc-kr")))
+            using (var reader = new StreamReader(stream, encoding))
             {
                 if (reader.EndOfStream)
                     return;
@@ -401,34 +416,41 @@ namespace QCS
 
             var (tableName, _) = DetectTableFromHeaders(cleanedHeaders);
 
+            // DB 쓰기 잠금 구간을 최소화하기 위해 CSV 읽기·파싱을 트랜잭션 밖에서 먼저 완료한다.
+            var allRows = new List<string[]>();
+            using (var parser = new TextFieldParser(filePath, encoding))
+            {
+                parser.TextFieldType = FieldType.Delimited;
+                parser.SetDelimiters(",");
+                parser.HasFieldsEnclosedInQuotes = true;
+
+                if (!parser.EndOfData)
+                    parser.ReadLine();
+
+                while (!parser.EndOfData)
+                {
+                    string[]? fields = parser.ReadFields();
+                    if (fields == null || fields.Length == 0)
+                        continue;
+
+                    allRows.Add(fields);
+                }
+            }
+
+            if (allRows.Count == 0)
+                return;
+
             using (var conn = new SqliteConnection(GetConnectionString(ModuleForTable(tableName))))
             {
                 conn.Open();
                 using (var transaction = conn.BeginTransaction())
                 {
-                    int imported = 0;
-                    using (var parser = new TextFieldParser(filePath, System.Text.Encoding.GetEncoding("euc-kr")))
+                    foreach (var fields in allRows)
                     {
-                        parser.TextFieldType = FieldType.Delimited;
-                        parser.SetDelimiters(",");
-                        parser.HasFieldsEnclosedInQuotes = true;
-
-                        if (!parser.EndOfData)
-                            parser.ReadLine();
-
-                        while (!parser.EndOfData)
-                        {
-                            string[]? fields = parser.ReadFields();
-                            if (fields == null || fields.Length == 0)
-                                continue;
-
-                            ExecuteInsertOrReplace(conn, transaction, tableName, cleanedHeaders, fields);
-                            imported++;
-                        }
+                        ExecuteInsertOrReplace(conn, transaction, tableName, cleanedHeaders, fields);
                     }
-                    if (imported > 0)
-                        QcsAuditLog.RecordCompletedChange(transaction, actor, MainWindow.AuditProgram("Data Import"),
-                            "DATA_IMPORT", tableName, imported, new { file = Path.GetFileName(filePath) });
+                    QcsAuditLog.RecordCompletedChange(transaction, actor, MainWindow.AuditProgram("Data Import"),
+                        "DATA_IMPORT", tableName, allRows.Count, new { file = Path.GetFileName(filePath) });
                     transaction.Commit();
                 }
             }

@@ -47,8 +47,12 @@ namespace QCS
         public TestResultBatchWindow()
         {
             Title = "Test Result 일괄 등록 / 수정";
-            Width = 1360; Height = 850; MinWidth = 900; MinHeight = 580;
-            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            var wa = SystemParameters.WorkArea;
+            Width = Math.Min(1360, Math.Max(820, wa.Width * 0.94));
+            Height = Math.Min(850, Math.Max(520, wa.Height * 0.92));
+            MinWidth = Math.Min(820, wa.Width * 0.85);
+            MinHeight = Math.Min(520, wa.Height * 0.8);
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
             var root = new DockPanel { Margin = new Thickness(12) };
             Content = root;
             var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
@@ -88,9 +92,16 @@ namespace QCS
             g.AutoGeneratingColumn += (s,e) => {
                 if (e.PropertyName == "처리" && upper) { e.Cancel = true; return; }
                 if (e.PropertyName == "오류 사유" && !upper) { e.Cancel = true; return; }
-                if (e.PropertyName == "Characteristic") e.Column.Width = new DataGridLength(260);
-                else if (e.PropertyName == "오류 사유") e.Column.Width = new DataGridLength(240);
-                else e.Column.Width = new DataGridLength(115);
+                if (e.PropertyName == "Characteristic") e.Column.Width = new DataGridLength(190);
+                else if (e.PropertyName == "batch no") e.Column.Width = new DataGridLength(105);
+                else if (e.PropertyName == "no") e.Column.Width = new DataGridLength(95);
+                else if (e.PropertyName is "First Value" or "Last Value" or "Lower Limit" or "Upper Limit") e.Column.Width = new DataGridLength(72);
+                else if (e.PropertyName == "UoM") e.Column.Width = new DataGridLength(52);
+                else if (e.PropertyName == "part") e.Column.Width = new DataGridLength(78);
+                else if (e.PropertyName == "mfdate") e.Column.Width = new DataGridLength(72);
+                else if (e.PropertyName == "처리") e.Column.Width = new DataGridLength(68);
+                else if (e.PropertyName == "오류 사유") { e.Column.Width = new DataGridLength(1, DataGridLengthUnitType.Star); e.Column.MinWidth = 150; }
+                else e.Column.Width = new DataGridLength(90);
             };
             if (upper) g.LoadingRow += (s,e) => {
                 e.Row.ClearValue(DataGridRow.BackgroundProperty);
@@ -105,7 +116,8 @@ namespace QCS
                         if (content == null) continue;
                         var cell = content.Parent as DataGridCell;
                         if (cell == null) continue;
-                        bool isError = error.Contains(name, StringComparison.OrdinalIgnoreCase)
+                        bool isError = (error.Contains("Archive", StringComparison.OrdinalIgnoreCase) && (name == "batch no" || name == "오류 사유"))
+                            || (!error.Contains("Archive", StringComparison.OrdinalIgnoreCase) && error.Contains(name, StringComparison.OrdinalIgnoreCase))
                             || (error.Contains("필수") && (name=="batch no" || name=="no") && string.IsNullOrWhiteSpace(Convert.ToString(rv[name])))
                             || (name=="오류 사유" && error.Length>0);
                         if (isError) cell.Background = new SolidColorBrush(Color.FromRgb(255,105,105));
@@ -286,6 +298,18 @@ namespace QCS
             cmd.Parameters.AddWithValue("@no", row["no"]);
             return Convert.ToInt64(cmd.ExecuteScalar()) == 1;
         }
+        private static bool ArchiveTableExists(SqliteConnection conn, SqliteTransaction tx)
+        {
+            using var cmd = new SqliteCommand("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='qmirh_hist')", conn, tx);
+            return Convert.ToInt64(cmd.ExecuteScalar()) == 1;
+        }
+        private static bool ExistsInArchive(SqliteConnection conn, SqliteTransaction tx, DataRow row)
+        {
+            using var cmd = new SqliteCommand("SELECT EXISTS(SELECT 1 FROM qmirh_hist WHERE qmirh_batch=@batch AND qmirh_no=@no)", conn, tx);
+            cmd.Parameters.AddWithValue("@batch", row["batch no"]);
+            cmd.Parameters.AddWithValue("@no", row["no"]);
+            return Convert.ToInt64(cmd.ExecuteScalar()) == 1;
+        }
         private void SavePending()
         {
             if (pending.Rows.Count == 0) return;
@@ -300,6 +324,7 @@ namespace QCS
                 {
                     conn.Open();
                     using var tx = conn.BeginTransaction();
+                    bool hasArchiveTable = ArchiveTableExists(conn, tx);
                     foreach (var group in groups)
                     {
                         var errors = new Dictionary<DataRow,string>();
@@ -310,6 +335,8 @@ namespace QCS
                             else if (string.IsNullOrWhiteSpace(Convert.ToString(r["no"]))) error = "No 필수";
                             else foreach (int i in new[]{3,4,5,6})
                                 if (!string.IsNullOrWhiteSpace(Convert.ToString(r[i])) && !TryNumber(Convert.ToString(r[i]) ?? "",out _)) { error = Names[i] + " 숫자 오류"; break; }
+                            if (error.Length == 0 && hasArchiveTable && ExistsInArchive(conn, tx, r))
+                                error = "Archive에 이미 존재하는 Batch/No";
                             if (error.Length == 0 && (overwriteMf.IsChecked == true || !ExistsInDatabase(conn, tx, r)) &&
                                 !TestResultDateInput.TryNormalize(Convert.ToString(r["mfdate"]), out _))
                                 error = "mfdate 날짜 오류";
@@ -405,7 +432,7 @@ namespace QCS
                 foreach (var a in copies) pending.Rows.Add(a);
                 UpdateSummary(); inputGrid.Items.Refresh();
             }
-            catch (Exception ex) { MessageBox.Show("일괄 저장 실패: " + ex.Message,"DB 오류",MessageBoxButton.OK,MessageBoxImage.Error); }
+            catch (Exception ex) { MessageBox.Show("일괄 저장 실패: " + DatabaseManager.FormatDbError(ex),"DB 오류",MessageBoxButton.OK,MessageBoxImage.Error); }
         }
     }
 }
