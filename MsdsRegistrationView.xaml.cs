@@ -1264,6 +1264,10 @@ namespace QCS
                     string modCol = fieldKey + "_mod";
                     string aiVal = ui == "GracoCodeBox" ? gracoCode : ReadCol(aiCol);
                     string modVal = ReadCol(modCol);
+                    if (string.IsNullOrWhiteSpace(aiVal) && fieldKey == "msds_hazard_codes")
+                        aiVal = ReadCol("msds_h_codes_ai");
+                    if (string.IsNullOrWhiteSpace(modVal) && fieldKey == "msds_hazard_codes")
+                        modVal = ReadCol("msds_h_codes_mod");
                     string finalVal = !string.IsNullOrWhiteSpace(modVal) ? modVal : aiVal;
                     storedFinals[ui] = finalVal;
 
@@ -1275,6 +1279,56 @@ namespace QCS
                         FieldName = name,
                         ValueAi = aiVal
                     });
+                }
+
+                // 구성성분(msds_comp_dtl) 원추출값도 함께 적재하여 TWA/STEL/독성치 등 구성성분 지침 시험을 지원한다.
+                var compCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (var cc = conn.CreateCommand())
+                {
+                    cc.CommandText = "PRAGMA table_info(msds_comp_dtl)";
+                    using var ccr = cc.ExecuteReader();
+                    while (ccr.Read()) compCols.Add(ccr.GetString(1));
+                }
+                using (var compCmd = conn.CreateCommand())
+                {
+                    compCmd.CommandText = "SELECT * FROM msds_comp_dtl WHERE msds_comp_parent_msds_id = $id ORDER BY msds_comp_sort_order, msds_comp_msds_id";
+                    compCmd.Parameters.AddWithValue("$id", msdsId);
+                    using var compReader = compCmd.ExecuteReader();
+                    int fallbackOrder = 0;
+                    while (compReader.Read())
+                    {
+                        fallbackOrder++;
+                        string ReadCompCol(string col)
+                        {
+                            if (!compCols.Contains(col)) return "";
+                            int ord = compReader.GetOrdinal(col);
+                            return compReader.IsDBNull(ord) ? "" : Convert.ToString(compReader.GetValue(ord)) ?? "";
+                        }
+                        int order = int.TryParse(ReadCompCol("msds_comp_sort_order"), out var parsedOrder) ? parsedOrder : fallbackOrder;
+                        string casNo = ReadCompCol("msds_comp_cas_no");
+                        string compName = ReadCompCol("msds_comp_name");
+                        for (int i = 0; i < MsdsUnifiedMemory.IngredientCodes.Length; i++)
+                        {
+                            string code = MsdsUnifiedMemory.IngredientCodes[i];
+                            string label = MsdsUnifiedMemory.IngredientNames[i];
+                            string dbPrefix = "msds_comp_" + code;
+                            string aiVal = ReadCompCol(dbPrefix + "_ai");
+                            string modVal = ReadCompCol(dbPrefix + "_mod");
+                            string finalVal = !string.IsNullOrWhiteSpace(modVal) ? modVal : aiVal;
+                            storedFinals[$"구성성분:{order}:{code}"] = finalVal;
+                            memory.Rows.Add(new MsdsUnifiedMemory.Row
+                            {
+                                MsdsId = gracoCode,
+                                Category = "구성성분",
+                                Order = order,
+                                FieldCode = code,
+                                FieldName = label,
+                                CasNumber = casNo,
+                                IngredientName = compName,
+                                ValueAi = aiVal
+                            });
+                        }
+                    }
                 }
             }
 

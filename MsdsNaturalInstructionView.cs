@@ -325,7 +325,7 @@ public sealed class MsdsNaturalInstructionView : UserControl
         using var cancellation = new System.Threading.CancellationTokenSource();
         var mode = new ComboBox
         {
-            ItemsSource = new[] { "선택 지침만 시험", "실제 적용 방식으로 시험" },
+            ItemsSource = new[] { "실제 적용 방식으로 시험", "선택 지침만 시험" },
             SelectedIndex = 0, MinWidth = 185, Margin = new Thickness(8, 3, 0, 3)
         };
         var material = new ComboBox
@@ -447,8 +447,17 @@ public sealed class MsdsNaturalInstructionView : UserControl
                 ShowMessage("상단의 [등록 MSDS 선택] 또는 [PDF 파일 선택] 버튼으로 시험할 문서를 먼저 선택하세요.");
                 return;
             }
-            bool selectedOnly = mode.SelectedIndex == 0;
-            if (material.SelectedItem is not string materialType)
+            bool selectedOnly = mode.SelectedIndex == 1;
+            string materialType;
+            if (material.SelectedItem is string selectedMaterial)
+            {
+                materialType = selectedMaterial;
+            }
+            else if (string.Equals(draft.Scope, "GLOBAL", StringComparison.OrdinalIgnoreCase))
+            {
+                materialType = "RM";
+            }
+            else
             {
                 ShowMessage("시험 문서 품목군(RM·FG)을 선택하세요.");
                 return;
@@ -698,7 +707,9 @@ public sealed class MsdsNaturalInstructionView : UserControl
             var name = string.IsNullOrWhiteSpace(label.Name) ? RuleKindLabel(step.Kind) : label.Name;
             var result = step.Status == "SKIPPED" && label.Condition is "EMPTY" or "NOT_EMPTY"
                 ? $"조건 불충족 (실행 조건: {label.Condition})"
-                : MsdsApplicationCasesWindow.FormatStatus(step.Status);
+                : (step.Status is "FAILED" or "INSUFFICIENT" && !string.IsNullOrWhiteSpace(step.Error)
+                    ? $"{MsdsApplicationCasesWindow.FormatStatus(step.Status)} ({step.Error})"
+                    : MsdsApplicationCasesWindow.FormatStatus(step.Status));
             var detail = step.Error;
             if (step.Page is int page)
                 detail = string.Join(Environment.NewLine, new[] { detail, $"원문 근거 ({page}쪽) · {step.Evidence}" }
