@@ -517,7 +517,8 @@ internal sealed class MsdsAnalysisReviewWindow : Window
             };
             if (!visible) return;
             bool editable = ApplyDraft != null && !missing && row.FieldCode is not
-                ("GracoCodeBox" or "MaterialTypeDisplay" or "FileNameBox" or "content_min" or "content_max" or "content_calculated");
+                ("GracoCodeBox" or "MaterialTypeDisplay" or "FileNameBox" or "content_min" or "content_max" or
+                 "content_calculated" or MsdsNaturalInstructionEngine.GhsField);
             items.Add(new DisplayRow { Source = row, Item = row.FieldName, Previous = old?.FinalValue ?? "",
                 User = drafted ? draft.Value : row.ValueMod ?? "", Editable = editable,
                 CanApply = editable && old != null && different,

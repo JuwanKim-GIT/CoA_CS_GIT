@@ -6,6 +6,23 @@ namespace QCS;
 
 internal static class MsdsStoredAnalysisReader
 {
+    internal static string ReadGhsPictograms(SqliteConnection db, long msdsId)
+    {
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = """
+            SELECT d.ai_applyd_value_final
+            FROM ai_applyd_det d
+            JOIN ai_apply_mstr a ON a.ai_apply_id = d.ai_applyd_apply_id
+            WHERE a.ai_apply_msds_id = $id AND d.ai_applyd_field_code = $field
+              AND d.ai_applyd_status = 'APPLIED'
+            ORDER BY a.ai_apply_id DESC, d.ai_applyd_execution_order DESC
+            LIMIT 1
+            """;
+        cmd.Parameters.AddWithValue("$id", msdsId);
+        cmd.Parameters.AddWithValue("$field", MsdsNaturalInstructionEngine.GhsField);
+        return Convert.ToString(cmd.ExecuteScalar()) ?? "";
+    }
+
     internal static MsdsUnifiedMemory ReadStored(SqliteConnection db,long id,DataRow master,DataTable? details,bool includeHistory=true) {
         var m=new MsdsUnifiedMemory();
         string S(DataRow r,string k)=>r.Table.Columns.Contains(k)&&!r.IsNull(k)?Convert.ToString(r[k])??"":"";

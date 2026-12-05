@@ -65,6 +65,7 @@ public sealed class MsdsNaturalInstructionView : UserControl
         new("AddressBox","공급업체 주소"),
         new("MoelSubmissionBox","노동부 제출번호"),
         new("HazardCodesBox","유해·위험 문구"),
+        new(MsdsNaturalInstructionEngine.GhsField,"GHS 그림문자"),
         new("CorrosivityBox","피부 부식성/자극성"),
         new("PersonalProtectionBox","개인보호구"),
         new("ReactivityBox","반응성"),
@@ -313,13 +314,37 @@ public sealed class MsdsNaturalInstructionView : UserControl
             condition, MsdsNaturalInstructionEngine.SequenceFor(kind),
             _selectedId == null ? 0 : selectedRule?.Version ?? 0, selectedRule?.Active?.Id);
         bool editing = _mode != EditMode.View;
+        string? testedText = null;
+        var trialInstruction = new TextBox
+        {
+            Text = draft.Text, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 62,
+            Margin = new Thickness(8, 5, 0, 0),
+            ToolTip = "시험용 지침입니다. 저장은 관리 화면에서 합니다."
+        };
+        var copy = MakeButton("시험한 지침 복사", (_, _) => { });
+        copy.Width = 128;
+        copy.IsEnabled = false;
+        copy.Click += (_, _) =>
+        {
+            if (testedText == null) return;
+            try { System.Windows.Clipboard.SetText(testedText); }
+            catch (System.Runtime.InteropServices.ExternalException)
+            {
+                MessageBox.Show("클립보드에 복사하지 못했습니다. 다시 시도하세요.");
+            }
+        };
         var ruleLabels = _versions.ToDictionary(rule => rule.Id, rule => (rule.Name, rule.Condition));
         ruleLabels[draft.Id] = (_name.Text.Trim(), condition);
-        var results = new StackPanel { Margin = new Thickness(20, 12, 20, 4) };
+        var results = new ContentControl
+        {
+            Margin = new Thickness(12, 10, 12, 4),
+            HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch
+        };
         void ShowMessage(string message)
         {
-            results.Children.Clear();
-            results.Children.Add(new TextBlock { Text = message, Margin = new Thickness(8), TextWrapping = TextWrapping.Wrap });
+            results.Content = new TextBlock { Text = message, Margin = new Thickness(8), TextWrapping = TextWrapping.Wrap };
         }
 
         using var cancellation = new System.Threading.CancellationTokenSource();
@@ -383,9 +408,11 @@ public sealed class MsdsNaturalInstructionView : UserControl
         options.Children.Add(mode);
         options.Children.Add(materialLabel);
         options.Children.Add(material);
+        options.Children.Add(copy);
         var toolbarContent = new StackPanel();
         toolbarContent.Children.Add(options);
         toolbarContent.Children.Add(context);
+        toolbarContent.Children.Add(trialInstruction);
         toolbar.Children.Add(toolbarContent);
 
         var window = new Window
@@ -399,7 +426,7 @@ public sealed class MsdsNaturalInstructionView : UserControl
         windowRef = window;
         pickMsds.Click += (_, _) =>
         {
-            var chosen = PickRegisteredMsds(window);
+            var chosen = PickRegisteredMsds(window, draft.Field);
             if (chosen == null) return;
             selectedMsdsId = chosen.Id;
             currentPdfPath = null;
@@ -432,8 +459,7 @@ public sealed class MsdsNaturalInstructionView : UserControl
         DockPanel.SetDock(footer, Dock.Bottom);
         content.Children.Add(header);
         content.Children.Add(footer);
-        var scroll = new ScrollViewer { Content = results, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        content.Children.Add(scroll);
+        content.Children.Add(results);
         window.Content = content;
         status.Text = "시험 대기";
         UpdateTrialOptions();
@@ -448,6 +474,13 @@ public sealed class MsdsNaturalInstructionView : UserControl
                 return;
             }
             bool selectedOnly = mode.SelectedIndex == 1;
+            if (string.IsNullOrWhiteSpace(trialInstruction.Text))
+            {
+                MessageBox.Show(window, "시험할 자연어 지침을 입력하세요.");
+                return;
+            }
+            var trialRule = draft with { Text = trialInstruction.Text };
+            string? editingId = editing || trialRule.Text != draft.Text ? draft.Id : null;
             string materialType;
             if (material.SelectedItem is string selectedMaterial)
             {
@@ -463,27 +496,26 @@ public sealed class MsdsNaturalInstructionView : UserControl
                 return;
             }
 
-            pickMsds.IsEnabled = pickPdf.IsEnabled = start.IsEnabled = mode.IsEnabled = material.IsEnabled = false;
+            pickMsds.IsEnabled = pickPdf.IsEnabled = start.IsEnabled = mode.IsEnabled = material.IsEnabled = trialInstruction.IsEnabled = false;
             status.Text = "시험 실행 중";
-            scroll.ScrollToTop();
-            ShowMessage(selectedMsdsId.HasValue
-                ? "DB 저장 원추출값을 불러와 지침을 적용하는 중입니다."
-                : "PDF에서 값을 추출하고 지침을 적용하는 중입니다.");
+            ShowMessage(MsdsNaturalInstructionEngine.IsGhsRule(trialRule)
+                ? "PDF 2항의 GHS 그림문자를 확인하는 중입니다."
+                : selectedMsdsId.HasValue
+                    ? "DB 저장 원추출값을 불러와 지침을 적용하는 중입니다."
+                    : "PDF에서 값을 추출하고 지침을 적용하는 중입니다.");
             try
             {
                 MsdsUnifiedMemory memory;
-                Dictionary<string, string>? storedFinals = null;
                 if (selectedMsdsId.HasValue)
                 {
                     var res = await MsdsRegistrationView.TrialNaturalInstructionFromStoredAsync(
-                        selectedMsdsId.Value, materialType, draft, selectedOnly, Allowed, cancellation.Token);
+                        selectedMsdsId.Value, materialType, trialRule, selectedOnly, Allowed, cancellation.Token);
                     memory = res.Memory;
-                    storedFinals = res.StoredFinals;
                 }
                 else
                 {
                     memory = await MsdsRegistrationView.TrialNaturalInstructionAsync(
-                        currentPdfPath!, materialType, draft, selectedOnly, Allowed, cancellation.Token);
+                        currentPdfPath!, materialType, trialRule, selectedOnly, Allowed, cancellation.Token);
                 }
 
                 if (cancellation.IsCancellationRequested) return;
@@ -495,37 +527,15 @@ public sealed class MsdsNaturalInstructionView : UserControl
                 }
 
                 status.Text = "✓  시험 완료";
+                testedText = trialRule.Text;
+                copy.IsEnabled = true;
                 if (memory.NaturalHistory.Count == 0)
                 {
                     ShowMessage("해당 항목에 적용할 지침이나 확인된 대상 값이 없습니다.");
                     return;
                 }
 
-                results.Children.Clear();
-                foreach (var group in memory.NaturalHistory.GroupBy(step => step.Target))
-                {
-                    if (storedFinals != null && storedFinals.TryGetValue(group.Key.FieldCode, out var storedVal))
-                    {
-                        var compareBanner = new Border
-                        {
-                            Background = TrialBlue,
-                            BorderBrush = TrialLine,
-                            BorderThickness = new Thickness(1),
-                            CornerRadius = new CornerRadius(4),
-                            Padding = new Thickness(10, 6, 10, 6),
-                            Margin = new Thickness(0, 0, 0, 6),
-                            Child = new TextBlock
-                            {
-                                Text = $"기존 저장 최종값 ({group.Key.FieldName}): {(string.IsNullOrWhiteSpace(storedVal) ? "(공란)" : storedVal)}",
-                                Foreground = TrialAccent,
-                                FontWeight = FontWeights.SemiBold,
-                                TextWrapping = TextWrapping.Wrap
-                            }
-                        };
-                        results.Children.Add(compareBanner);
-                    }
-                    results.Children.Add(BuildTrialResult(group.Key, group.ToList(), ruleLabels, editing ? draft.Id : null));
-                }
+                results.Content = BuildTrialResults(memory, ruleLabels, editingId);
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
             catch (Exception ex)
@@ -537,38 +547,97 @@ public sealed class MsdsNaturalInstructionView : UserControl
             finally
             {
                 if (!cancellation.IsCancellationRequested)
-                    pickMsds.IsEnabled = pickPdf.IsEnabled = start.IsEnabled = mode.IsEnabled = material.IsEnabled = true;
+                    pickMsds.IsEnabled = pickPdf.IsEnabled = start.IsEnabled = mode.IsEnabled = material.IsEnabled = trialInstruction.IsEnabled = true;
             }
         };
         window.ShowDialog();
     }
 
-    private sealed record RegisteredMsdsItem(long Id, string GracoCode, string ProductName, string MaterialType, string RevisionDate, string IsLatest);
+    private sealed record RegisteredMsdsItem(long Id, string GracoCode, string ProductName, string MaterialType,
+        string RevisionDate, string IsLatest, string Original, string Final);
 
-    private static RegisteredMsdsItem? PickRegisteredMsds(Window owner)
+    private static List<RegisteredMsdsItem> LoadRegisteredMsds(SqliteConnection conn, string field)
     {
+        string? basicColumn = MsdsDbRegistration.StoredBasicColumn(field);
+        string? ingredientCode = MsdsUnifiedMemory.IngredientCodes.FirstOrDefault(
+            code => code.Equals(field, StringComparison.OrdinalIgnoreCase));
         var items = new List<RegisteredMsdsItem>();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT * FROM msds_mstr
+            ORDER BY CASE WHEN msds_is_latest = 'Y' THEN 0 ELSE 1 END, msds_msds_id DESC
+            """;
+        using (var reader = cmd.ExecuteReader())
+        {
+            var columns = ReadOrdinals(reader);
+            while (reader.Read())
+            {
+                string? Read(string key) => ReadStoredValue(reader, columns, key);
+                string graco = Read("msds_graco_code") ?? "";
+                string? original = basicColumn == "msds_graco_code" ? graco
+                    : basicColumn == null ? null : Read(basicColumn + "_ai");
+                string? modified = basicColumn == null ? null : Read(basicColumn + "_mod");
+                items.Add(new RegisteredMsdsItem(reader.GetInt64(reader.GetOrdinal("msds_msds_id")), graco,
+                    Read("msds_product_name_mod") ?? Read("msds_product_name_ai") ?? "",
+                    Read("msds_material_type") ?? "",
+                    Read("msds_revision_date_mod") ?? Read("msds_revision_date_ai") ?? "",
+                    Read("msds_is_latest") ?? "",
+                    ingredientCode != null ? "(성분 없음)" : basicColumn == null ? "—" : DisplayValue(original),
+                    ingredientCode != null ? "(성분 없음)" : basicColumn == null ? "—" : DisplayValue(modified ?? original)));
+            }
+        }
+
+        if (ingredientCode == null) return items;
+
+        string prefix = "msds_comp_" + ingredientCode;
+        cmd.CommandText = """
+            SELECT * FROM msds_comp_dtl
+            ORDER BY msds_comp_parent_msds_id, msds_comp_sort_order, msds_comp_msds_id
+            """;
+        using var details = cmd.ExecuteReader();
+        var detailColumns = ReadOrdinals(details);
+        var previews = new Dictionary<long, List<(string Original, string Final)>>();
+        int parentOrdinal = details.GetOrdinal("msds_comp_parent_msds_id");
+        while (details.Read())
+        {
+            long parentId = details.GetInt64(parentOrdinal);
+            if (!previews.TryGetValue(parentId, out var rows))
+                previews.Add(parentId, rows = new());
+            string? Read(string key) => ReadStoredValue(details, detailColumns, key);
+            string label = Read("msds_comp_cas_no") ?? "";
+            if (string.IsNullOrWhiteSpace(label)) label = Read("msds_comp_name") ?? "";
+            string? original = Read(prefix + "_ai");
+            string? final = Read(prefix + "_mod") ?? original ?? Read(prefix);
+            rows.Add(($"{label} · {DisplayValue(original)}", $"{label} · {DisplayValue(final)}"));
+        }
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (!previews.TryGetValue(items[i].Id, out var rows)) continue;
+            items[i] = items[i] with
+            {
+                Original = string.Join(Environment.NewLine, rows.Select(row => row.Original)),
+                Final = string.Join(Environment.NewLine, rows.Select(row => row.Final))
+            };
+        }
+        return items;
+    }
+
+    private static Dictionary<string, int> ReadOrdinals(SqliteDataReader reader) =>
+        Enumerable.Range(0, reader.FieldCount).ToDictionary(reader.GetName, StringComparer.OrdinalIgnoreCase);
+
+    private static string? ReadStoredValue(SqliteDataReader reader, Dictionary<string, int> columns, string name) =>
+        columns.TryGetValue(name, out int index) && !reader.IsDBNull(index) ? Convert.ToString(reader.GetValue(index)) : null;
+
+    private static RegisteredMsdsItem? PickRegisteredMsds(Window owner, string field)
+    {
+        List<RegisteredMsdsItem> items;
         try
         {
-            using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("msds"));
+            var connection = new SqliteConnectionStringBuilder(DatabaseManager.GetConnectionString("msds"))
+                { Mode = SqliteOpenMode.ReadOnly };
+            using var conn = new SqliteConnection(connection.ConnectionString);
             conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = @"
-                SELECT msds_msds_id,
-                       COALESCE(msds_graco_code, ''),
-                       COALESCE(NULLIF(msds_product_name_mod, ''), NULLIF(msds_product_name_ai, ''), ''),
-                       COALESCE(msds_material_type, ''),
-                       COALESCE(NULLIF(msds_revision_date_mod, ''), NULLIF(msds_revision_date_ai, ''), ''),
-                       COALESCE(msds_is_latest, '')
-                FROM msds_mstr
-                ORDER BY CASE WHEN msds_is_latest = 'Y' THEN 0 ELSE 1 END, msds_msds_id DESC";
-            using var r = cmd.ExecuteReader();
-            while (r.Read())
-            {
-                items.Add(new RegisteredMsdsItem(
-                    r.GetInt64(0), r.GetString(1), r.GetString(2),
-                    r.GetString(3), r.GetString(4), r.GetString(5)));
-            }
+            items = LoadRegisteredMsds(conn, field);
         }
         catch (Exception ex)
         {
@@ -587,8 +656,10 @@ public sealed class MsdsNaturalInstructionView : UserControl
         {
             Owner = owner,
             Title = "등록 MSDS 선택",
-            Width = 760,
+            Width = 1160,
             Height = 520,
+            MaxWidth = SystemParameters.WorkArea.Width,
+            MaxHeight = SystemParameters.WorkArea.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Background = System.Windows.Media.Brushes.White
         };
@@ -609,10 +680,12 @@ public sealed class MsdsNaturalInstructionView : UserControl
             HeadersVisibility = DataGridHeadersVisibility.Column
         };
         grid.Columns.Add(new DataGridTextColumn { Header = "Graco Code", Binding = new Binding(nameof(RegisteredMsdsItem.GracoCode)), Width = 110 });
-        grid.Columns.Add(new DataGridTextColumn { Header = "제품명", Binding = new Binding(nameof(RegisteredMsdsItem.ProductName)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+        grid.Columns.Add(TrialColumn("제품명", nameof(RegisteredMsdsItem.ProductName), new DataGridLength(1, DataGridLengthUnitType.Star), wrap: false));
         grid.Columns.Add(new DataGridTextColumn { Header = "품목군", Binding = new Binding(nameof(RegisteredMsdsItem.MaterialType)), Width = 65 });
         grid.Columns.Add(new DataGridTextColumn { Header = "개정일", Binding = new Binding(nameof(RegisteredMsdsItem.RevisionDate)), Width = 100 });
         grid.Columns.Add(new DataGridTextColumn { Header = "최신", Binding = new Binding(nameof(RegisteredMsdsItem.IsLatest)), Width = 50 });
+        grid.Columns.Add(TrialColumn("원추출값", nameof(RegisteredMsdsItem.Original), new DataGridLength(1, DataGridLengthUnitType.Star), maxHeight: 56));
+        grid.Columns.Add(TrialColumn("저장 최종값", nameof(RegisteredMsdsItem.Final), new DataGridLength(1, DataGridLengthUnitType.Star), maxHeight: 56));
 
         void ApplyFilter()
         {
@@ -669,26 +742,73 @@ public sealed class MsdsNaturalInstructionView : UserControl
         return brush;
     }
 
-    private static UIElement BuildTrialResult(MsdsUnifiedMemory.Row row, IReadOnlyList<MsdsUnifiedMemory.NaturalStep> steps,
+    private sealed record TrialResultRow(string Cas, string Name, string Original, string Final,
+        IReadOnlyList<MsdsUnifiedMemory.NaturalStep> Steps);
+
+    private static DataGridTextColumn TrialColumn(string header, string property, DataGridLength width,
+        bool wrap = true, double maxHeight = double.PositiveInfinity)
+    {
+        var style = new Style(typeof(TextBlock));
+        style.Setters.Add(new Setter(TextBlock.TextWrappingProperty, wrap ? TextWrapping.Wrap : TextWrapping.NoWrap));
+        style.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
+        style.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding(property)));
+        style.Setters.Add(new Setter(FrameworkElement.MaxHeightProperty, maxHeight));
+        style.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(4, 2, 4, 2)));
+        style.Setters.Add(new Setter(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Top));
+        return new DataGridTextColumn
+        {
+            Header = header, Binding = new Binding(property), Width = width, ElementStyle = style
+        };
+    }
+
+    private static UIElement BuildTrialResults(MsdsUnifiedMemory memory,
         IReadOnlyDictionary<string, (string Name, string Condition)> ruleLabels, string? editingId)
     {
-        var section = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
-        var title = string.Join(" · ", new[] { row.FieldName, row.CasNumber, row.IngredientName }
-            .Where(value => !string.IsNullOrWhiteSpace(value)));
-        section.Children.Add(new TextBlock
+        var rows = memory.NaturalHistory.GroupBy(step => step.Target)
+            .Select(group => new TrialResultRow(group.Key.CasNumber,
+                group.Key.Category == "구성성분" ? group.Key.IngredientName : group.Key.FieldName,
+                DisplayValue(group.Key.ValueAi), DisplayValue(group.Key.FinalValue), group.ToList()))
+            .ToList();
+        var summary = new DataGrid
         {
-            Text = title, FontSize = 23, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap
-        });
+            ItemsSource = rows, FontSize = 13, AutoGenerateColumns = false, IsReadOnly = true,
+            CanUserAddRows = false, CanUserDeleteRows = false,
+            HeadersVisibility = DataGridHeadersVisibility.Column, SelectionMode = DataGridSelectionMode.Single
+        };
+        var valueWidth = new DataGridLength(2, DataGridLengthUnitType.Star);
+        summary.Columns.Add(TrialColumn("CASNO", nameof(TrialResultRow.Cas), new DataGridLength(110), wrap: false));
+        summary.Columns.Add(TrialColumn("성분명", nameof(TrialResultRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star), wrap: false));
+        summary.Columns.Add(TrialColumn("원추출값", nameof(TrialResultRow.Original), valueWidth));
+        summary.Columns.Add(TrialColumn("최종결과값", nameof(TrialResultRow.Final), valueWidth));
 
-        var comparison = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(0, 10, 0, 12) };
-        comparison.Children.Add(TrialValueCard("원 추출값", steps[0].Before, false));
-        comparison.Children.Add(TrialValueCard("최종 결과값", row.FinalValue, true));
-        section.Children.Add(comparison);
-        section.Children.Add(new TextBlock
+        var detail = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        summary.SelectionChanged += (_, _) =>
         {
-            Text = "단계별 결과", FontSize = 19, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 7)
-        });
+            detail.Content = summary.SelectedItem is TrialResultRow selected
+                ? BuildTrialSteps(selected.Steps, ruleLabels, editingId) : null;
+            detail.ScrollToTop();
+        };
+        summary.SelectedIndex = 0;
 
+        var layout = new Grid();
+        layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(3, GridUnitType.Star) });
+        layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star) });
+        var title = new TextBlock
+        {
+            Text = "단계별 결과", FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 4)
+        };
+        Grid.SetRow(title, 1);
+        Grid.SetRow(detail, 2);
+        layout.Children.Add(summary);
+        layout.Children.Add(title);
+        layout.Children.Add(detail);
+        return layout;
+    }
+
+    private static UIElement BuildTrialSteps(IReadOnlyList<MsdsUnifiedMemory.NaturalStep> steps,
+        IReadOnlyDictionary<string, (string Name, string Condition)> ruleLabels, string? editingId)
+    {
         var table = new Grid();
         foreach (var width in new[] { new GridLength(66), new GridLength(1, GridUnitType.Star),
                      new GridLength(0.95, GridUnitType.Star), new GridLength(0.6, GridUnitType.Star),
@@ -722,15 +842,17 @@ public sealed class MsdsNaturalInstructionView : UserControl
             AddTrialCell(table, gridRow, 2, step.ScopeLabel);
             AddTrialCell(table, gridRow, 3, step.RuleId == editingId ? "편집본" : $"v{step.Version}");
             AddTrialCell(table, gridRow, 4, result, detail);
-            AddTrialCell(table, gridRow, 5, DisplayValue(step.After));
+            string stepValue = DisplayValue(step.After);
+            if (step.Target.FieldCode == MsdsNaturalInstructionEngine.GhsField && step.Page is int ghsPage)
+                stepValue += $" ({ghsPage}쪽)";
+            AddTrialCell(table, gridRow, 5, stepValue);
         }
 
-        section.Children.Add(new Border
+        return new Border
         {
             Child = table, BorderBrush = TrialLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6),
             ClipToBounds = true
-        });
-        return section;
+        };
     }
 
     private static void AddTrialCell(Grid table, int row, int column, string value, string? detail = null)
@@ -738,14 +860,14 @@ public sealed class MsdsNaturalInstructionView : UserControl
         bool header = row == 0;
         var text = new TextBlock
         {
-            Text = value, FontSize = 15, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center,
+            Text = value, FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center,
             TextAlignment = column == 0 ? TextAlignment.Center : TextAlignment.Left,
             FontWeight = header ? FontWeights.SemiBold : FontWeights.Normal,
             Foreground = header ? TrialAccent : System.Windows.Media.Brushes.Black
         };
         var cell = new Border
         {
-            Child = text, Padding = new Thickness(12, 8, 12, 8),
+            Child = text, Padding = new Thickness(6, 4, 6, 4),
             Background = header ? TrialBlue : System.Windows.Media.Brushes.White,
             BorderBrush = TrialLine,
             BorderThickness = new Thickness(0, row == 0 ? 0 : 1, column == table.ColumnDefinitions.Count - 1 ? 0 : 1, 0)
@@ -757,30 +879,7 @@ public sealed class MsdsNaturalInstructionView : UserControl
         table.Children.Add(cell);
     }
 
-    private static Border TrialValueCard(string label, string value, bool final)
-    {
-        var panel = new StackPanel();
-        panel.Children.Add(new TextBlock
-        {
-            Text = label, FontSize = 19, FontWeight = FontWeights.Bold, Foreground = TrialAccent,
-            Margin = new Thickness(0, 0, 0, 5)
-        });
-        panel.Children.Add(new TextBox
-        {
-            Text = DisplayValue(value), IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
-            Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0),
-            Padding = new Thickness(0), FontSize = 16
-        });
-        return new Border
-        {
-            Child = panel, Padding = new Thickness(15, 10, 15, 12),
-            Margin = final ? new Thickness(5, 0, 0, 0) : new Thickness(0, 0, 5, 0),
-            Background = final ? TrialBlue : System.Windows.Media.Brushes.WhiteSmoke,
-            CornerRadius = new CornerRadius(8)
-        };
-    }
-
-    private static string DisplayValue(string value) => string.IsNullOrWhiteSpace(value) ? "(공란)" : value;
+    private static string DisplayValue(string? value) => string.IsNullOrWhiteSpace(value) ? "(공란)" : value;
 
     private static string RuleKindLabel(string kind) => kind switch
     {

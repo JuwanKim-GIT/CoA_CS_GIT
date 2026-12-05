@@ -114,6 +114,23 @@ namespace QCS
             ("hazardous_goods_class","HazardousGoodsBox","msds_hazardous_goods_class"),
             ("reactivity","ReactivityBox","msds_reactivity")
         };
+        internal static string? StoredBasicColumn(string field)
+        {
+            if (string.Equals(field, "GracoCodeBox", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(field, "msds_sds_code", StringComparison.OrdinalIgnoreCase))
+                return "msds_graco_code";
+
+            foreach (var (column, uiKey, aiKey) in BasicFields)
+            {
+                var storedColumn = "msds_" + column;
+                if (string.Equals(field, uiKey, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(field, aiKey, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(field, storedColumn, StringComparison.OrdinalIgnoreCase))
+                    return storedColumn;
+            }
+            return null;
+        }
+
         private static object OriginalDbValue(string? value) => value == null ? DBNull.Value : value;
         private static object ModifiedDbValue(string? original, string? edited) =>
             string.Equals(original ?? "", edited ?? "", StringComparison.Ordinal) ? DBNull.Value : edited ?? "";

@@ -499,8 +499,10 @@ namespace QCS
    if (_editing) return;
     _detailId = null;
     _detailTable=null; QueueAnalysisReviewRefresh();
-   foreach(var box in BasicTextBoxes()) box.Text="";
+   foreach(var box in BasicTextBoxes())
+    if (box.Tag is string) box.Text="";
    IsLatestCombo.SelectedIndex = -1;
+   GhsPictogramBox.Clear();
    DetailGrid.ItemsSource=null; DetailCount.Text="구성성분 (0건)";
    _selectedPdfPath=""; PdfFileName.Text="선택된 PDF 없음";
    _previewRequest++;
@@ -545,6 +547,7 @@ namespace QCS
    foreach(var box in BasicTextBoxes())
     if(box.Tag is string key) box.Text=key=="msds_is_latest" ? (IsLatest(row)?"예":"아니오") : key=="msds_material_type" ? (Value(row,key)=="RM" ? "원료(RM)" : Value(row,key)=="FG" ? "제품(FG)" : Value(row,key)) : Value(row,key);
    IsLatestCombo.SelectedIndex = IsLatest(row) ? 0 : 1;
+   GhsPictogramBox.Clear();
    _selectedPdfPath=Value(row,"msds_file_path");
    PdfFileName.Text=Value(row,"msds_file_name");
    LoadPreview();
@@ -554,6 +557,8 @@ namespace QCS
     var detail=ReadTable(connection,"SELECT * FROM msds_comp_dtl WHERE msds_comp_parent_msds_id = $id ORDER BY msds_comp_sort_order, msds_comp_msds_id",id);
     AddEffectiveColumns(detail, ComponentAiFields);
     _detailTable=detail; detail.AcceptChanges(); DetailGrid.ItemsSource=detail.DefaultView; DetailCount.Text=$"구성성분 ({detail.Rows.Count}건) — MSDS ID: {id}";
+    try { GhsPictogramBox.Text = MsdsStoredAnalysisReader.ReadGhsPictograms(connection, id); }
+    catch (SqliteException ex) { PublishStatus("GHS 그림문자 조회 실패: " + DatabaseManager.FormatDbError(ex)); }
    }
    catch(Exception ex) { _detailId=null; _detailTable=null; DetailGrid.ItemsSource=null; DetailCount.Text="구성성분 조회 실패"; StatusText.Text="구성성분 조회 실패: "+DatabaseManager.FormatDbError(ex); }
   }

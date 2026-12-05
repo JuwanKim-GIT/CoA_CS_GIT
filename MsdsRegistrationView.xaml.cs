@@ -840,14 +840,14 @@ namespace QCS
             }
         }
         private async Task ApplyNaturalInstructionsAsync(PdfItem item, string key, string model, CancellationToken ct,
-            Action<int, int, string> progress)
+            Action<int, int, string> progress, bool ghsOnly = false)
         {
             try
             {
                 int count = await MsdsNaturalInstructionEngine.ApplyAsync(item.Unified, item.FullPath, item.MaterialType, key, model,
                     ((Window.GetWindow(this) as MainWindow)?.GetCurrentUser() ?? StartupUserService.FindCurrentUser())?.WindowsId ?? Environment.UserName,
                     UnifiedFields.ToDictionary(x => x.Ui, x => x.Field), CanRegister,
-                    message => LogList.Items.Insert(0, $"{DateTime.Now:HH:mm:ss}  {item.FileName}: {message}"), ct, progress);
+                    message => LogList.Items.Insert(0, $"{DateTime.Now:HH:mm:ss}  {item.FileName}: {message}"), ct, progress, ghsOnly);
                 if (count > 0) LogList.Items.Insert(0, $"{DateTime.Now:HH:mm:ss}  {item.FileName}: 자연어 교정 {count}건 (검증 필요)");
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -908,7 +908,7 @@ namespace QCS
             foreach (var check in FindVisualChildren<System.Windows.Controls.CheckBox>(this)) check.IsEnabled = !analyzing;
             foreach (var box in FindVisualChildren<System.Windows.Controls.TextBox>(this))
                 if (!ReferenceEquals(box, FileSearchBox) && !ReferenceEquals(box, FileNameBox) && !ReferenceEquals(box, GracoCodeBox))
-                    box.IsReadOnly = analyzing || ReferenceEquals(box, MaterialTypeDisplay);
+                    box.IsReadOnly = analyzing || ReferenceEquals(box, MaterialTypeDisplay) || ReferenceEquals(box, GhsPictogramBox);
             if (_correctionWindow is { } correction)
             {
                 correction.IsEnabled = !analyzing;
@@ -1157,6 +1157,7 @@ namespace QCS
             FileNameBox.Clear();
             ProductNameBox.Clear();
             SupplierNameBox.Clear();
+            GhsPictogramBox.Clear();
             IngredientsGrid.ItemsSource = null;
             ClearCasReferences();
             ClearAdditionalFields();
@@ -1197,6 +1198,14 @@ namespace QCS
             if (!authorized()) throw new InvalidOperationException("Admin 권한이 필요합니다.");
             var key = GetAiSetting("MSDS_API_KEY");
             var model = ResolveDefaultAiModel(ReadAiModels());
+            if (MsdsNaturalInstructionEngine.IsGhsRule(draft) &&
+                (draft.Scope is "GLOBAL" or "GROUP" || (draft.Scope == "PRODUCT" && draft.Graco.Length > 0)))
+            {
+                var trialMemory = new MsdsUnifiedMemory();
+                await MsdsNaturalInstructionEngine.TrialAsync(trialMemory, path, type, key, model,
+                    new Dictionary<string, string>(), authorized, draft, selectedOnly, ct);
+                return trialMemory;
+            }
             var item = new PdfItem { FileName = Path.GetFileName(path), FullPath = path, MaterialType = type };
             var analyzer = new MsdsAiPdfAnalyzer(key, model);
             BuildUnifiedMemory(item, await analyzer.AnalyzeAsync(path, ct));
@@ -1457,13 +1466,13 @@ namespace QCS
                                 ApplySameDocumentLearning(item, aiResult);
                                 await ApplySimilarDocumentLearningAsync(item, aiResult, _analysisCts!.Token);
                             }
-                            if (!verbatim)
-                                await ApplyNaturalInstructionsAsync(item, apiKey, model, _analysisCts!.Token,
-                                    (completed, total, field) => ReportAnalysisProgress(aiProcessed, aiTargets.Length,
-                                        0.4 + 0.5 * completed / total,
-                                        $"{item.GracoCode} · 교정 {completed}/{total} · {field}"));
-                            else foreach (var warning in aiResult.Warnings)
-                                LogList.Items.Insert(0, $"{item.FileName}: {warning}");
+                            await ApplyNaturalInstructionsAsync(item, apiKey, model, _analysisCts!.Token,
+                                (completed, total, field) => ReportAnalysisProgress(aiProcessed, aiTargets.Length,
+                                    0.4 + 0.5 * completed / total,
+                                    $"{item.GracoCode} · 교정 {completed}/{total} · {field}"), ghsOnly: verbatim);
+                            if (verbatim)
+                                foreach (var warning in aiResult.Warnings)
+                                    LogList.Items.Insert(0, $"{item.FileName}: {warning}");
                             ReportAnalysisProgress(aiProcessed, aiTargets.Length, 0.9, $"{item.GracoCode} · 결과 반영");
                             MsdsAiResultFiles.Save(item.FullPath, aiResult);
                             SetAnalysisResult(item, aiResult);
@@ -1548,13 +1557,13 @@ namespace QCS
                                 ApplySameDocumentLearning(item, aiResult);
                                 await ApplySimilarDocumentLearningAsync(item, aiResult, _analysisCts!.Token);
                             }
-                            if (!verbatim)
-                                await ApplyNaturalInstructionsAsync(item, apiKey, model, _analysisCts!.Token,
-                                    (completed, total, field) => ReportAnalysisProgress(processedHybrid, targetsHybrid.Length,
-                                        0.4 + 0.5 * completed / total,
-                                        $"{item.GracoCode} · 교정 {completed}/{total} · {field}"));
-                            else foreach (var warning in aiResult.Warnings)
-                                LogList.Items.Insert(0, $"{item.FileName}: {warning}");
+                            await ApplyNaturalInstructionsAsync(item, apiKey, model, _analysisCts!.Token,
+                                (completed, total, field) => ReportAnalysisProgress(processedHybrid, targetsHybrid.Length,
+                                    0.4 + 0.5 * completed / total,
+                                    $"{item.GracoCode} · 교정 {completed}/{total} · {field}"), ghsOnly: verbatim);
+                            if (verbatim)
+                                foreach (var warning in aiResult.Warnings)
+                                    LogList.Items.Insert(0, $"{item.FileName}: {warning}");
                             ReportAnalysisProgress(processedHybrid, targetsHybrid.Length, 0.9, $"{item.GracoCode} · 결과 반영");
                             MsdsAiResultFiles.Save(item.FullPath, aiResult);
                             SetAnalysisResult(item, aiResult);
@@ -1797,6 +1806,7 @@ namespace QCS
             AddressBox.Text = Get("msds_supplier_address");
             UnNumberBox.Text = Get("msds_un_number");
             HazardCodesBox.Text = Get("msds_hazard_codes");
+            GhsPictogramBox.Text = item.Unified.Basic(MsdsNaturalInstructionEngine.GhsField)?.FinalValue ?? "";
             AutoIgnitionBox.Text = Get("msds_autoignition");
             VaporPressureBox.Text = Get("msds_vapor_pressure");
             LelBox.Text = Get("msds_lel");
