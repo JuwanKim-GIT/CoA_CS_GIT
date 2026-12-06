@@ -48,10 +48,11 @@ internal static class MsdsToxicityValidation
             foreach (string line in lines)
             {
                 string text = RemoveLeadingLabel(line);
-                if (group.Any(species => text.StartsWith(species, StringComparison.OrdinalIgnoreCase) &&
-                    (text.Length == species.Length || !char.IsLetterOrDigit(text[species.Length]))) ||
-                    group.Any(species => Regex.IsMatch(text,
-                        @"(?:\bAnimal|실험동물|생물종)\s*[:：]\s*" + Regex.Escape(species) + @"(?![\p{L}\p{N}])",
+                if (group.Any(species =>
+                    (text.StartsWith(species, StringComparison.OrdinalIgnoreCase) &&
+                     (text.Length == species.Length || !char.IsLetterOrDigit(text[species.Length]))) ||
+                    Regex.IsMatch(line,
+                        @"(?<![\p{L}\p{N}])" + Regex.Escape(species) + @"(?![\p{L}\p{N}])",
                         RegexOptions.IgnoreCase)))
                     return line;
             }

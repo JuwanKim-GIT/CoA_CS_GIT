@@ -270,6 +270,7 @@ namespace QCS
             // 전체 검증에 하나의 읽기 연결을 재사용한다.
             using (var validationConn = DatabaseManager.OpenConnection("coa"))
             {
+                EnsurePt2PartLtrimIndex(validationConn);
                 foreach (var inputItem in _inputList)
                 {
                 // 🎯 [수정] 기본값 초기화 구역
@@ -739,6 +740,27 @@ namespace QCS
                 {
                     System.Diagnostics.Debug.WriteLine($"3층 상세 조회 에러 ({perf.ElapsedMilliseconds}ms): {ex}");
                 }
+            }
+        }
+
+        private static bool _pt2LtrimIndexChecked;
+
+        private static void EnsurePt2PartLtrimIndex(SqliteConnection conn)
+        {
+            if (_pt2LtrimIndexChecked) return;
+            try
+            {
+                using var checkCmd = new SqliteCommand("SELECT 1 FROM reference.sqlite_master WHERE type='index' AND name='idx_pt2_part_ltrim' LIMIT 1;", conn);
+                if (checkCmd.ExecuteScalar() == null)
+                {
+                    using var createCmd = new SqliteCommand("CREATE INDEX IF NOT EXISTS reference.idx_pt2_part_ltrim ON pt2_mstr(LTRIM(pt2_part, '0'));", conn);
+                    createCmd.ExecuteNonQuery();
+                }
+                _pt2LtrimIndexChecked = true;
+            }
+            catch
+            {
+                // 인덱스 생성 중 잠금 등이 발생해도 조회 자체는 계속 진행
             }
         }
 

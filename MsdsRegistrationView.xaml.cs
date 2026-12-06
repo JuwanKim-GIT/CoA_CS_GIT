@@ -1936,6 +1936,8 @@ namespace QCS
 
         private MsdsAnalysisReviewWindow? _analysisReview;
         private bool _reviewRefreshPending;
+        private string? _priorReviewCacheKey;
+        private MsdsUnifiedMemory? _priorReviewCacheValue;
         internal void CloseAnalysisReview()
         {
             _analysisReview?.Close();
@@ -1955,9 +1957,22 @@ namespace QCS
             var snapshot=item.Unified.CopyForReview();
             foreach(var field in CaptureFields()) snapshot.SaveBasic(field.Key,field.Value);
             UpdateUnifiedIngredients(snapshot,item.GracoCode,CaptureIngredients());
+            string cacheKey = $"{item.MaterialType}|{item.GracoCode}|{item.FileName}";
             MsdsUnifiedMemory? prior;
-            try { prior = ReadPriorReview(item); }
-            catch (Exception ex) { _analysisReview.SetData(null,notice:"직전 MSDS 조회 실패: " + ex.Message); return; }
+            if (string.Equals(_priorReviewCacheKey, cacheKey, StringComparison.Ordinal))
+            {
+                prior = _priorReviewCacheValue;
+            }
+            else
+            {
+                try
+                {
+                    prior = ReadPriorReview(item);
+                    _priorReviewCacheKey = cacheKey;
+                    _priorReviewCacheValue = prior;
+                }
+                catch (Exception ex) { _analysisReview.SetData(null,notice:"직전 MSDS 조회 실패: " + ex.Message); return; }
+            }
             _analysisReview.SetComparison(item, prior);
             _analysisReview.ApplyDraft = edits => ApplyReviewDraft(item, edits);
             _analysisReview.SearchValue = (row, value) => SearchReviewValueAsync(item, row, value);

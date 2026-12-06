@@ -1,0 +1,172 @@
+{
+  "PdfPath": "C:\\QHS\\PDFS\\RM-10\\RE5110.pdf",
+  "SavedAt": "2026-12-06T21:45:35.3621901+09:00",
+  "Engine": "AiDirect",
+  "Fields": [
+    {
+      "FieldKey": "msds_product_name",
+      "Value": "D.E.R.\u00AE 736 Epoxy Resin",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uAC00. \uC81C\uD488\uBA85              :   D.E.R.\u00AE 736 Epoxy Resin"
+    },
+    {
+      "FieldKey": "msds_supplier_name",
+      "Value": "\uBE14\uB8E8\uD050\uBE0C\uCF00\uBBF8\uCE7C\uCF54\uB9AC\uC544 \uC720\uD55C\uCC45\uC784\uD68C\uC0AC",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uB2E4.\uACF5\uAE09\uC790 \uC815\uBCF4\n\uD68C\uC0AC\uBA85                 :   \uBE14\uB8E8\uD050\uBE0C\uCF00\uBBF8\uCE7C\uCF54\uB9AC\uC544 \uC720\uD55C\uCC45\uC784\uD68C\uC0AC"
+    },
+    {
+      "FieldKey": "msds_sds_code",
+      "Value": "101201585",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uBC84\uC804           \uCD5C\uC885 \uAC1C\uC815\uC77C\uC790:     SDS \uBC88\uD638:              \uC9C0\uB09C \uC791\uC131\uC77C\uC790: 24.03.2021\n10.1         2021/11/08   101201585            \uCD5C\uCD08 \uC791\uC131\uC77C\uC790: 08.11.2021"
+    },
+    {
+      "FieldKey": "msds_supplier_phone",
+      "Value": "\u002B82260072906",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uC804\uD654                  :   \u002B82260072906"
+    },
+    {
+      "FieldKey": "msds_supplier_address",
+      "Value": "\uC601\uB3D9\uB300\uB85C 511 \uBC88\uAE38\n\uC11C\uC6B8\uC2DC \uAC15\uB0A8\uAD6C 50 06164",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uC8FC\uC18C                  :   \uC601\uB3D9\uB300\uB85C 511 \uBC88\uAE38\n                               \uC11C\uC6B8\uC2DC \uAC15\uB0A8\uAD6C 50 06164"
+    },
+    {
+      "FieldKey": "msds_revision_date",
+      "Value": "2021/11/08",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uBC84\uC804           \uCD5C\uC885 \uAC1C\uC815\uC77C\uC790:     SDS \uBC88\uD638:              \uC9C0\uB09C \uC791\uC131\uC77C\uC790: 24.03.2021\n10.1         2021/11/08   101201585            \uCD5C\uCD08 \uC791\uC131\uC77C\uC790: 08.11.2021"
+    },
+    {
+      "FieldKey": "msds_revision_number",
+      "Value": "10.1",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uBC84\uC804           \uCD5C\uC885 \uAC1C\uC815\uC77C\uC790:     SDS \uBC88\uD638:              \uC9C0\uB09C \uC791\uC131\uC77C\uC790: 24.03.2021\n10.1         2021/11/08   101201585            \uCD5C\uCD08 \uC791\uC131\uC77C\uC790: 08.11.2021"
+    },
+    {
+      "FieldKey": "msds_un_number",
+      "Value": "\uD574\uB2F9\uC5C6\uC74C",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 13,
+      "SourceText": "\uAC00. \uC720\uC5D4 \uBC88\uD638                    :   \uD574\uB2F9\uC5C6\uC74C"
+    },
+    {
+      "FieldKey": "msds_flash_point",
+      "Value": "160 \u2103",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 7,
+      "SourceText": "\uC0AC. \uC778\uD654\uC810                   :   160 \u2103\n                                    \uBC29\uBC95: Pensky-Martens Closed Cup ASTM D 93, \uBC00\uD3D0\uC2DD \uCEF5"
+    },
+    {
+      "FieldKey": "msds_autoignition",
+      "Value": "\uACB0\uC815\uB418\uC9C0 \uC54A\uC74C",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 8,
+      "SourceText": "\uB108. \uC790\uC5F0\uBC1C\uD654 \uC628\uB3C4          :   \uACB0\uC815\uB418\uC9C0 \uC54A\uC74C"
+    },
+    {
+      "FieldKey": "msds_vapor_pressure",
+      "Value": "5.6 mmHg (20 \u2103)",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 7,
+      "SourceText": "\uCE74. \uC99D\uAE30\uC555                   :   5.6 mmHg (20 \u2103)\n                                    \uBC29\uBC95: \uBB38\uD5CC\uC790\uB8CC\uAE30\uC900"
+    },
+    {
+      "FieldKey": "msds_lel",
+      "Value": "\uACB0\uC815\uB418\uC9C0 \uC54A\uC74C",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 7,
+      "SourceText": "\uCC28. \uC778\uD654 \uB610\uB294 \uD3ED\uBC1C \uBC94\uC704\uC758 \uC0C1\uD55C          :   \uACB0\uC815\uB418\uC9C0 \uC54A\uC74C\n       \uC778\uD654 \uB610\uB294 \uD3ED\uBC1C \uBC94\uC704\uC758 \uD558\uD55C          :   \uACB0\uC815\uB418\uC9C0 \uC54A\uC74C"
+    },
+    {
+      "FieldKey": "msds_uel",
+      "Value": "\uACB0\uC815\uB418\uC9C0 \uC54A\uC74C",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 7,
+      "SourceText": "\uCC28. \uC778\uD654 \uB610\uB294 \uD3ED\uBC1C \uBC94\uC704\uC758 \uC0C1\uD55C          :   \uACB0\uC815\uB418\uC9C0 \uC54A\uC74C\n       \uC778\uD654 \uB610\uB294 \uD3ED\uBC1C \uBC94\uC704\uC758 \uD558\uD55C          :   \uACB0\uC815\uB418\uC9C0 \uC54A\uC74C"
+    },
+    {
+      "FieldKey": "msds_hazard_codes",
+      "Value": "H317 \uC54C\uB808\uB974\uAE30\uC131 \uD53C\uBD80 \uBC18\uC751\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.\nH319 \uB208\uC5D0 \uC2EC\uD55C \uC790\uADF9\uC744 \uC77C\uC73C\uD0B4.\nH335 \uD638\uD761\uAE30\uACC4 \uC790\uADF9\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.\nH412 \uC7A5\uAE30\uC801\uC778 \uC601\uD5A5\uC5D0 \uC758\uD574 \uC218\uC0DD\uC0DD\uBB3C\uC5D0\uAC8C \uC720\uD574\uD568.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 2,
+      "SourceText": "\uC720\uD574\u00B7\uC704\uD5D8 \uBB38\uAD6C            :   H317 \uC54C\uB808\uB974\uAE30\uC131 \uD53C\uBD80 \uBC18\uC751\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.\n                               H319 \uB208\uC5D0 \uC2EC\uD55C \uC790\uADF9\uC744 \uC77C\uC73C\uD0B4.\n                               H335 \uD638\uD761\uAE30\uACC4 \uC790\uADF9\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.\n                               H412 \uC7A5\uAE30\uC801\uC778 \uC601\uD5A5\uC5D0 \uC758\uD574 \uC218\uC0DD\uC0DD\uBB3C\uC5D0\uAC8C \uC720\uD574\uD568."
+    },
+    {
+      "FieldKey": "msds_ppe",
+      "Value": "\uD638\uD761\uAE30 \uBCF4\uD638              :   \uB178\uCD9C\uAE30\uC900\uC774\uB098 \uAC00\uC774\uB4DC\uB77C\uC778\uC744 \uCD08\uACFC\uD560 \uAC00\uB2A5\uC131\uC774 \uC788\uB294 \uACBD\uC6B0\n                               \uD638\uD761\uC6A9\uBCF4\uD638\uAD6C\uB97C \uCC29\uC6A9\uD558\uC2ED\uC2DC\uC624. \uB9CC\uC57D \uB178\uCD9C\uAE30\uC900\uC774 \uC124\uC815\uB418\uC5B4\n                               \uC788\uC9C0 \uC54A\uC73C\uBA70, \uD638\uD761\uAE30 \uC790\uADF9\uC774\uB098 \uBD88\uD3B8\uD568\uC744 \uACBD\uD5D8\uD588\uAC70\uB098\n                               \uC704\uD5D8\uC131 \uD3C9\uAC00 \uACFC\uC815\uC5D0\uC11C \uC545\uC601\uD5A5\uC774 \uD655\uC778\uB41C \uACBD\uC6B0,\n                               \uD638\uD761\uC6A9\uBCF4\uD638\uAD6C\uB97C \uCC29\uC6A9\uD558\uC2ED\uC2DC\uC624.\n                               \uB300\uBD80\uBD84\uC758 \uACBD\uC6B0 \uD638\uD761\uAE30 \uBCF4\uD638\uB294 \uD544\uC694\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4;\n                               \uADF8\uB807\uC9C0\uB9CC, \uCDA9\uBD84\uD55C \uD658\uAE30 \uC5C6\uC774 \uACE0\uC628\uC5D0\uC11C \uBCF8 \uBB3C\uC9C8\uC744\n                               \uCDE8\uAE09\uD55C\uB2E4\uBA74 \uC2B9\uC778\uB41C \uACF5\uAE30 \uC815\uD654 \uD638\uD761\uAE30\uB97C \uC0AC\uC6A9\uD558\uC2ED\uC2DC\uC624.\n\n        \uD544\uD130 \uD0C0\uC785              :   \uD6A8\uACFC\uC801\uC778 \uACF5\uAE30\uC815\uD654\uC2DD \uD638\uD761\uC6A9\uBCF4\uD638\uAD6C \uD0C0\uC785\uC73C\uB85C \uB2E4\uC74C\uACFC \uAC19\uC740\n                               \uAC83\uB4E4\uC774 \uC788\uC2B5\uB2C8\uB2E4:\uC720\uAE30\uD654\uD569\uBB3C\uC6A9 \uC815\uD654\uD1B5.\n\n       \uB208 \uBCF4\uD638                :   \uACE0\uAE00\uD615 \uBCF4\uC548\uACBD\uC744 \uC0AC\uC6A9\uD558\uC2DC\uC624.\n\n       \uC190 \uBCF4\uD638\n\n        \uBE44\uACE0                 :   \uBCF8 \uBB3C\uC9C8\uC5D0 \uD654\uD559\uC801 \uB0B4\uC131\uC744 \uAC16\uCD98 \uC7A5\uAC11\uC744 \uC0AC\uC6A9\uD558\uC2ED\uC2DC\uC624. \uBB3C\uC9C8\n                               \uCC28\uB2E8\uC6A9\uC73C\uB85C \uC120\uD638\uD558\uB294 \uC7A5\uAC11\uC758 \uC608\uC81C\uB85C \uB2E4\uC74C\uC744 \uB4E4 \uC218\n                               \uC788\uC2B5\uB2C8\uB2E4 : \uBD80\uD2F8 \uACE0\uBB34 \uC5D0\uD2F8 \uBE44\uB2D0 \uC54C\uCF54\uC62C \uB77C\uBBF8\uB124\uC774\uD2B8(EVAL)\n                               \uB2C8\uD2B8\uB9B4/\uBD80\uD0C0\uB514\uC5D4 \uACE0\uBB34(\uB2C8\uD2B8\uB9B4 \uD639\uC740 NBR) \uB124\uC624\uD504\uB80C\n                               Polyvinyl chloride (\u0022PVC\u0022 or \u0022vinyl\u0022). \uC8FC\uC758 :\n                               \uC791\uC5C5\uC7A5\uC5D0\uC11C \uD2B9\uC815 \uC6A9\uB3C4 \uBC0F \uC0AC\uC6A9\uAE30\uAC04\uC5D0 \uB530\uB978 \uD2B9\uBCC4\uD55C \uC7A5\uAC11\uC758\n                               \uC120\uD0DD\uC740 \uC7A5\uAC11 \uACF5\uAE09\uC790\uAC00 \uC81C\uACF5\uD558\uB294 \uC9C0\uCE68\uC11C/\uC81C\uD488\uADDC\uACA9 \uBFD0\uB9CC\n                               \uC544\uB2C8\uB77C \uC7A5\uAC11 \uC7AC\uC9C8\uACFC\uC758 \uC7A0\uC7AC\uC801\uC778 \uC2E0\uCCB4 \uBC18\uC751,\uCDE8\uAE09\uD560 \uC218\uB3C4\n                               \uC788\uB294 \uD654\uD559\uBB3C\uC9C8,\uBB3C\uB9AC\uC801 \uD544\uC694\uC0AC\uD56D(\uC808\uB2E8/\uD391\uD06C \uBCF4\uD638,\uC5F4\n                               \uBCF4\uD638)\uBC0F \uD55C\uACC4\uB294 \uC5C6\uC9C0\uB9CC \uC774\uC678\uC758 \uBAA8\uB4E0 \uD544\uC218\uC801\uC778 \uC791\uC5C5\uC7A5\n                               \uC778\uC790\uB97C \uACE0\uB824\uD560 \uAC83.\n\n       \uC2E0\uCCB4 \uBCF4\uD638                :       \uBCF8 \uBB3C\uC9C8\uC5D0 \uD654\uD559\uC801 \uB0B4\uC131\uC744 \uAC16\uCD98 \uBCF4\uD638\uBCF5\uC744 \uC0AC\uC6A9\uD558\uC2ED\uC2DC\uC624.\n                                    \uC791\uC5C5\uC758 \uC131\uACA9\uC5D0 \uB530\uB77C \uBCF4\uC548\uBA74, \uC548\uC804\uC7A5\uAC11, \uC548\uC804\uC7A5\uD654,\n                                    \uBCF4\uD638\uC55E\uCE58\uB9C8 \uD639\uC740 \uC804\uC2E0\uBCF4\uD638\uBCF5 \uAC19\uC740 \uC801\uC808\uD55C \uBCF4\uD638\uAD6C\uB97C\n                                    \uC120\uD0DD\uD558\uC5EC \uC0AC\uC6A9\uD558\uC2ED\uC2DC\uC624.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "8. \uB178\uCD9C\uBC29\uC9C0 \uBC0F \uAC1C\uC778\uBCF4\uD638\uAD6C\n\n       \uB2E4. \uAC1C\uC778 \uBCF4\uD638\uAD6C. \uB2E4\uC74C\uC758 \uAC1C\uC778\uBCF4\uD638\uAD6C\uAC00 \uC548\uC804\uC778\uC99D \uB300\uC0C1\uC778 \uACBD\uC6B0\uB294 \uD55C\uAD6D\uC0B0\uC5C5\uC548\uC804\uBCF4\uAC74\uACF5\uB2E8\uC758\n       \uC778\uC99D\uC744 \uD544\uD55C \uBCF4\uD638\uAD6C\uB97C \uCC29\uC6A9\uD558\uC5EC\uC57C \uD568.\n       \uD638\uD761\uAE30 \uBCF4\uD638              :   \uB178\uCD9C\uAE30\uC900\uC774\uB098 \uAC00\uC774\uB4DC\uB77C\uC778\uC744 \uCD08\uACFC\uD560 \uAC00\uB2A5\uC131\uC774 \uC788\uB294 \uACBD\uC6B0\n                               \uD638\uD761\uC6A9\uBCF4\uD638\uAD6C\uB97C \uCC29\uC6A9\uD558\uC2ED\uC2DC\uC624. \uB9CC\uC57D \uB178\uCD9C\uAE30\uC900\uC774 \uC124\uC815\uB418\uC5B4\n                               \uC788\uC9C0 \uC54A\uC73C\uBA70, \uD638\uD761\uAE30 \uC790\uADF9\uC774\uB098 \uBD88\uD3B8\uD568\uC744 \uACBD\uD5D8\uD588\uAC70\uB098\n                               \uC704\uD5D8\uC131 \uD3C9\uAC00 \uACFC\uC815\uC5D0\uC11C \uC545\uC601\uD5A5\uC774 \uD655\uC778\uB41C \uACBD\uC6B0,\n                               \uD638\uD761\uC6A9\uBCF4\uD638\uAD6C\uB97C \uCC29\uC6A9\uD558\uC2ED\uC2DC\uC624.\n                               \uB300\uBD80\uBD84\uC758 \uACBD\uC6B0 \uD638\uD761\uAE30 \uBCF4\uD638\uB294 \uD544\uC694\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4;\n                               \uADF8\uB807\uC9C0\uB9CC, \uCDA9\uBD84\uD55C \uD658\uAE30 \uC5C6\uC774 \uACE0\uC628\uC5D0\uC11C \uBCF8 \uBB3C\uC9C8\uC744\n                               \uCDE8\uAE09\uD55C\uB2E4\uBA74 \uC2B9\uC778\uB41C \uACF5\uAE30 \uC815\uD654 \uD638\uD761\uAE30\uB97C \uC0AC\uC6A9\uD558\uC2ED\uC2DC\uC624.\n\n        \uD544\uD130 \uD0C0\uC785              :   \uD6A8\uACFC\uC801\uC778 \uACF5\uAE30\uC815\uD654\uC2DD \uD638\uD761\uC6A9\uBCF4\uD638\uAD6C \uD0C0\uC785\uC73C\uB85C \uB2E4\uC74C\uACFC \uAC19\uC740\n                               \uAC83\uB4E4\uC774 \uC788\uC2B5\uB2C8\uB2E4:\uC720\uAE30\uD654\uD569\uBB3C\uC6A9 \uC815\uD654\uD1B5.\n\n       \uB208 \uBCF4\uD638                :   \uACE0\uAE00\uD615 \uBCF4\uC548\uACBD\uC744 \uC0AC\uC6A9\uD558\uC2DC\uC624.\n\n       \uC190 \uBCF4\uD638\n\n        \uBE44\uACE0                 :   \uBCF8 \uBB3C\uC9C8\uC5D0 \uD654\uD559\uC801 \uB0B4\uC131\uC744 \uAC16\uCD98 \uC7A5\uAC11\uC744 \uC0AC\uC6A9\uD558\uC2ED\uC2DC\uC624. \uBB3C\uC9C8\n                               \uCC28\uB2E8\uC6A9\uC73C\uB85C \uC120\uD638\uD558\uB294 \uC7A5\uAC11\uC758 \uC608\uC81C\uB85C \uB2E4\uC74C\uC744 \uB4E4 \uC218\n                               \uC788\uC2B5\uB2C8\uB2E4 : \uBD80\uD2F8 \uACE0\uBB34 \uC5D0\uD2F8 \uBE44\uB2D0 \uC54C\uCF54\uC62C \uB77C\uBBF8\uB124\uC774\uD2B8(EVAL)\n                               \uB2C8\uD2B8\uB9B4/\uBD80\uD0C0\uB514\uC5D4 \uACE0\uBB34(\uB2C8\uD2B8\uB9B4 \uD639\uC740 NBR) \uB124\uC624\uD504\uB80C\n                               Polyvinyl chloride (\u0022PVC\u0022 or \u0022vinyl\u0022). \uC8FC\uC758 :\n                               \uC791\uC5C5\uC7A5\uC5D0\uC11C \uD2B9\uC815 \uC6A9\uB3C4 \uBC0F \uC0AC\uC6A9\uAE30\uAC04\uC5D0 \uB530\uB978 \uD2B9\uBCC4\uD55C \uC7A5\uAC11\uC758\n                               \uC120\uD0DD\uC740 \uC7A5\uAC11 \uACF5\uAE09\uC790\uAC00 \uC81C\uACF5\uD558\uB294 \uC9C0\uCE68\uC11C/\uC81C\uD488\uADDC\uACA9 \uBFD0\uB9CC\n                               \uC544\uB2C8\uB77C \uC7A5\uAC11 \uC7AC\uC9C8\uACFC\uC758 \uC7A0\uC7AC\uC801\uC778 \uC2E0\uCCB4 \uBC18\uC751,\uCDE8\uAE09\uD560 \uC218\uB3C4\n                               \uC788\uB294 \uD654\uD559\uBB3C\uC9C8,\uBB3C\uB9AC\uC801 \uD544\uC694\uC0AC\uD56D(\uC808\uB2E8/\uD391\uD06C \uBCF4\uD638,\uC5F4\n                               \uBCF4\uD638)\uBC0F \uD55C\uACC4\uB294 \uC5C6\uC9C0\uB9CC \uC774\uC678\uC758 \uBAA8\uB4E0 \uD544\uC218\uC801\uC778 \uC791\uC5C5\uC7A5\n                               \uC778\uC790\uB97C \uACE0\uB824\uD560 \uAC83.\n\n       \uC2E0\uCCB4 \uBCF4\uD638                :       \uBCF8 \uBB3C\uC9C8\uC5D0 \uD654\uD559\uC801 \uB0B4\uC131\uC744 \uAC16\uCD98 \uBCF4\uD638\uBCF5\uC744 \uC0AC\uC6A9\uD558\uC2ED\uC2DC\uC624.\n                                    \uC791\uC5C5\uC758 \uC131\uACA9\uC5D0 \uB530\uB77C \uBCF4\uC548\uBA74, \uC548\uC804\uC7A5\uAC11, \uC548\uC804\uC7A5\uD654,\n                                    \uBCF4\uD638\uC55E\uCE58\uB9C8 \uD639\uC740 \uC804\uC2E0\uBCF4\uD638\uBCF5 \uAC19\uC740 \uC801\uC808\uD55C \uBCF4\uD638\uAD6C\uB97C\n                                    \uC120\uD0DD\uD558\uC5EC \uC0AC\uC6A9\uD558\uC2ED\uC2DC\uC624."
+    },
+    {
+      "FieldKey": "msds_physical_state",
+      "Value": "\uC561\uCCB4",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 7,
+      "SourceText": "9. \uBB3C\uB9AC\uD654\uD559\uC801 \uD2B9\uC131\n\n       \uAC00. \uC678\uAD00                    :   \uC561\uCCB4"
+    },
+    {
+      "FieldKey": "msds_hazardous_goods_class",
+      "Value": "\uBD84\uB958                    :   \uC81C 4 \uB958, \uC778\uD654\uC131 \uC561\uCCB4, \uC81C 3 \uC11D\uC720\uB958, \uBE44\uC218\uC6A9\uC131 \uC561\uCCB4\n\n       \uC704\uD5D8\uB4F1\uAE09                  :   \uC704\uD5D8\uB4F1\uAE09 III\n\n       \uC9C0\uC815\uC218\uB7C9                  :   2000 \uB9AC\uD130\n\n       \uACBD\uACE0\uBB38\uAD6C                  :   \uD654\uAE30\uC5C4\uAE08",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 15,
+      "SourceText": "\uB2E4. \uC704\uD5D8\uBB3C\uC548\uC804\uAD00\uB9AC\uBC95\uC5D0 \uC758\uD55C \uADDC\uC81C\n       \uBD84\uB958                    :   \uC81C 4 \uB958, \uC778\uD654\uC131 \uC561\uCCB4, \uC81C 3 \uC11D\uC720\uB958, \uBE44\uC218\uC6A9\uC131 \uC561\uCCB4\n\n       \uC704\uD5D8\uB4F1\uAE09                  :   \uC704\uD5D8\uB4F1\uAE09 III\n\n       \uC9C0\uC815\uC218\uB7C9                  :   2000 \uB9AC\uD130\n\n       \uACBD\uACE0\uBB38\uAD6C                  :   \uD654\uAE30\uC5C4\uAE08"
+    },
+    {
+      "FieldKey": "msds_reactivity",
+      "Value": "\uAD8C\uC7A5 \uC800\uC7A5 \uC870\uAC74\uC5D0\uC11C \uC548\uC815\uC801. \uC81C 7 \uC7A5 \uC800\uC7A5\uC744 \uCC38\uC870\uD558\uC2ED\uC2DC\uC624.\n\uC2A4\uC2A4\uB85C\uB294 \uBC1C\uC0DD\uD558\uC9C0 \uC54A\uC744 \uAC83\uC784\n0.5kg \uC774\uC0C1\uC758 \uC81C\uD488\uC5D0 \uC9C0\uBC29\uC871 \uC544\uBBFC\uC744 \uB354\uD558\uBA74 \uC0C1\uB2F9\uD55C \uBC1C\uC5F4\uC744\n\uC218\uBC18 \uD55C \uBD88\uAC00\uC5ED\uC801 \uC911\uD569\uC744 \uC77C\uC73C\uD0A8\uB2E4.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 8,
+      "SourceText": "10. \uC548\uC815\uC131 \uBC0F \uBC18\uC751\uC131\n\n       \uAC00. \uD654\uD559\uC801 \uC548\uC815\uC131 \uBC0F \uC720\uD574     :   \uAD8C\uC7A5 \uC800\uC7A5 \uC870\uAC74\uC5D0\uC11C \uC548\uC815\uC801. \uC81C 7 \uC7A5 \uC800\uC7A5\uC744 \uCC38\uC870\uD558\uC2ED\uC2DC\uC624.\n                               \uC2A4\uC2A4\uB85C\uB294 \uBC1C\uC0DD\uD558\uC9C0 \uC54A\uC744 \uAC83\uC784\n                               0.5kg \uC774\uC0C1\uC758 \uC81C\uD488\uC5D0 \uC9C0\uBC29\uC871 \uC544\uBBFC\uC744 \uB354\uD558\uBA74 \uC0C1\uB2F9\uD55C \uBC1C\uC5F4\uC744\n                               \uC218\uBC18 \uD55C \uBD88\uAC00\uC5ED\uC801 \uC911\uD569\uC744 \uC77C\uC73C\uD0A8\uB2E4."
+    }
+  ],
+  "Ingredients": [
+    {
+      "Name": "Polyglycol, epichlorohydrin polymer",
+      "CasNumber": "41638-13-5",
+      "ConcentrationRaw": "100",
+      "Twa": "\uC9C1\uC5C5\uC0C1 \uB178\uCD9C \uAE30\uC900 \uAC12\uC5D0 \uD574\uB2F9\uD558\uB294 \uBB3C\uC9C8\uC744 \uD568\uC720\uD558\uC9C0 \uC54A\uC74C.",
+      "Stel": null,
+      "OralLd50": "LD50 (\uC950): \u003E 2,000 mg/kg\n\uC99D\uC0C1: \uC774 \uB18D\uB3C4\uC5D0\uC11C \uC0AC\uB9DD\uC5D0 \uC774\uB974\uC9C0\uB294 \uC54A\uC558\uC2B5\uB2C8\uB2E4.\n\uD3C9\uAC00: \uBCF8 \uBB3C\uC9C8 \uB610\uB294 \uD63C\uD569\uBB3C\uC740 \uAE09\uC131 \uACBD\uAD6C\uB3C5\uC131\uC774 \uC5C6\uC74C",
+      "DermalLd50": "LD50 (\uD1A0\uB07C): \u003E 2,000 mg/kg\n\uC99D\uC0C1: \uC774 \uB18D\uB3C4\uC5D0\uC11C \uC0AC\uB9DD\uC5D0 \uC774\uB974\uC9C0\uB294 \uC54A\uC558\uC2B5\uB2C8\uB2E4.\n\uD3C9\uAC00: \uBCF8 \uBB3C\uC9C8 \uB610\uB294 \uD63C\uD569\uBB3C\uC740 \uAE09\uC131 \uACBD\uD53C\uB3C5\uC131\uC774 \uC5C6\uC74C",
+      "InhalationLc50": "\uBE44\uACE0: LC50 \uC740 \uACB0\uC815\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.",
+      "SourcePage": 3,
+      "SourceText": "\uAD6C\uC131\uC131\uBD84\n       \uD654\uD559\uBB3C\uC9C8\uBA85                                    \uAD00\uC6A9\uBA85 \uBC0F          CAS \uBC88\uD638 \uB610\uB294     \uD568\uC720\uB7C9 (% w/w)\n                                                \uC774\uBA85             \uC2DD\uBCC4\uBC88\uD638\n       Polyglycol, epichlorohydrin polymer      Oxirane,       41638-13-5        100\n                                                2,2\u0027-\n                                                [oxybis[(met\n                                                hyl-2,1-\n                                                ethanediyl)o\n                                                xymethylene]\n                                                ]bis-"
+    }
+  ],
+  "Warnings": [
+    "H317 \uC54C\uB808\uB974\uAE30\uC131 \uD53C\uBD80 \uBC18\uC751\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.",
+    "H319 \uB208\uC5D0 \uC2EC\uD55C \uC790\uADF9\uC744 \uC77C\uC73C\uD0B4.",
+    "H335 \uD638\uD761\uAE30\uACC4 \uC790\uADF9\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.",
+    "H412 \uC7A5\uAE30\uC801\uC778 \uC601\uD5A5\uC5D0 \uC758\uD574 \uC218\uC0DD\uC0DD\uBB3C\uC5D0\uAC8C \uC720\uD574\uD568."
+  ],
+  "RequiresManualEntry": false
+}

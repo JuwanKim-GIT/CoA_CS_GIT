@@ -77,7 +77,7 @@ namespace QCS
                 var rows = new List<UserRow>();
                 using var conn = OpenCommon();
                 using var cmd = conn.CreateCommand();
-                cmd.CommandText = "SELECT zx_code_value, zx_code_desc1, zx_code_desc2, zx_code_char1, zx_code_char2, zx_code_cmmt FROM zx_code_mstr WHERE zx_code_fldname='QCS_USERS'" +
+                cmd.CommandText = "SELECT zx_code_value, zx_code_desc1, zx_code_desc2, zx_code_char1, zx_code_char2, zx_code_cmmt FROM zx_code_mstr WHERE zx_code_fldname='QHS_USERS'" +
                     " ORDER BY zx_code_value";
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read())
@@ -249,10 +249,10 @@ namespace QCS
                     }
                     using var conn = OpenCommon(); using var tx = conn.BeginTransaction(); using var cmd = conn.CreateCommand();
                     cmd.Transaction = tx;
-                    cmd.CommandText = "UPDATE zx_code_mstr SET zx_code_desc1=$name, zx_code_desc2=$dept, zx_code_char1=$email, zx_code_char2=$phone WHERE zx_code_fldname='QCS_USERS' AND zx_code_value=$id COLLATE NOCASE" +
+                    cmd.CommandText = "UPDATE zx_code_mstr SET zx_code_desc1=$name, zx_code_desc2=$dept, zx_code_char1=$email, zx_code_char2=$phone WHERE zx_code_fldname='QHS_USERS' AND zx_code_value=$id COLLATE NOCASE" +
                         (_level == 9
-                            ? " AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QCS_USERS' AND zx_code_value=$actor COLLATE NOCASE AND zx_code_cmmt='9')"
-                            : " AND zx_code_cmmt<>'9' AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QCS_USERS' AND zx_code_value=$actor COLLATE NOCASE AND zx_code_cmmt='8')");
+                            ? " AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QHS_USERS' AND zx_code_value=$actor COLLATE NOCASE AND zx_code_cmmt='9')"
+                            : " AND zx_code_cmmt<>'9' AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QHS_USERS' AND zx_code_value=$actor COLLATE NOCASE AND zx_code_cmmt='8')");
                     cmd.Parameters.AddWithValue("$name", name.Text.Trim()); cmd.Parameters.AddWithValue("$dept", dept.Text.Trim());
                     cmd.Parameters.AddWithValue("$email", email.Text.Trim()); cmd.Parameters.AddWithValue("$phone", phone.Text.Trim());
                     cmd.Parameters.AddWithValue("$id", row.WindowsId);
@@ -357,7 +357,7 @@ namespace QCS
                 {
                     using var adminCount = conn.CreateCommand();
                     adminCount.Transaction = tx;
-                    adminCount.CommandText = "SELECT COUNT(*) FROM zx_code_mstr WHERE zx_code_fldname='QCS_USERS' AND zx_code_cmmt='9'";
+                    adminCount.CommandText = "SELECT COUNT(*) FROM zx_code_mstr WHERE zx_code_fldname='QHS_USERS' AND zx_code_cmmt='9'";
                     int totalAdmins = Convert.ToInt32(adminCount.ExecuteScalar());
                     int changingAdmins = selected.Count(x => x.Level == 9);
                     if (totalAdmins - changingAdmins < 1)
@@ -399,8 +399,8 @@ ON CONFLICT(zx_code_fldname,zx_code_value) DO UPDATE SET zx_code_cmmt=excluded.z
                     using var cmd = conn.CreateCommand();
                     cmd.Transaction = tx;
                     cmd.CommandText = _level == 9
-                        ? "UPDATE zx_code_mstr SET zx_code_cmmt=$state WHERE zx_code_fldname='QCS_USERS' AND zx_code_value=$id COLLATE NOCASE AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QCS_USERS' AND zx_code_value=$actor COLLATE NOCASE AND zx_code_cmmt='9')"
-                        : "UPDATE zx_code_mstr SET zx_code_cmmt=$state WHERE zx_code_fldname='QCS_USERS' AND zx_code_value=$id COLLATE NOCASE AND zx_code_cmmt<>'9' AND $state<>'9' AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QCS_USERS' AND zx_code_value=$actor COLLATE NOCASE AND zx_code_cmmt='8')";
+                        ? "UPDATE zx_code_mstr SET zx_code_cmmt=$state WHERE zx_code_fldname='QHS_USERS' AND zx_code_value=$id COLLATE NOCASE AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QHS_USERS' AND zx_code_value=$actor COLLATE NOCASE AND zx_code_cmmt='9')"
+                        : "UPDATE zx_code_mstr SET zx_code_cmmt=$state WHERE zx_code_fldname='QHS_USERS' AND zx_code_value=$id COLLATE NOCASE AND zx_code_cmmt<>'9' AND $state<>'9' AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QHS_USERS' AND zx_code_value=$actor COLLATE NOCASE AND zx_code_cmmt='8')";
                     cmd.Parameters.AddWithValue("$state", actualTarget.ToString());
                     cmd.Parameters.AddWithValue("$id", row.WindowsId);
                     cmd.Parameters.AddWithValue("$actor", _id);
@@ -411,7 +411,7 @@ ON CONFLICT(zx_code_fldname,zx_code_value) DO UPDATE SET zx_code_cmmt=excluded.z
                 using (var check = conn.CreateCommand())
                 {
                     check.Transaction = tx;
-                    check.CommandText = "SELECT COUNT(*) FROM zx_code_mstr WHERE zx_code_fldname='QCS_USERS' AND zx_code_cmmt='9'";
+                    check.CommandText = "SELECT COUNT(*) FROM zx_code_mstr WHERE zx_code_fldname='QHS_USERS' AND zx_code_cmmt='9'";
                     if (Convert.ToInt32(check.ExecuteScalar()) < 1)
                         throw new InvalidOperationException("최소 1명의 활성 IT 관리자가 남아 있어야 합니다.");
                 }

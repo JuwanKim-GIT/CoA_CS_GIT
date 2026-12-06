@@ -1,0 +1,158 @@
+{
+  "PdfPath": "C:\\QHS\\PDFS\\RM-10\\KS0571.pdf",
+  "SavedAt": "2026-12-06T21:43:55.6853933+09:00",
+  "Engine": "AiDirect",
+  "Fields": [
+    {
+      "FieldKey": "msds_product_name",
+      "Value": "SILQUEST A-187 SILANE/TSD/215KG",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uAC00. \uC81C\uD488\uBA85: SILQUEST A-187 SILANE/TSD/215KG"
+    },
+    {
+      "FieldKey": "msds_supplier_name",
+      "Value": "\uBAA8\uBA58\uD2F0\uBE0C\uD37C\uD3EC\uBA3C\uC2A4\uBA38\uD2F0\uB9AC\uC5BC\uC2A4 \uCF54\uB9AC\uC544 \uC8FC\uC2DD\uD68C\uC0AC",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uC81C\uC870\uC790/\uC218\uC785\uC790/\uC720\uD1B5\uC5C5\uC790 \uC815\uBCF4         :   \uBAA8\uBA58\uD2F0\uBE0C\uD37C\uD3EC\uBA3C\uC2A4\uBA38\uD2F0\uB9AC\uC5BC\uC2A4 \uCF54\uB9AC\uC544 \uC8FC\uC2DD\uD68C\uC0AC"
+    },
+    {
+      "FieldKey": "msds_supplier_phone",
+      "Value": "\u002B82-2-6201-4600",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uC804\uD654\uBC88\uD638                    :   \u002B82-2-6201-4600"
+    },
+    {
+      "FieldKey": "msds_supplier_address",
+      "Value": "\uC11C\uC6B8\uD2B9\uBCC4\uC2DC \uAE08\uCC9C\uAD6C \uBC9A\uAF43\uB85C 298 \uB300\uB96D\uD3EC\uC2A4\uD2B8\uD0C0\uC6CC 6 \uCC28 8 \uCE35 08510",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uC81C\uC870\uC790/\uC218\uC785\uC790/\uC720\uD1B5\uC5C5\uC790 \uC815\uBCF4         :   \uBAA8\uBA58\uD2F0\uBE0C\uD37C\uD3EC\uBA3C\uC2A4\uBA38\uD2F0\uB9AC\uC5BC\uC2A4 \uCF54\uB9AC\uC544 \uC8FC\uC2DD\uD68C\uC0AC\n                             \uC11C\uC6B8\uD2B9\uBCC4\uC2DC \uAE08\uCC9C\uAD6C \uBC9A\uAF43\uB85C 298 \uB300\uB96D\uD3EC\uC2A4\uD2B8\uD0C0\uC6CC 6 \uCC28 8 \uCE35 08510"
+    },
+    {
+      "FieldKey": "msds_revision_date",
+      "Value": "2017/02/27",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uAC1C\uC815\uC77C\uC790: 2017/02/27"
+    },
+    {
+      "FieldKey": "msds_revision_number",
+      "Value": "3.1",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uAC1C\uC815\uBC88\uD638: 3.1"
+    },
+    {
+      "FieldKey": "msds_flash_point",
+      "Value": "110 \u0027C (ASTM D 93)",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 5,
+      "SourceText": "\uC544. \uC778\uD654\uC810:                          110 \u0027C (ASTM D 93)"
+    },
+    {
+      "FieldKey": "msds_autoignition",
+      "Value": "\uC790\uB8CC\uC5C6\uC74C.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 5,
+      "SourceText": "\uB354. \uC790\uC5F0\uBC1C\uD654 \uC628\uB3C4:                          \uC790\uB8CC\uC5C6\uC74C."
+    },
+    {
+      "FieldKey": "msds_vapor_pressure",
+      "Value": "\uACC4\uC0B0\uB41C 0.011 hPa (20 \u0027C)",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 5,
+      "SourceText": "\uCE74. \uC99D\uAE30\uC555:                          \uACC4\uC0B0\uB41C 0.011 hPa (20 \u0027C)"
+    },
+    {
+      "FieldKey": "msds_lel",
+      "Value": "\uC790\uB8CC\uC5C6\uC74C.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 5,
+      "SourceText": "\uCC28. \uC778\uD654 \uB610\uB294 \uD3ED\uBC1C \uBC94\uC704\uC758 \uC0C1\uD55C/\uD558\uD55C\n\n    \uC778\uD654 \uB610\uB294 \uD3ED\uBC1C \uBC94\uC704\uC758 \uC0C1\uD55C              \uC790\uB8CC\uC5C6\uC74C.\n\n    \uC778\uD654 \uB610\uB294 \uD3ED\uBC1C \uBC94\uC704\uC758 \uD558\uD55C:             \uC790\uB8CC\uC5C6\uC74C."
+    },
+    {
+      "FieldKey": "msds_uel",
+      "Value": "\uC790\uB8CC\uC5C6\uC74C.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 5,
+      "SourceText": "\uCC28. \uC778\uD654 \uB610\uB294 \uD3ED\uBC1C \uBC94\uC704\uC758 \uC0C1\uD55C/\uD558\uD55C\n\n    \uC778\uD654 \uB610\uB294 \uD3ED\uBC1C \uBC94\uC704\uC758 \uC0C1\uD55C              \uC790\uB8CC\uC5C6\uC74C.\n\n    \uC778\uD654 \uB610\uB294 \uD3ED\uBC1C \uBC94\uC704\uC758 \uD558\uD55C:             \uC790\uB8CC\uC5C6\uC74C."
+    },
+    {
+      "FieldKey": "msds_hazard_codes",
+      "Value": "H318",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 2,
+      "SourceText": "\uC720\uD574\u2022\uC704\uD5D8 \uBB38\uAD6C:            H318: \uB208\uC5D0 \uC2EC\uD55C \uC190\uC0C1\uC744 \uC77C\uC73C\uD0B4"
+    },
+    {
+      "FieldKey": "msds_ppe",
+      "Value": "\uB208 \uBCF4\uD638: \uC606 \uAC00\uB9AC\uAC1C\uAC00 \uC788\uB294 \uBCF4\uC548\uACBD (EN166 \uC900\uC218)\n\uC190 \uBCF4\uD638: \uD654\uD559\uBB3C\uC9C8\uC6A9 \uC548\uC804\uC7A5\uAC11.\n\uD638\uD761\uAE30 \uBCF4\uD638: \uD1B5\uD48D\uC774 \uC798\uB418\uB294 \uC7A5\uC18C\uC5D0\uC11C\uB9CC \uC0AC\uC6A9\uD560 \uAC83. \uD658\uAE30\uC5D0 \uBB38\uC81C\uAC00 \uC788\uC73C\uBA74 \uD638\uD761\uAE30 \uBCF4\uD638\uAD6C\uB97C \uCC29\uC6A9\uD560 \uAC83.\n\uC2E0\uCCB4 \uBCF4\uD638 \uC548\uC804\uD654 \uC801\uC808\uD55C \uBCF4\uD638\uBCF5\uC744 \uC785\uC744 \uAC83.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 4,
+      "SourceText": "\uB208 \uBCF4\uD638:               \uC606 \uAC00\uB9AC\uAC1C\uAC00 \uC788\uB294 \uBCF4\uC548\uACBD (EN166 \uC900\uC218)\n\n    \uC190 \uBCF4\uD638:               \uD654\uD559\uBB3C\uC9C8\uC6A9 \uC548\uC804\uC7A5\uAC11.\n\n    \uD638\uD761\uAE30 \uBCF4\uD638:             \uD1B5\uD48D\uC774 \uC798\uB418\uB294 \uC7A5\uC18C\uC5D0\uC11C\uB9CC \uC0AC\uC6A9\uD560 \uAC83. \uD658\uAE30\uC5D0 \uBB38\uC81C\uAC00 \uC788\uC73C\uBA74 \uD638\uD761\uAE30\n                        \uBCF4\uD638\uAD6C\uB97C \uCC29\uC6A9\uD560 \uAC83.\n\n    \uC2E0\uCCB4 \uBCF4\uD638               \uC548\uC804\uD654 \uC801\uC808\uD55C \uBCF4\uD638\uBCF5\uC744 \uC785\uC744 \uAC83."
+    },
+    {
+      "FieldKey": "msds_physical_state",
+      "Value": "\uC561\uCCB4",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 5,
+      "SourceText": "\uAC00. \uC678\uAD00 (\uBB3C\uB9AC\uC801 \uC0C1\uD0DC, \uC0C9 \uB4F1)\n\n    \uBB3C\uB9AC\uC801 \uC0C1\uD0DC:                      \uC561\uCCB4"
+    },
+    {
+      "FieldKey": "msds_hazardous_goods_class",
+      "Value": "\uC81C 4 \uB958 3 \uC11D\uC720\uB958(\uBE44\uC218\uC6A9\uC131\uC561\uCCB4)",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 13,
+      "SourceText": "\uB2E4. \uC704\uD5D8\uBB3C\uC548\uC804\uAD00\uB9AC\uBC95\uC5D0 \uC758\uD55C \uADDC\uC81C\n\n          \uC81C 4 \uB958 3 \uC11D\uC720\uB958(\uBE44\uC218\uC6A9\uC131\uC561\uCCB4)"
+    },
+    {
+      "FieldKey": "msds_reactivity",
+      "Value": "\uD654\uD559\uC801 \uC548\uC815\uC131                \uC790\uB8CC\uC5C6\uC74C.\n\n    \uC720\uD574 \uBC18\uC751\uC758 \uAC00\uB2A5\uC131:            \uC911\uD569\uBC18\uC751 - \uAC00\uC218\uBD84\uD574 Epoxysilane esters \uB294 \uC77C\uBC18\uC801\uC778 \uC758\uBBF8\uC5D0\uC11C\uC758 \uB2E8\uB7C9\uCCB4\uAC00\n                           \uC544\uB2C8\uC9C0\uB9CC \uCD09\uB9E4\uC5D0 \uC758\uD55C \uBD80\uBD84\uAC00\uC218\uBD84\uD574\uC758 \uC870\uAC74\uD558\uC5D0\uC11C\uB294 \uACE0\uBD84\uC790\uBB3C\uC9C8\uC774 \uC0DD\uC131\uB420\n                           \uC218 \uC788\uC74C. \uD3F4\uB9AC\uC2E4\uB85D\uC0B0(Polysiloxanes)\uC740 \uC0C1\uC628\uC5D0\uC11C \uC77C\uC815\uB7C9\uC758 \uBB3C\uACFC \uC54C\uCE7C\uB9AC \uB610\uB294\n                           \uC0B0 \uCD09\uB9E4\uAC00 \uC874\uC7AC\uD558\uB294 \uAC00\uC6B4\uB370 silyl-ester group \uC758 \uC885\uD569\uC5D0 \uC758\uD574\uC11C \uC0DD\uC131\uB428. \uC57D\uAC04\n                           \uB354 \uB192\uC740 \uC628\uB3C4\uC5D0\uC11C (\uC57D 50 deg C), polyglycols \uB610\uB294 polyglycol ethers \uB294\n                           \uB3D9\uC77C\uD55C \uC54C\uCE7C\uB9AC \uC218\uC6A9\uC561 \uB610\uB294 \uC0B0 \uCD09\uB9E4\uC758 \uC870\uAC74\uD558\uC5D0\uC11C expoxy \uC791\uC6A9\uAE30\uB97C \uAC70\uCCD0\uC11C\n                           \uB9CC\uB4E4\uC5B4\uC9D0. \uC774 \uB450 \uBC18\uC751\uB4E4\uC740 \uBC1C\uC5F4\uBC18\uC751\uC774\uBA74\uC11C \uB3D9\uC2DC\uC5D0 \uC77C\uC5B4\uB0A0 \uC218 \uB3C4 \uC788\uC73C\uBBC0\uB85C, \uADF8\n                           \uC5F4\uC774 \uCD95\uC801\uB420 \uC218\uB3C4 \uC788\uC5B4\uC11C \uBC18\uC751\uC18D\uB3C4\uB97C \uD06C\uAC8C \uAC00\uC18D\uC2DC\uD0AC \uC218 \uC788\uC74C. \uB530\uB77C\uC11C,\n                           epoxysilane esters \uC640 \uBB3C\uC758 \uBE44\uC758\uB3C4\uC801 \uC811\uCD09\uC744 \uD53C\uD558\uAE30 \uC704\uD574\uC11C, \uC758\uB3C4\uC801\uC73C\uB85C\n                           \uAC00\uC218\uBD84\uD574\uB97C \uC54C\uB9DE\uAC8C \uC870\uC808\uD558\uC5EC \uC704\uD5D8\uD55C \uACB0\uACFC\uB97C \uBC29\uC9C0\uD574\uC57C \uD568.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "10. \uC548\uC815\uC131 \uBC0F \uBC18\uC751\uC131\n\n\uAC00. \uD654\uD559\uC801 \uC548\uC815\uC131 \uBC0F \uC720\uD574 \uBC18\uC751\uC758 \uAC00\uB2A5\uC131:\n\n    \uD654\uD559\uC801 \uC548\uC815\uC131                \uC790\uB8CC\uC5C6\uC74C.\n\n    \uC720\uD574 \uBC18\uC751\uC758 \uAC00\uB2A5\uC131:            \uC911\uD569\uBC18\uC751 - \uAC00\uC218\uBD84\uD574 Epoxysilane esters \uB294 \uC77C\uBC18\uC801\uC778 \uC758\uBBF8\uC5D0\uC11C\uC758 \uB2E8\uB7C9\uCCB4\uAC00\n                           \uC544\uB2C8\uC9C0\uB9CC \uCD09\uB9E4\uC5D0 \uC758\uD55C \uBD80\uBD84\uAC00\uC218\uBD84\uD574\uC758 \uC870\uAC74\uD558\uC5D0\uC11C\uB294 \uACE0\uBD84\uC790\uBB3C\uC9C8\uC774 \uC0DD\uC131\uB420\n                           \uC218 \uC788\uC74C. \uD3F4\uB9AC\uC2E4\uB85D\uC0B0(Polysiloxanes)\uC740 \uC0C1\uC628\uC5D0\uC11C \uC77C\uC815\uB7C9\uC758 \uBB3C\uACFC \uC54C\uCE7C\uB9AC \uB610\uB294\n                           \uC0B0 \uCD09\uB9E4\uAC00 \uC874\uC7AC\uD558\uB294 \uAC00\uC6B4\uB370 silyl-ester group \uC758 \uC885\uD569\uC5D0 \uC758\uD574\uC11C \uC0DD\uC131\uB428. \uC57D\uAC04\n                           \uB354 \uB192\uC740 \uC628\uB3C4\uC5D0\uC11C (\uC57D 50 deg C), polyglycols \uB610\uB294 polyglycol ethers \uB294\n                           \uB3D9\uC77C\uD55C \uC54C\uCE7C\uB9AC \uC218\uC6A9\uC561 \uB610\uB294 \uC0B0 \uCD09\uB9E4\uC758 \uC870\uAC74\uD558\uC5D0\uC11C expoxy \uC791\uC6A9\uAE30\uB97C \uAC70\uCCD0\uC11C\n                           \uB9CC\uB4E4\uC5B4\uC9D0. \uC774 \uB450 \uBC18\uC751\uB4E4\uC740 \uBC1C\uC5F4\uBC18\uC751\uC774\uBA74\uC11C \uB3D9\uC2DC\uC5D0 \uC77C\uC5B4\uB0A0 \uC218 \uB3C4 \uC788\uC73C\uBBC0\uB85C, \uADF8\n                           \uC5F4\uC774 \uCD95\uC801\uB420 \uC218\uB3C4 \uC788\uC5B4\uC11C \uBC18\uC751\uC18D\uB3C4\uB97C \uD06C\uAC8C \uAC00\uC18D\uC2DC\uD0AC \uC218 \uC788\uC74C. \uB530\uB77C\uC11C,\n                           epoxysilane esters \uC640 \uBB3C\uC758 \uBE44\uC758\uB3C4\uC801 \uC811\uCD09\uC744 \uD53C\uD558\uAE30 \uC704\uD574\uC11C, \uC758\uB3C4\uC801\uC73C\uB85C\n                           \uAC00\uC218\uBD84\uD574\uB97C \uC54C\uB9DE\uAC8C \uC870\uC808\uD558\uC5EC \uC704\uD5D8\uD55C \uACB0\uACFC\uB97C \uBC29\uC9C0\uD574\uC57C \uD568."
+    }
+  ],
+  "Ingredients": [
+    {
+      "Name": "3-glycidyl-oxypropyl-trimethoxy-silane",
+      "CasNumber": "2530-83-8",
+      "ConcentrationRaw": "\u003E=90 - \u003C100%",
+      "Twa": "\uB178\uCD9C \uAE30\uC900\uC774 \uC124\uC815\uB41C \uC131\uBD84\uC774 \uC5C6\uC74C.",
+      "Stel": null,
+      "OralLd50": "LD 50 (\uC950 (Rat), \uC554\uCEF7): \u003E 2,000 mg/kg",
+      "DermalLd50": "LD 50 (\uD1A0\uB07C, \uC218\uCEF7): 4,200 mg/kg",
+      "InhalationLc50": null,
+      "SourcePage": 2,
+      "SourceText": "3-glycidyl-oxypropyl-   2530-83-8      \u003E=90 - \u003C100%"
+    }
+  ],
+  "Warnings": [
+    "H318: \uB208\uC5D0 \uC2EC\uD55C \uC190\uC0C1\uC744 \uC77C\uC73C\uD0B4",
+    "P280: \uBCF4\uC548\uACBD\u00B7\uC548\uBA74\uBCF4\uD638\uAD6C\uB97C \uCC29\uC6A9\uD558\uC2DC\uC624.",
+    "P264: \uCDE8\uAE09 \uD6C4\uC5D0\uB294 \uC190\uC744 \uCCA0\uC800\uD788 \uC53B\uC73C\uC2DC\uC624.",
+    "P305: \uB208\uC5D0 \uB4E4\uC5B4\uAC00\uBA74 P351: \uBA87 \uBD84\uAC04 \uBB3C\uB85C \uC870\uC2EC\uD574\uC11C \uC53B\uC73C\uC2DC\uC624.",
+    "P338: \uAC00\uB2A5\uD558\uBA74 \uCF58\uD0DD\uD2B8\uB80C\uC988\uB97C \uC81C\uAC70\uD558\uC2DC\uC624. \uACC4\uC18D \uC53B\uC73C\uC2DC\uC624.",
+    "P310: \uC989\uC2DC \uC758\uB8CC\uAE30\uAD00/\uC758\uC0AC\uC758 \uC9C4\uCC30\uC744 \uBC1B\uC73C\uC2DC\uC624."
+  ],
+  "RequiresManualEntry": false
+}

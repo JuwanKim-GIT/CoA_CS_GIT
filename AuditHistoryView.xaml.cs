@@ -522,10 +522,10 @@ namespace QCS
             return values;
         }
 
-        private static List<InventoryLine> ReadInventory(string materialType, bool latestOnly)
+        private static List<InventoryLine> ReadInventory(string materialType, bool latestOnly, Dictionary<string, string[]>? preloadedCas = null)
         {
             var result = new List<InventoryLine>();
-            var casReferences = ReadInventoryCasReferences();
+            var casReferences = preloadedCas ?? ReadInventoryCasReferences();
             var quantities = ReadAnnualQuantities(materialType);
             using var db = new SqliteConnection(DatabaseManager.GetConnectionString("msds"));
             db.Open();
@@ -795,19 +795,7 @@ namespace QCS
             if (highlightChanges)
             {
                 ApplyInventoryHighlights(main, current, newlyAdded, changedItems, changedCells);
-                if (!confirm) return;
             }
-
-            dynamic sheet = book.Worksheets.Add(Type.Missing, main);
-            sheet.Name = "변경내역";
-            var data = new object[records.Count, 5];
-            for (int row = 0; row < records.Count; row++)
-                for (int col = 0; col < 5; col++) data[row, col] = records[row][col];
-            dynamic range = sheet.Range[sheet.Cells[1, 1], sheet.Cells[records.Count, 5]];
-            range.NumberFormat = "@";
-            range.Value2 = data;
-            sheet.Rows[1].Font.Bold = true;
-            sheet.Columns.AutoFit();
         }
 
         private static void ApplyInventoryHighlights(dynamic sheet, List<InventoryLine> lines,
@@ -1153,7 +1141,7 @@ namespace QCS
             catch (Exception ex) { ShowError("대장 출력 실패", ex); }
         }
 
-        private void ConfirmLedger(Revision selected)
+        private async void ConfirmLedger(Revision selected)
         {
             string lockToken = "";
             try
@@ -1171,10 +1159,30 @@ namespace QCS
                 }
 
                 string snapshot = ReadMsdsSnapshot();
-                var rm = ReadInventory("RM", true);
-                var fg = ReadInventory("FG", true);
                 var basis = FindComparisonRevision(selected.Number);
-                if (!ConfirmExportSummary(selected.Number, basis, rm, fg)) return;
+                if (!ConfirmExportSummaryFast(selected.Number, basis)) return;
+
+                SetStatus($"REV {selected.Number:D4} 대장 생성 및 개정 확정 중...");
+                IsEnabled = false;
+                Cursor = System.Windows.Input.Cursors.Wait;
+                List<InventoryLine> rm;
+                List<InventoryLine> fg;
+                try
+                {
+                    var loaded = await System.Threading.Tasks.Task.Run(() =>
+                    {
+                        var cas = ReadInventoryCasReferences();
+                        return (rmLines: ReadInventory("RM", true, cas), fgLines: ReadInventory("FG", true, cas));
+                    });
+                    rm = loaded.rmLines;
+                    fg = loaded.fgLines;
+                }
+                finally
+                {
+                    IsEnabled = true;
+                    Cursor = null;
+                }
+
                 DateTime confirmedOn = DateTime.Today;
                 bool localTemplate = OpenInventoryWorkbooks(rm, fg, selected.Number, confirmedOn, basis,
                     true, CanUseLocalLedgerPaths, out string? savedDirectory, out bool localOutput,
@@ -1203,6 +1211,30 @@ namespace QCS
                 return $"{r.GetInt64(0)}|{r.GetInt64(1)}|{r.GetInt64(2)}";
             }
             finally { if (owns) db.Dispose(); }
+        }
+
+        private bool ConfirmExportSummaryFast(long revision, Revision? basis)
+        {
+            var rm = new List<InventoryLine>();
+            var fg = new List<InventoryLine>();
+            using (var db = new SqliteConnection(DatabaseManager.GetConnectionString("msds")))
+            {
+                db.Open();
+                using var cmd = db.CreateCommand();
+                cmd.CommandText = @"SELECT DISTINCT UPPER(TRIM(COALESCE(msds_material_type,''))), TRIM(COALESCE(msds_graco_code,''))
+                    FROM msds_mstr WHERE COALESCE(msds_is_deleted,0)=0 AND COALESCE(msds_is_latest,'')='Y'";
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    string t = r.IsDBNull(0) ? "" : r.GetString(0);
+                    string code = r.IsDBNull(1) ? "" : r.GetString(1);
+                    if (string.IsNullOrEmpty(code)) continue;
+                    var dummy = new InventoryLine(new[] { code }, null, true);
+                    if (t == "RM") rm.Add(dummy);
+                    else if (t == "FG") fg.Add(dummy);
+                }
+            }
+            return ConfirmExportSummary(revision, basis, rm, fg);
         }
 
         private bool ConfirmExportSummary(long revision, Revision? basis, List<InventoryLine> rm, List<InventoryLine> fg)

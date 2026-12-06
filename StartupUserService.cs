@@ -63,7 +63,7 @@ namespace QCS
             using var conn = OpenCommon();
             ValidateColumns(conn);
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT zx_code_desc1, zx_code_desc2, zx_code_cmmt, zx_code_char1, zx_code_char2 FROM zx_code_mstr WHERE zx_code_fldname = 'QCS_USERS' AND zx_code_value = $id LIMIT 1";
+            cmd.CommandText = "SELECT zx_code_desc1, zx_code_desc2, zx_code_cmmt, zx_code_char1, zx_code_char2 FROM zx_code_mstr WHERE zx_code_fldname = 'QHS_USERS' AND zx_code_value = $id LIMIT 1";
             cmd.Parameters.AddWithValue("$id", Environment.UserName);
             using var reader = cmd.ExecuteReader();
             if (!reader.Read()) return null;
@@ -87,9 +87,9 @@ namespace QCS
                                          p.zx_code_cmmt
                                   FROM zx_code_mstr AS u
                                   LEFT JOIN zx_code_mstr AS p
-                                    ON p.zx_code_fldname = 'QCS_PASSWORD'
+                                    ON p.zx_code_fldname = 'QHS_PASSWORD'
                                    AND p.zx_code_value = u.zx_code_cmmt
-                                  WHERE u.zx_code_fldname = 'QCS_USERS'
+                                  WHERE u.zx_code_fldname = 'QHS_USERS'
                                     AND u.zx_code_value = $id COLLATE NOCASE
                                   LIMIT 1";
             cmd.Parameters.AddWithValue("$id", userId);
@@ -113,8 +113,8 @@ namespace QCS
             using var cmd = conn.CreateCommand();
             cmd.Transaction = transaction;
             cmd.CommandText = "INSERT INTO zx_code_mstr (zx_code_fldname, zx_code_value, zx_code_desc1, zx_code_desc2, zx_code_cmmt, zx_code_char1, zx_code_char2) " +
-                              "SELECT 'QCS_USERS', $id, $name, $dept, '0', $email, $phone WHERE NOT EXISTS " +
-                              "(SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname = 'QCS_USERS' AND zx_code_value = $id)";
+                              "SELECT 'QHS_USERS', $id, $name, $dept, '0', $email, $phone WHERE NOT EXISTS " +
+                              "(SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname = 'QHS_USERS' AND zx_code_value = $id)";
             cmd.Parameters.AddWithValue("$id", Environment.UserName);
             cmd.Parameters.AddWithValue("$name", name);
             cmd.Parameters.AddWithValue("$dept", department);

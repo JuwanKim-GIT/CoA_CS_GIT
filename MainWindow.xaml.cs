@@ -28,6 +28,53 @@ namespace QCS
         private QcsUser? _switchedUser;
         private bool _isMsdsDbSaving;
         private readonly List<MsdsAiCorrectionWindow> _lockedSearchWindows = new();
+        private System.Drawing.Icon? _taskbarBigIcon;
+        private System.Drawing.Icon? _taskbarSmallIcon;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Auto)]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            ApplyWin32WindowIcons();
+        }
+
+        private void ApplyWin32WindowIcons()
+        {
+            try
+            {
+                var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                if (hwnd == IntPtr.Zero) return;
+
+                var uri = new Uri("pack://application:,,,/Resources/Icons/qhs.ico", UriKind.Absolute);
+                var sriBig = System.Windows.Application.GetResourceStream(uri);
+                if (sriBig?.Stream != null)
+                {
+                    using (sriBig.Stream)
+                        _taskbarBigIcon = new System.Drawing.Icon(sriBig.Stream, new System.Drawing.Size(48, 48));
+                    SendMessage(hwnd, 0x0080 /* WM_SETICON */, (IntPtr)1 /* ICON_BIG */, _taskbarBigIcon.Handle);
+                }
+
+                var sriSmall = System.Windows.Application.GetResourceStream(uri);
+                if (sriSmall?.Stream != null)
+                {
+                    using (sriSmall.Stream)
+                        _taskbarSmallIcon = new System.Drawing.Icon(sriSmall.Stream, new System.Drawing.Size(16, 16));
+                    SendMessage(hwnd, 0x0080 /* WM_SETICON */, (IntPtr)0 /* ICON_SMALL */, _taskbarSmallIcon.Handle);
+                }
+            }
+            catch { }
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            base.OnClosed(e);
+            _taskbarBigIcon?.Dispose();
+            _taskbarSmallIcon?.Dispose();
+            _taskbarBigIcon = null;
+            _taskbarSmallIcon = null;
+        }
 
         internal void SetMsdsDbSaving(bool saving)
         {
@@ -109,7 +156,7 @@ namespace QCS
                 }
             };
             // Windows identity can be shown without a database connection.
-            // Name, department and activation state will be loaded from QCS_USERS
+            // Name, department and activation state will be loaded from QHS_USERS
             // after DatabaseManager integration is available.
             CurrentUserText.Text = $"{Environment.UserName}(Windows ID)";
             UserStatusIcon.ToolTip = "사용자 활성화 상태 확인 전";
@@ -170,10 +217,35 @@ namespace QCS
             UserStatusIcon.ToolTip = role;
         }
 
-        internal QcsUser? GetCurrentUser() => _switchedUser ?? StartupUserService.FindCurrentUser();
+        private QcsUser? _cachedCurrentUser;
+
+        internal QcsUser? GetCurrentUser()
+        {
+            if (_switchedUser != null) return _switchedUser;
+            if (_cachedCurrentUser != null) return _cachedCurrentUser;
+            try
+            {
+                _cachedCurrentUser = StartupUserService.FindCurrentUser();
+                return _cachedCurrentUser;
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+                try
+                {
+                    _cachedCurrentUser = StartupUserService.FindCurrentUser();
+                    return _cachedCurrentUser;
+                }
+                catch
+                {
+                    return _cachedCurrentUser;
+                }
+            }
+        }
 
         public void RefreshCurrentUserStatus()
         {
+            _cachedCurrentUser = null;
             var current = GetCurrentUser();
             if (current != null) SetCurrentUser(current.WindowsId, current.Name, current.UserLevel);
         }
@@ -390,13 +462,7 @@ namespace QCS
 
         private void Menu_MsdsLearning_Click(object sender, RoutedEventArgs e)
         {
-            if (GetCurrentUser()?.UserLevel != QcsAuthorizationService.LevelAdmin)
-            {
-                SetRunStatus("AI 교정학습 관리: Admin 전용입니다.");
-                MessageBox.Show("해당 프로그램은 Admin 전용입니다.", "권한 안내", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-            AddOrSelectTab("AI 교정학습 관리", new MsdsNaturalInstructionView());
+            if (RequireProgramAccess("AI 교정학습 관리")) AddOrSelectTab("AI 교정학습 관리", new MsdsNaturalInstructionView());
         }
 
         private void Menu_MsdsReg_Click(object sender, RoutedEventArgs e)

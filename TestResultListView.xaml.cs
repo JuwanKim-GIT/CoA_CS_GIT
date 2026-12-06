@@ -759,8 +759,8 @@ namespace QCS
                 }
             };
 
-            // 엑셀 화면 직출력 기능
-            btnExport.Click += (s, e) =>
+            // 엑셀 화면 직출력 기능 (현재 조회 조건의 전체 데이터 출력)
+            btnExport.Click += async (s, e) =>
             {
                 if (_dtSource == null || _dtSource.Rows.Count == 0)
                 {
@@ -768,12 +768,91 @@ namespace QCS
                     return;
                 }
 
+                string batchKey = txtBatch.Text.Trim();
+                string partKey = txtPart.Text.Trim();
+                DateTime? dFrom = dateFrom.SelectedDate;
+                DateTime? dTo = dateTo.SelectedDate;
+
+                outerBar.IsEnabled = false;
+                pagerBar.IsEnabled = false;
+                loadingOverlay.Visibility = Visibility.Visible;
+                Cursor = System.Windows.Input.Cursors.Wait;
+                ReportLoadStatus("TestResult: 전체 데이터 엑셀 출력 준비 중...");
+
                 Excel.Application? excelApp = null;
                 Excel.Workbook? wb = null;
                 Excel.Worksheet? ws = null;
 
                 try
                 {
+                    DataTable exportTable = await System.Threading.Tasks.Task.Run(() =>
+                    {
+                        var table = new DataTable();
+                        using (var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality")))
+                        {
+                            conn.Open();
+                            const string mfDateIso = @"(CASE
+                                WHEN qmir_mf_date GLOB '[0-9][0-9]/[0-9][0-9]/[0-9][0-9]'
+                                    THEN '20' || substr(qmir_mf_date,1,2) || '-' || substr(qmir_mf_date,4,2) || '-' || substr(qmir_mf_date,7,2)
+                                WHEN qmir_mf_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'
+                                    THEN substr(qmir_mf_date,1,10)
+                                WHEN qmir_mf_date GLOB '[0-9][0-9]/[0-9][0-9]/[0-9][0-9][0-9][0-9]'
+                                    THEN substr(qmir_mf_date,7,4) || '-' || substr(qmir_mf_date,4,2) || '-' || substr(qmir_mf_date,1,2)
+                                ELSE NULL END)";
+                            var whereClause = new StringBuilder("WHERE 1=1 ");
+                            if (!string.IsNullOrEmpty(batchKey)) whereClause.AppendLine("AND qmir_batch LIKE @batchLike");
+                            if (!string.IsNullOrEmpty(partKey)) whereClause.AppendLine("AND qmir_part LIKE @partLike");
+                            if (dFrom.HasValue) whereClause.AppendLine("AND " + mfDateIso + " >= @dateFrom");
+                            if (dTo.HasValue) whereClause.AppendLine("AND " + mfDateIso + " <= @dateTo");
+
+                            const string noNatural = @"CASE
+                                WHEN qmir_no <> '' AND qmir_no NOT GLOB '*[^0-9]*' THEN CAST(qmir_no AS INTEGER)
+                                WHEN instr(qmir_no, '/') > 0 AND
+                                     substr(qmir_no, length(rtrim(qmir_no, '0123456789')) + 1) <> ''
+                                     THEN CAST(substr(qmir_no, length(rtrim(qmir_no, '0123456789')) + 1) AS INTEGER)
+                                ELSE NULL END";
+
+                            var sql = new StringBuilder();
+                            sql.AppendLine("SELECT ");
+                            sql.AppendLine("    qmir_batch AS [batch no], ");
+                            sql.AppendLine("    qmir_no AS [no], ");
+                            sql.AppendLine("    qmir_charac AS [Characteristic], ");
+                            sql.AppendLine("    printf('%.5f', qmir_first_value) AS [First Value], ");
+                            sql.AppendLine("    printf('%.5f', qmir_last_value) AS [Last Value], ");
+                            sql.AppendLine("    printf('%.5f', qmir_ltol) AS [Lower Limit], ");
+                            sql.AppendLine("    printf('%.5f', qmir_utol) AS [Upper Limit], ");
+                            sql.AppendLine("    qmir_uom AS [UoM], ");
+                            sql.AppendLine("    qmir_part AS [part], ");
+                            sql.AppendLine("    qmir_mf_date AS [mfdate], ");
+                            sql.AppendLine("    qmir_reg_date AS [reg_date], ");
+                            sql.AppendLine("    qmir_upd_date AS [upd_date] ");
+                            sql.AppendLine("FROM qmir_det " + whereClause);
+                            sql.AppendLine(@"ORDER BY COALESCE(NULLIF(qmir_upd_date,''), qmir_reg_date) DESC,
+                                qmir_batch ASC,
+                                CASE WHEN qmir_no <> '' AND qmir_no NOT GLOB '*[^0-9]*' THEN ''
+                                     WHEN instr(qmir_no,'/') > 0 THEN rtrim(qmir_no, '0123456789')
+                                     ELSE qmir_no END ASC,");
+                            sql.AppendLine(noNatural + " ASC, qmir_no ASC");
+
+                            using (var cmd = new SqliteCommand(sql.ToString(), conn))
+                            {
+                                if (!string.IsNullOrEmpty(batchKey)) cmd.Parameters.AddWithValue("@batchLike", batchKey + "%");
+                                if (!string.IsNullOrEmpty(partKey)) cmd.Parameters.AddWithValue("@partLike", "%" + partKey + "%");
+                                if (dFrom.HasValue) cmd.Parameters.AddWithValue("@dateFrom", dFrom.Value.ToString("yyyy-MM-dd"));
+                                if (dTo.HasValue) cmd.Parameters.AddWithValue("@dateTo", dTo.Value.ToString("yyyy-MM-dd"));
+                                using (var reader = cmd.ExecuteReader())
+                                    table.Load(reader);
+                            }
+                        }
+                        return table;
+                    });
+
+                    if (exportTable.Rows.Count == 0)
+                    {
+                        MessageBox.Show("출력할 데이터가 없습니다.", "알림", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+
                     excelApp = new Excel.Application();
                     excelApp.Visible = false;
                     excelApp.DisplayAlerts = false;
@@ -782,24 +861,22 @@ namespace QCS
                     ws = (Excel.Worksheet)wb.Sheets[1];
                     ws.Name = "TestResult_View";
 
-                    int colCount = _dtSource.Columns.Count;
-                    var validRows = new List<DataRow>(_dtSource.Rows.Count);
-                    foreach (DataRow row in _dtSource.Rows)
-                        if (row.RowState != DataRowState.Deleted) validRows.Add(row);
+                    int colCount = exportTable.Columns.Count;
+                    int totalRows = exportTable.Rows.Count;
 
                     var headerRow = new object[1, colCount];
                     for (int c = 0; c < colCount; c++)
-                        headerRow[0, c] = _dtSource.Columns[c].ColumnName;
+                        headerRow[0, c] = exportTable.Columns[c].ColumnName;
                     ws.Range(ws.Cells[1, 1], ws.Cells[1, colCount]).Value2 = headerRow;
 
                     const int chunkSize = 10000;
-                    for (int start = 0; start < validRows.Count; start += chunkSize)
+                    for (int start = 0; start < totalRows; start += chunkSize)
                     {
-                        int count = Math.Min(chunkSize, validRows.Count - start);
+                        int count = Math.Min(chunkSize, totalRows - start);
                         var chunk = new object[count, colCount];
                         for (int r = 0; r < count; r++)
                         {
-                            DataRow row = validRows[start + r];
+                            DataRow row = exportTable.Rows[start + r];
                             for (int c = 0; c < colCount; c++)
                                 chunk[r, c] = row[c]?.ToString() ?? "";
                         }
@@ -809,6 +886,7 @@ namespace QCS
 
                     excelApp.Visible = true;
                     excelApp.DisplayAlerts = true;
+                    ReportLoadStatus($"TestResult: 엑셀 출력 완료 ({totalRows:N0}건)");
 
                     wb = null;
                     excelApp = null;
@@ -818,6 +896,13 @@ namespace QCS
                     MessageBox.Show($"엑셀을 화면에 띄우는 중 오류가 발생했습니다:\n{ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
                     if (wb != null) { wb.Dispose(); wb = null; }
                     if (excelApp != null) { excelApp.Quit(); excelApp.Dispose(); excelApp = null; }
+                }
+                finally
+                {
+                    outerBar.IsEnabled = true;
+                    pagerBar.IsEnabled = true;
+                    loadingOverlay.Visibility = Visibility.Collapsed;
+                    Cursor = null;
                 }
             };
 

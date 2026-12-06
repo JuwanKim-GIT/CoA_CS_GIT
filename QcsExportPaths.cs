@@ -25,7 +25,7 @@ internal static class QcsExportPaths
                     if ((configuration.Equals("Debug", StringComparison.OrdinalIgnoreCase) ||
                          configuration.Equals("Release", StringComparison.OrdinalIgnoreCase)) &&
                         current.Parent != null &&
-                        File.Exists(Path.Combine(current.Parent.FullName, "QCS.csproj")))
+                        File.Exists(Path.Combine(current.Parent.FullName, "QHS.csproj")))
                     {
                         return current.Parent.FullName;
                     }
@@ -40,7 +40,7 @@ internal static class QcsExportPaths
             {
                 string parent = info.Parent.FullName;
                 if (File.Exists(Path.Combine(parent, "Database.json")) ||
-                    File.Exists(Path.Combine(parent, "QCS.ini")))
+                    File.Exists(Path.Combine(parent, "QHS.ini")))
                 {
                     return parent;
                 }
@@ -76,7 +76,7 @@ internal static class QcsExportPaths
 
     internal static (string Path, bool IsLocal) Template(string key, string file, bool allowLocal = true)
     {
-        var paths = Read("TEMPLATE_PATH", key, "QCS_xltm");
+        var paths = Read("TEMPLATE_PATH", key, "QHS_xltm");
         if (DatabaseManager.ActiveDatabaseMode == 1)
         {
             if (string.IsNullOrWhiteSpace(paths.Network))

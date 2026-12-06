@@ -25,25 +25,25 @@ internal static class QcsAuditLog
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            CREATE TABLE IF NOT EXISTS main.qcs_audith_hist (
-                qcs_audith_id TEXT NOT NULL PRIMARY KEY,
-                qcs_audith_datetime TEXT NOT NULL,
-                qcs_audith_user_id TEXT NOT NULL,
-                qcs_audith_user_name TEXT NOT NULL,
-                qcs_audith_program_id TEXT NOT NULL,
-                qcs_audith_program_name TEXT NOT NULL,
-                qcs_audith_event_type TEXT NOT NULL,
-                qcs_audith_action TEXT NOT NULL,
-                qcs_audith_target TEXT,
-                qcs_audith_count INTEGER,
-                qcs_audith_detail_json TEXT NOT NULL,
+            CREATE TABLE IF NOT EXISTS main.qhs_audith_hist (
+                qhs_audith_id TEXT NOT NULL PRIMARY KEY,
+                qhs_audith_datetime TEXT NOT NULL,
+                qhs_audith_user_id TEXT NOT NULL,
+                qhs_audith_user_name TEXT NOT NULL,
+                qhs_audith_program_id TEXT NOT NULL,
+                qhs_audith_program_name TEXT NOT NULL,
+                qhs_audith_event_type TEXT NOT NULL,
+                qhs_audith_action TEXT NOT NULL,
+                qhs_audith_target TEXT,
+                qhs_audith_count INTEGER,
+                qhs_audith_detail_json TEXT NOT NULL,
                 CHECK (
-                    (qcs_audith_event_type = 'SCREEN_OPENED' AND qcs_audith_count IS NULL)
-                    OR (qcs_audith_event_type = 'CHANGE_COMPLETED' AND qcs_audith_count IS NOT NULL AND qcs_audith_count > 0)
+                    (qhs_audith_event_type = 'SCREEN_OPENED' AND qhs_audith_count IS NULL)
+                    OR (qhs_audith_event_type = 'CHANGE_COMPLETED' AND qhs_audith_count IS NOT NULL AND qhs_audith_count > 0)
                 )
             );
-            CREATE INDEX IF NOT EXISTS main.qcs_audith_datetime_idx
-                ON qcs_audith_hist (qcs_audith_datetime, qcs_audith_id);
+            CREATE INDEX IF NOT EXISTS main.qhs_audith_datetime_idx
+                ON qhs_audith_hist (qhs_audith_datetime, qhs_audith_id);
             """;
         command.ExecuteNonQuery();
         transaction.Commit();
@@ -152,10 +152,10 @@ internal static class QcsAuditLog
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            INSERT INTO main.qcs_audith_hist (
-                qcs_audith_id, qcs_audith_datetime, qcs_audith_user_id, qcs_audith_user_name,
-                qcs_audith_program_id, qcs_audith_program_name, qcs_audith_event_type,
-                qcs_audith_action, qcs_audith_target, qcs_audith_count, qcs_audith_detail_json
+            INSERT INTO main.qhs_audith_hist (
+                qhs_audith_id, qhs_audith_datetime, qhs_audith_user_id, qhs_audith_user_name,
+                qhs_audith_program_id, qhs_audith_program_name, qhs_audith_event_type,
+                qhs_audith_action, qhs_audith_target, qhs_audith_count, qhs_audith_detail_json
             ) VALUES (
                 $id, $when, $userId, $userName, $programId, $programName, $eventType,
                 $action, $target, $count, $details
@@ -191,26 +191,26 @@ internal static class QcsAuditLog
     {
         var entries = new List<Entry>();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT 1 FROM main.sqlite_master WHERE type = 'table' AND name = 'qcs_audith_hist'";
+        command.CommandText = "SELECT 1 FROM main.sqlite_master WHERE type = 'table' AND name = 'qhs_audith_hist'";
         if (command.ExecuteScalar() is null) return entries;
 
         command.CommandText = """
-            SELECT qcs_audith_id, qcs_audith_datetime, qcs_audith_user_id, qcs_audith_user_name,
-                qcs_audith_program_id, qcs_audith_program_name, qcs_audith_event_type,
-                qcs_audith_action, qcs_audith_target, qcs_audith_count, qcs_audith_detail_json
-            FROM main.qcs_audith_hist WHERE 1=1
+            SELECT qhs_audith_id, qhs_audith_datetime, qhs_audith_user_id, qhs_audith_user_name,
+                qhs_audith_program_id, qhs_audith_program_name, qhs_audith_event_type,
+                qhs_audith_action, qhs_audith_target, qhs_audith_count, qhs_audith_detail_json
+            FROM main.qhs_audith_hist WHERE 1=1
             """;
         if (from.HasValue)
         {
-            command.CommandText += " AND qcs_audith_datetime >= $from";
+            command.CommandText += " AND qhs_audith_datetime >= $from";
             command.Parameters.AddWithValue("$from", Timestamp(from.Value));
         }
         if (until.HasValue)
         {
-            command.CommandText += " AND qcs_audith_datetime < $until";
+            command.CommandText += " AND qhs_audith_datetime < $until";
             command.Parameters.AddWithValue("$until", Timestamp(until.Value));
         }
-        command.CommandText += " ORDER BY qcs_audith_datetime DESC, qcs_audith_id DESC";
+        command.CommandText += " ORDER BY qhs_audith_datetime DESC, qhs_audith_id DESC";
 
         using var reader = command.ExecuteReader();
         while (reader.Read())

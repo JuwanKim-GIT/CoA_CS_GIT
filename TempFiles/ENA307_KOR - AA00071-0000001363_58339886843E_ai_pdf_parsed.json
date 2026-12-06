@@ -1,0 +1,279 @@
+{
+  "PdfPath": "C:\\QHS\\PDFS\\FG-10\\ENA307_KOR - AA00071-0000001363.pdf",
+  "SavedAt": "2026-12-06T21:40:35.9294373+09:00",
+  "Engine": "AiDirect",
+  "Fields": [
+    {
+      "FieldKey": "msds_product_name",
+      "Value": "INTERSHIELD 300 LIGHT RED PART A",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uAC00. \uC81C\uD488 \uC2DD\uBCC4\uBA85                 : INTERSHIELD 300 LIGHT RED PART A"
+    },
+    {
+      "FieldKey": "msds_supplier_name",
+      "Value": "\u321C\uC544\uC774\uD53C\uCF00\uC774",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uB2E4. \uACF5\uAE09\uC790 \uC815\uBCF4\n      \u321C\uC544\uC774\uD53C\uCF00\uC774"
+    },
+    {
+      "FieldKey": "msds_sds_code",
+      "Value": "ENA307",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "SDS code               : ENA307"
+    },
+    {
+      "FieldKey": "msds_supplier_phone",
+      "Value": "055 586 2310",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "Tel : 055 586 2310"
+    },
+    {
+      "FieldKey": "msds_supplier_address",
+      "Value": "\uACBD\uC0C1\uB0A8\uB3C4 \uD568\uC548\uAD70 \uCE60\uC11C\uBA74 \uACF5\uB2E8\uB3D9\uAE38 17",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uACBD\uC0C1\uB0A8\uB3C4 \uD568\uC548\uAD70 \uCE60\uC11C\uBA74 \uACF5\uB2E8\uB3D9\uAE38 17"
+    },
+    {
+      "FieldKey": "msds_revision_date",
+      "Value": "10-6-2025",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uCD5C\uCD08 \uC791\uC131\uC77C\uC790/\uCD5C\uC885 \uAC1C\uC815\uC77C\uC790             : 10-6-2025"
+    },
+    {
+      "FieldKey": "msds_revision_number",
+      "Value": "2",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uBC84\uC83C     :2"
+    },
+    {
+      "FieldKey": "msds_un_number",
+      "Value": "UN1263",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 11,
+      "SourceText": "\uC720\uC5D4 \uBC88\uD638                 UN1263"
+    },
+    {
+      "FieldKey": "msds_flash_point",
+      "Value": "\uBC00\uD3D0\uC2DD: 28\u2103 (82.4\u2109) [Pensky-Martens]",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "\uC0AC. \uC778\uD654\uC810                             : \uBC00\uD3D0\uC2DD: 28\u2103 (82.4\u2109) [Pensky-Martens]"
+    },
+    {
+      "FieldKey": "msds_autoignition",
+      "Value": "\uC790\uB8CC \uC5C6\uC74C.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "\uB108. \uC790\uC5F0\uBC1C\uD654 \uC628\uB3C4                         : \uC790\uB8CC \uC5C6\uC74C."
+    },
+    {
+      "FieldKey": "msds_vapor_pressure",
+      "Value": "\uC790\uB8CC \uC5C6\uC74C.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "\uCE74. \uC99D\uAE30\uC555                             : \uC790\uB8CC \uC5C6\uC74C."
+    },
+    {
+      "FieldKey": "msds_moel_submission_no",
+      "Value": "AA00071-0000001363",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uC81C\uD488 \uB4F1\uB85D \uBC88\uD638               : AA00071-0000001363"
+    },
+    {
+      "FieldKey": "msds_lel",
+      "Value": "1.4%",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "\uCC28. \uC0C1\uD558 \uD3ED\uBC1C \uD55C\uACC4                        : \uC54C\uB824\uC9C4 \uCD5C\uB300 \uBC94\uC704: \uD558\uD55C: 1.4% \uC0C1\uD55C: 11.3% (\uBD80\uD0C4\uC62C)"
+    },
+    {
+      "FieldKey": "msds_uel",
+      "Value": "11.3%",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "\uCC28. \uC0C1\uD558 \uD3ED\uBC1C \uD55C\uACC4                        : \uC54C\uB824\uC9C4 \uCD5C\uB300 \uBC94\uC704: \uD558\uD55C: 1.4% \uC0C1\uD55C: 11.3% (\uBD80\uD0C4\uC62C)"
+    },
+    {
+      "FieldKey": "msds_hazard_codes",
+      "Value": "H226 - \uC778\uD654\uC131 \uC561\uCCB4 \uBC0F \uC99D\uAE30.\nH315 - \uD53C\uBD80\uC5D0 \uC790\uADF9\uC744 \uC77C\uC73C\uD0B4.\nH317 - \uC54C\uB808\uB974\uAE30\uC131 \uD53C\uBD80 \uBC18\uC751\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.\nH318 - \uB208\uC5D0 \uC2EC\uD55C \uC190\uC0C1\uC744 \uC77C\uC73C\uD0B4.\nH361 - \uD0DC\uC544 \uB610\uB294 \uC0DD\uC2DD\uB2A5\uB825\uC5D0 \uC190\uC0C1\uC744 \uC77C\uC73C\uD0AC \uAC83\uC73C\uB85C \uC758\uC2EC\uB428.\nH373 - \uC7A5\uAE30\uAC04 \uB610\uB294 \uBC18\uBCF5\uB178\uCD9C \uB418\uBA74 \uC7A5\uAE30\uC5D0 \uC190\uC0C1\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.\nH412 - \uC7A5\uAE30\uC801\uC778 \uC601\uD5A5\uC5D0 \uC758\uD574 \uC218\uC0DD\uC0DD\uBB3C\uC5D0\uAC8C \uC720\uD574\uD568.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 2,
+      "SourceText": "\uC720\uD574\u00B7\uC704\uD5D8 \uBB38\uAD6C                        : H226 - \uC778\uD654\uC131 \uC561\uCCB4 \uBC0F \uC99D\uAE30.\n                                     H315 - \uD53C\uBD80\uC5D0 \uC790\uADF9\uC744 \uC77C\uC73C\uD0B4.\n                                     H317 - \uC54C\uB808\uB974\uAE30\uC131 \uD53C\uBD80 \uBC18\uC751\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.\n                                     H318 - \uB208\uC5D0 \uC2EC\uD55C \uC190\uC0C1\uC744 \uC77C\uC73C\uD0B4.\n                                     H361 - \uD0DC\uC544 \uB610\uB294 \uC0DD\uC2DD\uB2A5\uB825\uC5D0 \uC190\uC0C1\uC744 \uC77C\uC73C\uD0AC \uAC83\uC73C\uB85C \uC758\uC2EC\uB428.\n                                     H373 - \uC7A5\uAE30\uAC04 \uB610\uB294 \uBC18\uBCF5\uB178\uCD9C \uB418\uBA74 \uC7A5\uAE30\uC5D0 \uC190\uC0C1\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.\n                                     H412 - \uC7A5\uAE30\uC801\uC778 \uC601\uD5A5\uC5D0 \uC758\uD574 \uC218\uC0DD\uC0DD\uBB3C\uC5D0\uAC8C \uC720\uD574\uD568."
+    },
+    {
+      "FieldKey": "msds_ppe",
+      "Value": "\uD638\uD761\uAE30 \uBCF4\uD638: Wear a respirator conforming to EN140 with type A/P2 filter or better.\n\uB208 \uBCF4\uD638: \uD654\uD559\uBB3C\uC9C8 \uC2A4\uD50C\uB798\uC26C\uBC29\uC9C0 \uACE0\uAE00 \uBC0F/\uB610\uB294 \uC548\uBA74 \uBCF4\uD638\uAD6C.\n\uC190 \uBCF4\uD638: \uC2B9\uC778 \uAE30\uC900\uC5D0 \uBD80\uD569\uB418\uB294 \uB0B4\uD654\uD559\uC131, \uBD88\uCE68\uD22C\uC131 \uC7A5\uAC11.\n\uC2E0\uCCB4 \uBCF4\uD638: \uC815\uC804\uAE30 \uBC29\uC9C0 \uC804\uC2E0\uBCF4\uD638\uBCF5, \uBD80\uCE20 \uBC0F \uC7A5\uAC11 \uD3EC\uD568.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 5,
+      "SourceText": "\uB2E4. \uAC1C\uC778 \uBCF4\uD638\uAD6C\n   \uD638\uD761\uAE30 \uBCF4\uD638                          : ... Wear a respirator conforming to EN140 with\n                                     type A/P2 filter or better. ...\n   \uB208 \uBCF4\uD638                            : ... \uD654\uD559\uBB3C\uC9C8 \uC2A4\uD50C\uB798\uC26C\uBC29\uC9C0 \uACE0\uAE00 \uBC0F/\uB610\uB294 \uC548\uBA74 \uBCF4\uD638\uAD6C. ...\n   \uC190 \uBCF4\uD638                            : ... \uC2B9\uC778 \uAE30\uC900\uC5D0 \uBD80\uD569\uB418\uB294 \uB0B4\uD654\uD559\uC131, \uBD88\uCE68\uD22C\uC131 \uC7A5\uAC11\uC744 \uC5B8\uC81C\uB098 \uC0AC\uC6A9\uD560 \uAC83. ...\n   \uC2E0\uCCB4 \uBCF4\uD638                           : ... \uBCF4\uD638\uBCF5\uC740 \uC815\uC804\uAE30 \uBC29\uC9C0 \uC804\uC2E0\uBCF4\uD638\uBCF5, \uBD80\uCE20 \uBC0F \uC7A5\uAC11\uC744 \uD3EC\uD568\uD574\uC57C \uD568."
+    },
+    {
+      "FieldKey": "msds_physical_state",
+      "Value": "\uC561\uCCB4.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "\uAC00. \uC678\uAD00\n   \uBB3C\uB9AC\uC801 \uC0C1\uD0DC                          : \uC561\uCCB4."
+    },
+    {
+      "FieldKey": "msds_hazardous_goods_class",
+      "Value": "\uB4F1\uAE09: \uC81C4\uB958\uC778\uD654\uC131 \uC561\uCCB4\n\uD488\uBAA9: 4. \uC81C2\uC11D\uC720\uB958\uBE44\uC218\uC6A9\uC131\uC561\uCCB4\n\uC5ED\uCE58: 1000 L\n\uC704\uD5D8\uB4F1\uAE09: III\n\uD45C\uC2DC \uC8FC\uC758\uC0AC\uD56D: \uD654\uAE30\uC5C4\uAE08",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 12,
+      "SourceText": "\uB2E4. \uC704\uD5D8\uBB3C\uC548\uC804\uAD00\uB9AC\uBC95\uC5D0 \uC758\uD55C  : \uB4F1\uAE09: \uC81C4\uB958\uC778\uD654\uC131 \uC561\uCCB4\n   \uADDC\uC81C              \uD488\uBAA9: 4. \uC81C2\uC11D\uC720\uB958\uBE44\uC218\uC6A9\uC131\uC561\uCCB4\n                   \uC5ED\uCE58: 1000 L\n                   \uC704\uD5D8\uB4F1\uAE09: III\n                   \uD45C\uC2DC \uC8FC\uC758\uC0AC\uD56D: \uD654\uAE30\uC5C4\uAE08"
+    },
+    {
+      "FieldKey": "msds_reactivity",
+      "Value": "\uC81C\uD488\uC740 \uC548\uC815\uD568.\n\uC77C\uBC18\uC801\uC778 \uBCF4\uAD00 \uBC0F \uC0AC\uC6A9 \uC870\uAC74\uC5D0\uC11C, \uC704\uD5D8\uD55C \uBC18\uC751\uC740 \uC77C\uC5B4\uB098\uC9C0 \uC54A\uC74C.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "10. \uC548\uC815\uC131 \uBC0F \uBC18\uC751\uC131\n\uAC00. \uD654\uD559\uC801 \uC548\uC815\uC131                         : \uC81C\uD488\uC740 \uC548\uC815\uD568.\n   \uC720\uD574 \uBC18\uC751\uC758 \uAC00\uB2A5\uC131                      : \uC77C\uBC18\uC801\uC778 \uBCF4\uAD00 \uBC0F \uC0AC\uC6A9 \uC870\uAC74\uC5D0\uC11C, \uC704\uD5D8\uD55C \uBC18\uC751\uC740 \uC77C\uC5B4\uB098\uC9C0 \uC54A\uC74C."
+    }
+  ],
+  "Ingredients": [
+    {
+      "Name": "Phenol, 4,4\u0027-(1-methylethylidene)bis-, polymer with 2,2\u0027-[(1-methylethylidene) bis(4,1-phenyleneoxymethylene)]bis[oxirane]",
+      "CasNumber": "25036-25-3",
+      "ConcentrationRaw": "\u226530 - \u226435",
+      "Twa": null,
+      "Stel": null,
+      "OralLd50": null,
+      "DermalLd50": null,
+      "InhalationLc50": null,
+      "SourcePage": 2,
+      "SourceText": "Phenol, 4,4\u0027-(1-methylethylidene)bis-, polymer with 2,2\u0027-[(1-methylethylidene) bis(4,1-phenyleneoxymethylene)]bis[oxirane] CAS: 25036-25-3 \u226530 - \u226435"
+    },
+    {
+      "Name": "\uD06C\uC2E4\uB80C",
+      "CasNumber": "1330-20-7",
+      "ConcentrationRaw": "\u226510 - \u226415",
+      "Twa": "TWA: 100 ppm 8 \uC2DC\uAC04.",
+      "Stel": "STEL: 150 ppm 15 \uBD84.",
+      "OralLd50": "LD50 \uACBD\uAD6C \uC950 4300 mg/kg -",
+      "DermalLd50": null,
+      "InhalationLc50": null,
+      "SourcePage": 2,
+      "SourceText": "\uD06C\uC2E4\uB80C CAS: 1330-20-7 \u226510 - \u226415"
+    },
+    {
+      "Name": "\uC54C\uB8E8\uBBF8\uB284",
+      "CasNumber": "7429-90-5",
+      "ConcentrationRaw": "\u226410",
+      "Twa": null,
+      "Stel": null,
+      "OralLd50": null,
+      "DermalLd50": null,
+      "InhalationLc50": null,
+      "SourcePage": 2,
+      "SourceText": "\uC54C\uB8E8\uBBF8\uB284 CAS: 7429-90-5 \u226410"
+    },
+    {
+      "Name": "\uC0B0\uD654\uCCA0",
+      "CasNumber": "1309-37-1",
+      "ConcentrationRaw": "\u22645",
+      "Twa": null,
+      "Stel": null,
+      "OralLd50": null,
+      "DermalLd50": null,
+      "InhalationLc50": null,
+      "SourcePage": 2,
+      "SourceText": "\uC0B0\uD654\uCCA0 CAS: 1309-37-1 \u22645"
+    },
+    {
+      "Name": "\uC5D0\uD2F8 \uBCA4\uC820",
+      "CasNumber": "100-41-4",
+      "ConcentrationRaw": "\u22645",
+      "Twa": "TWA: 100 ppm 8 \uC2DC\uAC04.",
+      "Stel": "STEL: 125 ppm 15 \uBD84.",
+      "OralLd50": "LD50 \uACBD\uAD6C \uC950 3500 mg/kg -",
+      "DermalLd50": "LD50 \uACBD\uD53C \uD1A0\uB07C \u003E5000 mg/kg -\nLD50 \uACBD\uD53C \uD1A0\uB07C 17800 uL/kg -",
+      "InhalationLc50": "LC50 \uD761\uC785 \uAE30\uCCB4. \uD1A0\uB07C 4000 ppm 4 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30 \uB9C8\uC6B0\uC2A4 35500 mg/m\u00B3 2 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30 \uC950 55000 mg/m\u00B3 2 \uC2DC\uAC04",
+      "SourcePage": 7,
+      "SourceText": "\uC5D0\uD2F8 \uBCA4\uC820 CAS: 100-41-4 \u22645"
+    },
+    {
+      "Name": "\uBD80\uD0C4\uC62C",
+      "CasNumber": "71-36-3",
+      "ConcentrationRaw": "\u22645",
+      "Twa": "TWA: 20 ppm 8 \uC2DC\uAC04.",
+      "Stel": null,
+      "OralLd50": "LD50 \uACBD\uAD6C \uC950 790 mg/kg -",
+      "DermalLd50": "LD50 \uACBD\uD53C \uD1A0\uB07C 3400 mg/kg -",
+      "InhalationLc50": "LC50 \uD761\uC785 \uC99D\uAE30 \uC950 24000 mg/m\u00B3 4 \uC2DC\uAC04",
+      "SourcePage": 7,
+      "SourceText": "\uBD80\uD0C4\uC62C CAS: 71-36-3 \u22645"
+    },
+    {
+      "Name": "Solvent naphtha (petroleum), light arom.",
+      "CasNumber": "64742-95-6",
+      "ConcentrationRaw": "\u22645",
+      "Twa": null,
+      "Stel": null,
+      "OralLd50": "LD50 \uACBD\uAD6C \uC950 8400 mg/kg -",
+      "DermalLd50": null,
+      "InhalationLc50": null,
+      "SourcePage": 7,
+      "SourceText": "Solvent naphtha (petroleum), light arom. CAS: 64742-95-6 \u22645"
+    },
+    {
+      "Name": "1,2,4-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820",
+      "CasNumber": "95-63-6",
+      "ConcentrationRaw": "\u22645",
+      "Twa": "TWA: 25 ppm 8 \uC2DC\uAC04.",
+      "Stel": null,
+      "OralLd50": "LD50 \uACBD\uAD6C \uC950 5 g/kg -",
+      "DermalLd50": null,
+      "InhalationLc50": "LC50 \uD761\uC785 \uC99D\uAE30 \uC950 18000 mg/m\u00B3 4 \uC2DC\uAC04",
+      "SourcePage": 7,
+      "SourceText": "1,2,4-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820 CAS: 95-63-6 \u22645"
+    },
+    {
+      "Name": "ethyltoluene",
+      "CasNumber": "25550-14-5",
+      "ConcentrationRaw": "\u22645",
+      "Twa": null,
+      "Stel": null,
+      "OralLd50": null,
+      "DermalLd50": null,
+      "InhalationLc50": null,
+      "SourcePage": 2,
+      "SourceText": "ethyltoluene CAS: 25550-14-5 \u22645"
+    }
+  ],
+  "Warnings": [
+    "H226 - \uC778\uD654\uC131 \uC561\uCCB4 \uBC0F \uC99D\uAE30.",
+    "H315 - \uD53C\uBD80\uC5D0 \uC790\uADF9\uC744 \uC77C\uC73C\uD0B4.",
+    "H317 - \uC54C\uB808\uB974\uAE30\uC131 \uD53C\uBD80 \uBC18\uC751\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.",
+    "H318 - \uB208\uC5D0 \uC2EC\uD55C \uC190\uC0C1\uC744 \uC77C\uC73C\uD0B4.",
+    "H361 - \uD0DC\uC544 \uB610\uB294 \uC0DD\uC2DD\uB2A5\uB825\uC5D0 \uC190\uC0C1\uC744 \uC77C\uC73C\uD0AC \uAC83\uC73C\uB85C \uC758\uC2EC\uB428.",
+    "H373 - \uC7A5\uAE30\uAC04 \uB610\uB294 \uBC18\uBCF5\uB178\uCD9C \uB418\uBA74 \uC7A5\uAE30\uC5D0 \uC190\uC0C1\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.",
+    "H412 - \uC7A5\uAE30\uC801\uC778 \uC601\uD5A5\uC5D0 \uC758\uD574 \uC218\uC0DD\uC0DD\uBB3C\uC5D0\uAC8C \uC720\uD574\uD568."
+  ],
+  "RequiresManualEntry": false
+}

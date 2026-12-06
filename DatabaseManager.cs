@@ -38,7 +38,7 @@ namespace QCS
 
         private static int LoadDatabaseMode()
         {
-            string iniPath = Path.Combine(QcsExportPaths.AppBaseDirectory, "QCS.ini");
+            string iniPath = Path.Combine(QcsExportPaths.AppBaseDirectory, "QHS.ini");
             if (!File.Exists(iniPath))
                 throw new FileNotFoundException($"DB 실행환경 설정 파일이 없습니다: {iniPath}", iniPath);
 
@@ -58,9 +58,9 @@ namespace QCS
                 string value = line[(separator + 1)..].Trim();
                 if (value == "1") return 1;
                 if (value == "2") return 2;
-                throw new InvalidDataException("QCS.ini: MOD는 1(Network) 또는 2(Local)만 허용합니다.");
+                throw new InvalidDataException("QHS.ini: MOD는 1(Network) 또는 2(Local)만 허용합니다.");
             }
-            throw new InvalidDataException("QCS.ini: [Database] 섹션에 MOD 설정이 없습니다.");
+            throw new InvalidDataException("QHS.ini: [Database] 섹션에 MOD 설정이 없습니다.");
         }
 
         public static int ActiveDatabaseMode => DatabaseMode.Value;
@@ -102,7 +102,7 @@ namespace QCS
         }
 
         private static string GetLocalDbFolder() =>
-            Path.Combine(QcsExportPaths.AppBaseDirectory, "QCS_DB");
+            Path.Combine(QcsExportPaths.AppBaseDirectory, "QHS_DB");
 
         public static string GetDbPath(string module)
         {
@@ -249,7 +249,7 @@ namespace QCS
             System.Windows.MessageBox.Show(
                 DatabaseMode.Value == 1
                     ? "현재 네트워크 공유폴더의 6개 SQLite DB를 사용합니다."
-                    : $"로컬 QCS_DB 폴더({GetLocalDbFolder()})에 있는 6개 SQLite DB를 사용합니다.",
+                    : $"로컬 QHS_DB 폴더({GetLocalDbFolder()})에 있는 6개 SQLite DB를 사용합니다.",
                 "DB 상태",
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Information);

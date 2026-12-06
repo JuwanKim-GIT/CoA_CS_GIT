@@ -372,10 +372,9 @@ namespace QCS
                 // Use the canonical Graco code for newly registered PDFs.
                 var baseName = gracoCode;
                 var fileName = baseName + "-" + DateTime.Now.ToString("yyMMddHHmmss", CultureInfo.InvariantCulture) + ".pdf";
-                stage = "PDF";
-                var (destination, _) = QcsExportPaths.Save("MSDS_PDF", fileName,
-                    path => File.Copy(doc.FilePath, path, false), allowLocalPdf);
-                copiedPath = destination;
+                var (netDir, locDir) = QcsExportPaths.Output("MSDS_PDF");
+                string targetDir = (!string.IsNullOrWhiteSpace(netDir) && Directory.Exists(netDir)) ? netDir : locDir;
+                string destination = Path.Combine(targetDir, fileName);
                 stage = "DB";
                 if (hasExisting && registerAsLatest)
                 {
@@ -404,6 +403,7 @@ namespace QCS
                     update.ExecuteNonQuery();
                 }
                 var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+                long insertedMsdsId = 0;
                 using (var cmd = db.CreateCommand())
                 {
                     cmd.Transaction = tx;
@@ -429,6 +429,7 @@ namespace QCS
                     cmd.CommandText = $"INSERT INTO msds_mstr ({cols}) VALUES ({pars}); SELECT last_insert_rowid();";
                     foreach (var entry in map) cmd.Parameters.AddWithValue("$" + entry.Key, entry.Value);
                     var parentId = Convert.ToInt64(cmd.ExecuteScalar());
+                    insertedMsdsId = parentId;
                     AddChanges(changes, "msds_mstr", parentId, map);
                     foreach (var ingredient in doc.Ingredients)
                     {
@@ -493,6 +494,21 @@ namespace QCS
                         hasExisting ? "MSDS_REVISION" : "MSDS_REGISTER", gracoCode, 1,
                         new { legacyLogId, revision = pendingRevision, changes });
                 }
+                stage = "PDF";
+                var (actualDestination, _) = QcsExportPaths.Save("MSDS_PDF", fileName,
+                    path => File.Copy(doc.FilePath, path, false), allowLocalPdf);
+                copiedPath = actualDestination;
+                if (!string.Equals(actualDestination, destination, StringComparison.OrdinalIgnoreCase))
+                {
+                    stage = "DB";
+                    using var fixPath = db.CreateCommand();
+                    fixPath.Transaction = tx;
+                    fixPath.CommandText = "UPDATE msds_mstr SET msds_file_path=$p WHERE msds_msds_id=$id;";
+                    fixPath.Parameters.AddWithValue("$p", actualDestination);
+                    fixPath.Parameters.AddWithValue("$id", insertedMsdsId);
+                    fixPath.ExecuteNonQuery();
+                }
+                stage = "DB";
                 tx.Commit();
                 return new Result
                 {

@@ -87,7 +87,7 @@ namespace QCS
             _users.Clear();
             using var conn = OpenCommon();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT zx_code_value,zx_code_desc1,zx_code_cmmt FROM zx_code_mstr WHERE zx_code_fldname='QCS_USERS' ORDER BY zx_code_value";
+            cmd.CommandText = "SELECT zx_code_value,zx_code_desc1,zx_code_cmmt FROM zx_code_mstr WHERE zx_code_fldname='QHS_USERS' ORDER BY zx_code_value";
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
@@ -147,24 +147,24 @@ namespace QCS
                 {
                     using var cmd = conn.CreateCommand(); cmd.Transaction = transaction;
                     cmd.CommandText = @"INSERT INTO zx_code_mstr (zx_code_fldname,zx_code_value,zx_code_desc1,zx_code_desc2,zx_code_cmmt,zx_code_char1,zx_code_char2)
-SELECT 'QCS_APPLICATIONS',$file,$menu,$desc,'','N',$type WHERE NOT EXISTS
-(SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QCS_APPLICATIONS' AND zx_code_value=$file)";
+SELECT 'QHS_APPLICATIONS',$file,$menu,$desc,'','N',$type WHERE NOT EXISTS
+(SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QHS_APPLICATIONS' AND zx_code_value=$file)";
                     cmd.Parameters.AddWithValue("$file", item.FileName);
                     cmd.Parameters.AddWithValue("$menu", item.MenuName);
                     cmd.Parameters.AddWithValue("$desc", item.Description);
                     cmd.Parameters.AddWithValue("$type", item.ProgramType);
                     int inserted = cmd.ExecuteNonQuery();
-                    cmd.CommandText = @"UPDATE zx_code_mstr SET zx_code_desc1=$menu,zx_code_desc2=$desc,zx_code_char2=$type WHERE zx_code_fldname='QCS_APPLICATIONS' AND zx_code_value=$file AND (COALESCE(zx_code_desc1,'')<>$menu OR COALESCE(zx_code_desc2,'')<>$desc OR COALESCE(zx_code_char2,'')<>$type)";
+                    cmd.CommandText = @"UPDATE zx_code_mstr SET zx_code_desc1=$menu,zx_code_desc2=$desc,zx_code_char2=$type WHERE zx_code_fldname='QHS_APPLICATIONS' AND zx_code_value=$file AND (COALESCE(zx_code_desc1,'')<>$menu OR COALESCE(zx_code_desc2,'')<>$desc OR COALESCE(zx_code_char2,'')<>$type)";
                     affected += inserted + cmd.ExecuteNonQuery();
                 }
                 if (recordAudit)
-                    QcsAuditLog.RecordChange(this, transaction, "프로그램 접근 권한 관리", "PROGRAM_SYNC", "QCS_APPLICATIONS", affected);
+                    QcsAuditLog.RecordChange(this, transaction, "프로그램 접근 권한 관리", "PROGRAM_SYNC", "QHS_APPLICATIONS", affected);
                 transaction.Commit();
                 QcsAuthorizationService.EnsureSecurityMetadata();
             }
 
             using var load = conn.CreateCommand();
-            load.CommandText = "SELECT zx_code_value,zx_code_desc1,zx_code_desc2,zx_code_cmmt,zx_code_char1,zx_code_char2 FROM zx_code_mstr WHERE zx_code_fldname='QCS_APPLICATIONS'";
+            load.CommandText = "SELECT zx_code_value,zx_code_desc1,zx_code_desc2,zx_code_cmmt,zx_code_char1,zx_code_char2 FROM zx_code_mstr WHERE zx_code_fldname='QHS_APPLICATIONS'";
             using var reader = load.ExecuteReader();
             var saved = new Dictionary<string, (string menu, string desc, string permission, string adminOnly, string type)>(StringComparer.OrdinalIgnoreCase);
             while (reader.Read())
@@ -258,11 +258,11 @@ SELECT 'QCS_APPLICATIONS',$file,$menu,$desc,'','N',$type WHERE NOT EXISTS
                 cmd.Transaction = tx;
                 cmd.CommandText = IsAdmin
                     ? @"UPDATE zx_code_mstr SET zx_code_cmmt=$permission,zx_code_char1=$adminOnly
-WHERE zx_code_fldname='QCS_APPLICATIONS' AND zx_code_value=$file
-AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QCS_USERS' AND zx_code_value=$actor COLLATE NOCASE AND zx_code_cmmt='9')"
+WHERE zx_code_fldname='QHS_APPLICATIONS' AND zx_code_value=$file
+AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QHS_USERS' AND zx_code_value=$actor COLLATE NOCASE AND zx_code_cmmt='9')"
                     : @"UPDATE zx_code_mstr SET zx_code_cmmt=$permission
-WHERE zx_code_fldname='QCS_APPLICATIONS' AND zx_code_value=$file
-AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QCS_USERS' AND zx_code_value=$actor COLLATE NOCASE AND zx_code_cmmt='8')";
+WHERE zx_code_fldname='QHS_APPLICATIONS' AND zx_code_value=$file
+AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QHS_USERS' AND zx_code_value=$actor COLLATE NOCASE AND zx_code_cmmt='8')";
                 cmd.Parameters.AddWithValue("$permission", permission);
                 cmd.Parameters.AddWithValue("$adminOnly", adminOnly);
                 cmd.Parameters.AddWithValue("$file", _selected.FileName);

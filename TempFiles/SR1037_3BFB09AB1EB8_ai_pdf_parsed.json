@@ -1,0 +1,183 @@
+{
+  "PdfPath": "C:\\QHS\\PDFS\\RM-10\\SR1037.PDF",
+  "SavedAt": "2026-12-06T21:47:06.1317836+09:00",
+  "Engine": "AiDirect",
+  "Fields": [
+    {
+      "FieldKey": "msds_product_name",
+      "Value": "COLORANT FAST RED FRD MCD-GVA322",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "1.1. \uC81C\uD488\uBA85\nCOLORANT FAST RED FRD MCD-GVA322"
+    },
+    {
+      "FieldKey": "msds_supplier_name",
+      "Value": "\u321C\uC544\uC774\uD53C\uCF00\uC774",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "1.3. \uBB3C\uC9C8\uC548\uC804\uBCF4\uAC74\uC790\uB8CC\uC758 \uACF5\uAE09\uC790 \uC815\uBCF4\n\uC81C\uC870\uC5C5\uC790\n\u321C\uC544\uC774\uD53C\uCF00\uC774"
+    },
+    {
+      "FieldKey": "msds_sds_code",
+      "Value": "SR1037",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "1.1. \uC81C\uD488\uBA85\n\uC81C\uD488 \uCF54\uB4DC\nSR1037"
+    },
+    {
+      "FieldKey": "msds_supplier_phone",
+      "Value": "055-632-6286(\uC5F0\uAD6C\uC18C),055 586 2310(\uACF5\uC7A5)",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uC804\uD654\uBC88\uD638\n055-632-6286(\uC5F0\uAD6C\uC18C),055 586 2310(\uACF5\uC7A5)"
+    },
+    {
+      "FieldKey": "msds_supplier_address",
+      "Value": "\uACBD\uC0C1\uB0A8\uB3C4 \uD568\uC548\uAD70 \uCE60\uC11C\uBA74 \uACC4\uB0B4\uB9AC 626-6\uBC88\uC9C0 (\uCE60\uC11C\uACF5\uB2E8 8-6\uBE14\uB7ED)",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uC81C\uC870\uC5C5\uC790\n\u321C\uC544\uC774\uD53C\uCF00\uC774\n\uACBD\uC0C1\uB0A8\uB3C4 \uD568\uC548\uAD70 \uCE60\uC11C\uBA74 \uACC4\uB0B4\uB9AC 626-6\uBC88\uC9C0\n(\uCE60\uC11C\uACF5\uB2E8 8-6\uBE14\uB7ED)"
+    },
+    {
+      "FieldKey": "msds_revision_date",
+      "Value": "08/27/2018",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uAC1C\uC815\uC77C\uC790 08/27/18"
+    },
+    {
+      "FieldKey": "msds_revision_number",
+      "Value": "2",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "\uAC1C\uC815\uBC88\uD638 2"
+    },
+    {
+      "FieldKey": "msds_flash_point",
+      "Value": "42",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "\u38AC\u4788\u3944 42"
+    },
+    {
+      "FieldKey": "msds_autoignition",
+      "Value": "\uC790\uB8CC \uC5C6\uC74C",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "\u2C70\u2AE0G\u4788\u468D\u3935G\u43ED\u3B09\n\u37AC\u1E34 \u2F9C\u1D49 \u3695\u31F5\n\u21F8\u31FC \u32C8\u2DD8\u43ECG\u21F8\u31FC\n\u21F8\u31FCG\u3721\u3F8C \u3F55\u3949\u254C\u3AF4G\u367E\u3880"
+    },
+    {
+      "FieldKey": "msds_vapor_pressure",
+      "Value": "126.5",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "\u3E3C\u1F64G\u2187\u23C8\u3944\u1E30G\u2187\u23C8\u3944G\u2DC8\u3838 (\u00B0C) 126.5"
+    },
+    {
+      "FieldKey": "msds_lel",
+      "Value": "1.13",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "\u2F78\u3A45 1.13"
+    },
+    {
+      "FieldKey": "msds_hazard_codes",
+      "Value": "H226 \u38AC\u4788\u3265G\u3695\u3DE8 3; H226\nH312 \u4670\u2EB4\u3704G\u3945\u39A5\u468C\u2BA8G\u3854\u46A8\u469C\nH315 \u4670\u2EB4\u3704G\u38C4\u1F2D\u3878G\u38B0\u3870\u41E8.\nH319 \u233C\u3704G\u3420\u4690G\u38C4\u1F2D\u3878G\u38B0\u3870\u41E8\nH332 \u4895\u38B9\u468C\u2BA8G\u3854\u46A8\u469C.\nH336 \u3AD1\u1F64\u23C8G\u39AC\u3880G\u2D43G\u4738\u1F64\u3AD1\u3878G\u38B0\u3870\u41E0G\u334CG\u38BC\u3880.\nH372 \u38D9\u1F64\u1D38G\u2744\u23C8G\u2D4C\u2E29\u22AC\u3ED0G\u254C\u2BA8G\u3414\u3DE8\u1F64\u1E34\u3704G\u32C4\u31F5\u3878G\u38B0\u3870\u41E8",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 10,
+      "SourceText": "Section 3\uC5D0 \uAE30\uC7AC\uB41C Phrases \uC758 \uC804\uBB38\uC740 \uC544\uB798\uC640 \uAC19\uC2B5\uB2C8\uB2E4.\nH226 \uC778\uD654\uC131 \uC561\uCCB4 \uBC0F \uC99D\uAE30\nH312 \uD53C\uBD80\uC5D0 \uC811\uCD09\uD558\uBA74 \uC720\uD574\uD568\nH315 \uD53C\uBD80\uC5D0 \uC790\uADF9\uC744 \uC77C\uC73C\uD0B4.\nH319 \uB208\uC5D0 \uC2EC\uD55C \uC790\uADF9\uC744 \uC77C\uC73C\uD0B4\nH332 \uD761\uC785\uD558\uBA74 \uC720\uD574\uD568.\nH336 \uC99D\uAE30\uB294 \uC878\uC74C \uBC0F \uD604\uAE30\uC99D\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.\nH372 \uC7A5\uAE30\uAC04 \uB610\uB294 \uBC18\uBCF5\uB178\uCD9C \uB418\uBA74 \uC2E0\uCCB4\uAE30\uAD00\uC5D0 \uC190\uC0C1\uC744 \uC77C\uC73C\uD0B4"
+    },
+    {
+      "FieldKey": "msds_ppe",
+      "Value": "\u2E28\u367C\u1DF1, \u1E14\u1F34G\u2744\u23C8G\u2D48\u38A8\u3934(visor)\u2AB0G\u3D5D\u37DD\u468C\u3421\u3410\u3758. \u2E28\u367C\u1DF1\u3874G\u1F10\u3949\u2550 \n\u367C\u3938G\u38AC\u3AD1\u3878G\u2D4F\u3874G\u3950\u45BC\u3878G\u31E0\u37DD\u468C\u3421\u3410\u3758.\n\u43B4\u23C8G\u3838\u470C\u3265\u38A8G\u38BC\u23C8G\u3695\u3DE8\u2AB0G\u4770\u469D\u468C\u1DA4\u21CCG\u2EC7\u23C8G\u38C5\u36F9\u3878G\u4694G\u3410\u3704\u23C8G\u3938\u2BA8\u4749G\u367C\u2BA8G\u2E28\u476C\u1EA0\u2AB0G\u3D5D\u37DD\u468C\u3421\u3410\u3758.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 5,
+      "SourceText": "\u3EDD\u2EB8\u4690G\u478C\u1F64\u2AB0G\u468C\u3421\u3410\u3758. \u1EA1\u32C0\u2D64\u1F64\u38D9\u1F64\u21CCG\u36C5\u476C\u4690G\u478C\u1F64\u38D9\u3F8C\u1D34G\u1D4A\u3EE4\u3AF8\u31F5\u4210\u3704\u3250G\u38C5\u36F9\u3878G\u334C\u46BD\u46A8\u36B0G\u469D\u23FC\u2418. \u2B00\n\u38B0G\u2EB8\u3AF8G\u2D43G\u3AD1\u1F64G\u22C1\u24F8\u2AB0G\u3AF5\u36F9\u22AC\u3ED0\u4690\u1DF8G\u38A8\u468C\u2990G\u3854\u3AF4\u468C\u1F64\u3704G\u2EBC\u3EDD\u2EB8\u4690G\u1DF1\u37E4\u3704\u23C8G\u2D4C\u2610\u3410G\u476C\u4895\u37DDG\u2E28\u476C\u1EA0\u2AB0G\u3D5D\n\u37DD\u46A8\u36B0G\u469D\u23FC\u2418.\n\u233CG\u2E28\u476C\n\u3695\u3DE8\u1D34G\u43B4\u23C8\u1DB7\u3870\u2990\u2EB4\u4264G\u2E28\u476C\u468C\u1F64G\u3838\u46A8G\u2E28\u367C\u1DF1"
+    },
+    {
+      "FieldKey": "msds_physical_state",
+      "Value": "\uC561\uCCB4",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 1,
+      "SourceText": "2.1. \uC720\uD574\uC131\u00B7\uC704\uD5D8\uC131 \uBD84\uB958\n\uC778\uD654\uC131 \uC561\uCCB4 3; H226\n\uC778\uD654\uC131 \uC561\uCCB4 \uBC0F \uC99D\uAE30"
+    },
+    {
+      "FieldKey": "msds_hazardous_goods_class",
+      "Value": "\uC704\uD5D8\uBB3C\uC548\uC804\uAD00\uB9AC\uBC95 4\uB958 2\uC11D\uC720\uB958",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 9,
+      "SourceText": "15. \u2DC9\u3935G\u1F10\u3950\u4738\u479D\n\u3950\u45BC\u3874G\u1D35\u1EA1G\u3A45\u368D\u3949\u2EB4G\u2D43G\u3AF4\u2D5D\u3949\u2EB4\u388CG\u1F10\u3F8D\u2AB0G\u3A34\u334C\u469D\u23FC\u2418.\n\u3838\u470C\u2C70\u367C\u3938\u1E34\u2AE0\u2DC9 \u39504\u2A8CG\u38AC\u4788\u3265G\u3695\u3DE8, 2\u3251\u3854\u2A8C, \u3838\u470C\u2625\u1F3DIII"
+    },
+    {
+      "FieldKey": "msds_reactivity",
+      "Value": "\uBCF8 \uC81C\uD488\uC740 \uC548\uC815\uD558\uBA70, \uC77C\uBC18\uC801\uC778 \uC0AC\uC6A9 \uBC0F \uC800\uC7A5 \uC870\uAC74\uC5D0\uC11C \uC704\uD5D8\uD55C \uBC18\uC751\uC744 \uC77C\uC73C\uD0A4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.",
+      "Status": 2,
+      "Confidence": null,
+      "SourcePage": 6,
+      "SourceText": "10. \u367C\u3949\u3265G\u2D43G\u2D4C\u3885\u3265\n10.2. \u4788\u468D\u3935G\u367C\u3949\u3265\n\u1EC0\u1E14\u2550G\u38D9\u32C0\u21CCG\u3F1C\u1F3DG\u39A4\u1DA8\u468C\u3704\u3250\u23C8G\u367C\u3938\u469D\u23FC\u2418.(Section 7 \u3D6C\u39A4) \u1E14\u375C\u3704G\u22AC\u3ED0\u2554G\u1DF1\u37E4G\u38B0\u31E4\u4788\u41F8\u32C0, \u38A8\u31E4\u4788\u41F8\n\u32C0, \u3AFC\u32C0G\u31E4\u4788\u2C70\u38A8\u21CCG\u3724\u1F64\u3774G\u1D4D\u3874G\u3854\u46A8\u4690G\u2EB8\u46A8G\u2C70\u3AFC\u38A8G\u2D50\u3211\u4694G\u334CG\u38BC\u33E9\u23FC\u2418."
+    }
+  ],
+  "Ingredients": [
+    {
+      "Name": "1-Methoxy-2-propyl acetate",
+      "CasNumber": "0000108-65-6",
+      "ConcentrationRaw": "30-\u003C40",
+      "Twa": null,
+      "Stel": null,
+      "OralLd50": "8,532.00, \uB77C\uD2B8 5,000.00, \uD1A0\uB07C",
+      "DermalLd50": null,
+      "InhalationLc50": null,
+      "SourcePage": 3,
+      "SourceText": "1-Methoxy-2-propyl acetate \nCAS No: 0000108-65-6 \n30-\u003C40 \u38AC\u4788\u3265G\u3695\u3DE8 3; H226 [1]"
+    },
+    {
+      "Name": "xylene",
+      "CasNumber": "0001330-20-7",
+      "ConcentrationRaw": "1- \u003C2.5",
+      "Twa": "100 434 \u2EB8\u2A8C\n\u254C\u3AF4 \n\u367E\u3880",
+      "Stel": "150 655 \u2EB8\u2A8C\n\u254C\u3AF4 \n\u367E\u3880",
+      "OralLd50": "4,299.00, \uB77C\uD2B8 1,548.00, \uD1A0\uB07C",
+      "DermalLd50": "\uD574\uB2F9 \uC5C6\uC74C",
+      "InhalationLc50": "20.00, \uB77C\uD2B8",
+      "SourcePage": 3,
+      "SourceText": "xylene \nCAS No: 0001330-20-7 \n1- \u003C2.5 \u38AC\u4788\u3265G\u3695\u3DE8 3; H226 \n\uAE09\uC131 \uB3C5\uC131-\uACBD\uD53C 4;H312 \n\uAE09\uC131 \uB3C5\uC131-\uD761\uC785 4;H332 \n\uD53C\uBD80 \uBD80\uC2DD\uC131/\uC790\uADF9\uC131 2;H315 \n\uC2EC\uD55C \uB208 \uC190\uC0C1/\uC790\uADF9\uC131 2AIH319 \n\uD45C\uC801\uC7A5\uAE30-1\uD68C\uB178\uCD9C;H336 \n\uD45C\uC801\uC7A5\uAE30-\uBC18\uBCF5\uB178\uCD9C 1;H372"
+    }
+  ],
+  "Warnings": [
+    "H226 \uC778\uD654\uC131 \uC561\uCCB4 \uBC0F \uC99D\uAE30",
+    "P210 \uC5F4/\uC2A4\uD30C\uD06C/\uD654\uC5FC/\uACE0\uC5F4\uB85C\uBD80\uD130 \uBA40\uB9AC\uD558\uC2DC\uC624 - \uAE08\uC5F0.",
+    "P235 \uC800\uC628\uC73C\uB85C \uC720\uC9C0\uD558\uC2DC\uC624.",
+    "P240 \uC6A9\uAE30\uC640 \uC218\uC6A9\uC124\uBE44\uB97C \uC811\uD569/\uC811\uC9C0\uD558\uC2DC\uC624.",
+    "P241 \uD3ED\uBC1C \uBC29\uC9C0\uC6A9 \uC804\uAE30\u00B7\uD658\uAE30\u00B7\uC870\uBA85 \uC7A5\uBE44\uB97C \uC0AC\uC6A9\uD558\uC2DC\uC624.",
+    "P242 \uC2A4\uD30C\uD06C\uAC00 \uBC1C\uC0DD\uD558\uC9C0 \uC54A\uB294 \uB3C4\uAD6C\uB9CC\uC744 \uC0AC\uC6A9\uD558\uC2DC\uC624.",
+    "P243 \uC815\uC804\uAE30 \uBC29\uC9C0 \uC870\uCE58\uB97C \uCDE8\uD558\uC2DC\uC624.",
+    "P280 \uBCF4\uD638\uC7A5\uAC11/\uBCF4\uD638\uC758/\uBCF4\uC548\uACBD/\uC548\uBA74\uBCF4\uD638\uAD6C\uB97C \uCC29\uC6A9\uD558\uC2DC\uC624.",
+    "P303\u002B361\u002B353 \uD53C\uBD80(\uB610\uB294 \uBA38\uB9AC\uCE74\uB77D)\uC5D0 \uBB3B\uC73C\uBA74: \uC624\uC5FC\uB41C \uBAA8\uB4E0 \uC758\uBCF5\uC740 \uBC97\uAC70\uB098 \uC81C\uAC70\uD558\uC2DC\uC624. \uD53C\uBD80\uB97C \uBB3C\uB85C \uC53B\uC73C\uC2DC\uC624/\uC0E4\uC6CC\uD558\uC2DC\uC624",
+    "P332\u002B313 \uD53C\uBD80 \uC790\uADF9\uC774 \uC0DD\uAE30\uBA74: \uC758\uD559\uC801\uC778 \uC870\uCE58/\uC870\uC5B8\uC744 \uAD6C\uD558\uC2DC\uC624.",
+    "P370\u002B378 \uD654\uC7AC \uC2DC: \uC54C\uCF54\uC62C \uBC29\uC9C0 \uAC70\uD488, \uC774\uC0B0\uD654\uD0C4\uC18C, \uBD84\uB9D0, \uC5F4\uD48D \uBB3C\uBD84\uBB34\uB97C \uC0AC\uC6A9\uD569\uB2C8\uB2E4.",
+    "P403\u002B233 \uC6A9\uAE30\uB294 \uD658\uAE30\uAC00 \uC798 \uB418\uB294 \uACF3\uC5D0 \uB2E8\uB2E8\uD788 \uBC00\uD3D0\uD558\uC5EC \uC800\uC7A5\uD558\uC2DC\uC624.",
+    "P501 (\uAD00\uB828 \uBC95\uADDC\uC5D0 \uBA85\uC2DC\uB41C \uB0B4\uC6A9\uC5D0 \uB530\uB77C) \uB0B4\uC6A9\uBB3C\uACFC \uC6A9\uAE30\uB97C \uD3D0\uAE30\uD558\uC2DC\uC624.",
+    "H312 \uD53C\uBD80\uC5D0 \uC811\uCD09\uD558\uBA74 \uC720\uD574\uD568",
+    "H315 \uD53C\uBD80\uC5D0 \uC790\uADF9\uC744 \uC77C\uC73C\uD0B4.",
+    "H319 \uB208\uC5D0 \uC2EC\uD55C \uC790\uADF9\uC744 \uC77C\uC73C\uD0B4",
+    "H332 \uD761\uC785\uD558\uBA74 \uC720\uD574\uD568.",
+    "H336 \uC99D\uAE30\uB294 \uC878\uC74C \uBC0F \uD604\uAE30\uC99D\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.",
+    "H372 \uC7A5\uAE30\uAC04 \uB610\uB294 \uBC18\uBCF5\uB178\uCD9C \uB418\uBA74 \uC2E0\uCCB4\uAE30\uAD00\uC5D0 \uC190\uC0C1\uC744 \uC77C\uC73C\uD0B4"
+  ],
+  "RequiresManualEntry": false
+}

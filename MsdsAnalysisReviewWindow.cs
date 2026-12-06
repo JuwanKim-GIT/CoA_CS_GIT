@@ -170,7 +170,7 @@ internal sealed class MsdsAnalysisReviewWindow : Window
     private Button Action(string name, Action action) { var b=new Button { Content=name, MinWidth=100, Height=34, Margin=new Thickness(4), Style=TryFindResource("QcsPrimaryButton") as Style }; b.Click+=(_,_)=>action(); return b; }
     internal MsdsAnalysisReviewWindow(MsdsUnifiedMemory memory,string title,List<string[]>? logs,Action<bool, bool>? exportAnalysis=null,string materialType="",string analysisTime="",string gracoCode="")
     {
-        LoadRuleNames(); Title="QCS - MSDS 분석결과 조회"; Width=1250; Height=820; MinWidth=850; MinHeight=550; WindowStartupLocation=WindowStartupLocation.CenterOwner;
+        LoadRuleNames(); Title="QHS - MSDS 분석결과 조회"; Width=1250; Height=820; MinWidth=850; MinHeight=550; WindowStartupLocation=WindowStartupLocation.CenterOwner;
         RestorePlacement();
         PreviewKeyDown += (_, e) =>
         {

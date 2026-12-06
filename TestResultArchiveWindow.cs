@@ -333,11 +333,13 @@ namespace QCS
         private const int PageSize = 1000;
         private int offset, requestId;
         private long total;
+        private bool isBusy;
         public bool Restored {get;private set;}
 
         public TestResultArchiveWindow(string batch,string part,DateTime? from,DateTime? to, bool readOnly = false)
         {
             this.from=from;this.to=to;
+            Closing += (_, e) => { if (isBusy) e.Cancel = true; };
             batchBox.Text=batch;partBox.Text=part;
             Title="Test Result Archive 조회 / 선택 행 복원";
             Width=1300;Height=750;WindowStartupLocation=WindowStartupLocation.CenterOwner;
@@ -409,6 +411,9 @@ namespace QCS
                 .ToList();
             if(keys.Count==0){MessageBox.Show("복원할 행을 선택해 주세요.");return;}
             if(MessageBox.Show($"선택한 {keys.Count}행을 복원하시겠습니까?","Archive 복원",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
+            isBusy = true;
+            IsEnabled = false;
+            Cursor = System.Windows.Input.Cursors.Wait;
             try
             {
                 info.Text="선택 행 복원 중...";
@@ -418,6 +423,12 @@ namespace QCS
                 Refresh();
             }
             catch(Exception ex){info.Text="선택 행 복원 실패";MessageBox.Show("복원 실패: "+DatabaseManager.FormatDbError(ex),"오류",MessageBoxButton.OK,MessageBoxImage.Error);}
+            finally
+            {
+                isBusy = false;
+                IsEnabled = true;
+                Cursor = null;
+            }
         }
     }
     internal sealed class TestResultArchiveMoveWindow : Window
@@ -441,10 +452,11 @@ namespace QCS
         private int offset,requestId;
         private long totalBatches,totalRows;
         private TestResultArchiveStore.DateRanges? lastRanges;
-        private bool loaded;
+        private bool loaded, isBusy;
         public bool MovedAnything {get;private set;}
         public TestResultArchiveMoveWindow()
         {
+            Closing += (_, e) => { if (isBusy) e.Cancel = true; };
             Title="Test Result Archive 대상 선택 이관";Width=1150;Height=720;WindowStartupLocation=WindowStartupLocation.CenterOwner;
             var root=new DockPanel { Margin=new Thickness(12) };Content=root;
             var top=new StackPanel { Margin=new Thickness(0,0,0,10) };DockPanel.SetDock(top,Dock.Top);root.Children.Add(top);
@@ -535,6 +547,9 @@ namespace QCS
             if(keys.Count==0)return;
             long rows=grid.SelectedItems.OfType<DataRowView>().Sum(x=>long.TryParse(Convert.ToString(x["대상 건수"]),out var n)?n:0);
             if(MessageBox.Show($"선택한 {keys.Count:N0}개 Batch / {rows:N0}행을 Archive로 이관하시겠습니까?","선택 Batch 이관",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
+            isBusy = true;
+            IsEnabled = false;
+            Cursor = System.Windows.Input.Cursors.Wait;
             move.IsEnabled=false;search.IsEnabled=false;info.Text="선택한 Batch 이관 중...";
             try
             {
@@ -545,11 +560,20 @@ namespace QCS
                 offset=0;Refresh(false);
             }
             catch(Exception ex){MessageBox.Show("Archive 이관 오류: "+DatabaseManager.FormatDbError(ex),"오류",MessageBoxButton.OK,MessageBoxImage.Error);search.IsEnabled=true;UpdateSelection();}
+            finally
+            {
+                isBusy = false;
+                IsEnabled = true;
+                Cursor = null;
+            }
         }
         private async void MoveAll()
         {
             if(!loaded || totalBatches<=0 || lastRanges==null) return;
             if(MessageBox.Show($"조회 조건에 해당하는 전체 {totalBatches:N0}개 Batch / {totalRows:N0}행을 모두 Archive로 이관하시겠습니까?","조회 전체 이관",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+            isBusy = true;
+            IsEnabled = false;
+            Cursor = System.Windows.Input.Cursors.Wait;
             move.IsEnabled=false;moveAll.IsEnabled=false;search.IsEnabled=false;info.Text="전체 대상 Batch 이관 중...";
             try
             {
@@ -560,6 +584,12 @@ namespace QCS
                 offset=0;Refresh(false);
             }
             catch(Exception ex){MessageBox.Show("Archive 전체 이관 오류: "+DatabaseManager.FormatDbError(ex),"오류",MessageBoxButton.OK,MessageBoxImage.Error);search.IsEnabled=true;UpdateSelection();}
+            finally
+            {
+                isBusy = false;
+                IsEnabled = true;
+                Cursor = null;
+            }
         }
     }
 

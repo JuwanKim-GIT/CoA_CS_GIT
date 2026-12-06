@@ -2,6 +2,8 @@
 
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
+		<AssemblyName>QHS</AssemblyName>
+		<ApplicationIcon>Resources\Icons\qhs.ico</ApplicationIcon>
 		<TargetFramework>net9.0-windows7.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
@@ -22,7 +24,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <None Update="QCS.ini">
+	  <None Update="QHS.ini">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
@@ -36,11 +38,11 @@
 
 	<ItemGroup>
 	  <None Remove="Analysis\FieldRules.json" />
-	  <None Remove="QCS_xltm\New_CoA_Form_Eng.xltm" />
-	  <None Remove="QCS_xltm\New_CoA_Form_Jpn-old.xltm" />
-	  <None Remove="QCS_xltm\New_CoA_Form_Jpn.xltm" />
-	  <None Remove="QCS_xltm\New_CoA_Form_Kor.xltm" />
-	  <None Remove="QCS_xltm\New_CoA_form_Rus.xltm" />
+	  <None Remove="QHS_xltm\New_CoA_Form_Eng.xltm" />
+	  <None Remove="QHS_xltm\New_CoA_Form_Jpn-old.xltm" />
+	  <None Remove="QHS_xltm\New_CoA_Form_Jpn.xltm" />
+	  <None Remove="QHS_xltm\New_CoA_Form_Kor.xltm" />
+	  <None Remove="QHS_xltm\New_CoA_form_Rus.xltm" />
 	  <None Remove="Resources\Icons\msds_revision.png" />
 	  <None Remove="Resources\Icons\user_code.png" />
 	  <None Remove="Resources\Icons\coa_create.png" />
@@ -62,27 +64,27 @@
 	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
-	  <Content Include="QCS_xltm\New_CoA_Form_Eng.xltm">
+	  <Content Include="QHS_xltm\New_CoA_Form_Eng.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
-	  <Content Include="QCS_xltm\New_CoA_Form_Jpn-old.xltm">
+	  <Content Include="QHS_xltm\New_CoA_Form_Jpn-old.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
-	  <Content Include="QCS_xltm\New_CoA_Form_Jpn.xltm">
+	  <Content Include="QHS_xltm\New_CoA_Form_Jpn.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
-	  <Content Include="QCS_xltm\New_CoA_Form_Kor.xltm">
+	  <Content Include="QHS_xltm\New_CoA_Form_Kor.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
-	  <Content Include="QCS_xltm\New_CoA_form_Rus.xltm">
+	  <Content Include="QHS_xltm\New_CoA_form_Rus.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
@@ -136,6 +138,9 @@
 	  <Resource Include="Resources\Icons\reference_manage.png">
 	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
 	  </Resource>
+	  <Resource Include="Resources\Icons\qhs.ico">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
 	  <Resource Include="Resources\Icons\test_result.png">
 	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
 	  </Resource>
@@ -143,14 +148,14 @@
 
 	<!-- Copy RM/FG Excel templates as external publish content. -->
 	<ItemGroup>
-	  <None Remove="QCS_xltm\원료 유해위험물질목록.xltm" />
-	  <None Remove="QCS_xltm\제품 유해위험물질목록.xltm" />
-	  <Content Include="QCS_xltm\원료 유해위험물질목록.xltm">
+	  <None Remove="QHS_xltm\원료 유해위험물질목록.xltm" />
+	  <None Remove="QHS_xltm\제품 유해위험물질목록.xltm" />
+	  <Content Include="QHS_xltm\원료 유해위험물질목록.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
-	  <Content Include="QCS_xltm\제품 유해위험물질목록.xltm">
+	  <Content Include="QHS_xltm\제품 유해위험물질목록.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
@@ -163,11 +168,11 @@
 	    <_PublishRoot>$([System.IO.Path]::GetFullPath('$(PublishDir)..'))</_PublishRoot>
 	  </PropertyGroup>
 	  <ItemGroup>
-	    <_PublishRootConfigs Include="QCS.ini;Database.json;개발폴더_링크연결.txt" />
-	    <_PublishRootTemplates Include="QCS_xltm\*.xltm" />
+	    <_PublishRootConfigs Include="QHS.ini;Database.json;개발폴더_링크연결.txt" />
+	    <_PublishRootTemplates Include="QHS_xltm\*.xltm" />
 	  </ItemGroup>
 	  <Copy SourceFiles="@(_PublishRootConfigs)" DestinationFolder="$(_PublishRoot)" SkipUnchangedFiles="true" />
-	  <Copy SourceFiles="@(_PublishRootTemplates)" DestinationFolder="$(_PublishRoot)\QCS_xltm" SkipUnchangedFiles="true" />
-	  <Exec Command="powershell -NoProfile -NonInteractive -Command &quot;$ws = New-Object -ComObject WScript.Shell; $sc = $ws.CreateShortcut('$(_PublishRoot)\QCS.lnk'); $sc.TargetPath = $env:SystemRoot + '\System32\cmd.exe'; $sc.Arguments = '/c start /d bin QCS.exe'; $sc.WorkingDirectory = ''; $sc.WindowStyle = 7; $sc.IconLocation = 'bin\QCS.exe,0'; $sc.Save()&quot;" />
+	  <Copy SourceFiles="@(_PublishRootTemplates)" DestinationFolder="$(_PublishRoot)\QHS_xltm" SkipUnchangedFiles="true" />
+	  <Exec Command="powershell -NoProfile -NonInteractive -Command &quot;$ws = New-Object -ComObject WScript.Shell; $sc = $ws.CreateShortcut('$(_PublishRoot)\QHS.lnk'); $sc.TargetPath = $env:SystemRoot + '\System32\cmd.exe'; $sc.Arguments = '/c start /d bin QHS.exe'; $sc.WorkingDirectory = ''; $sc.WindowStyle = 7; $sc.IconLocation = 'bin\QHS.exe,0'; $sc.Save()&quot;" />
 	</Target>
 </Project>

@@ -772,7 +772,9 @@ namespace QCS
    {
      if (!ConfirmDiscard()) return;
      var id = _detailId;
+     ExitEditMode();
      _detailId = null;
+     foreach (var box in BasicTextBoxes()) box.Text = "";
      if (MasterGrid.SelectedItem is DataRowView row) MasterGrid_SelectionChanged(MasterGrid, new SelectionChangedEventArgs(System.Windows.Controls.Primitives.Selector.SelectionChangedEvent, new System.Collections.ArrayList(), new System.Collections.ArrayList()));
      PublishStatus($"MSDS ID {id}: 수정 취소");
    }

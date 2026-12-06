@@ -1,12 +1,12 @@
 {
-  "NetworkDbFolder": "\\\\zcnpo0317vn0001\\IPK_DBs\\SQL_DBs\\QCS",
+  "NetworkDbFolder": "\\\\zcnpo0317vn0001\\IPK_DBs\\SQL_DBs\\QHS",
   "Databases": {
-    "msds": "qcs_msds.db",
-    "coa": "qcs_coa.db",
-    "quality": "qcs_quality.db",
-    "reference": "qcs_reference.db",
-    "common": "qcs_common.db",
-    "message": "qcs_message.db"
+    "msds": "qhs_msds.db",
+    "coa": "qhs_coa.db",
+    "quality": "qhs_quality.db",
+    "reference": "qhs_reference.db",
+    "common": "qhs_common.db",
+    "message": "qhs_message.db"
   },
   "Connection": {
     "DefaultTimeout": 10,

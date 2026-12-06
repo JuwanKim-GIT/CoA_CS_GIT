@@ -70,16 +70,16 @@ WHERE NOT EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QCS_USER_LEV
                 defaults.CommandText = @"UPDATE zx_code_mstr
 SET zx_code_char1 = CASE WHEN zx_code_char1 IS NULL OR TRIM(zx_code_char1)='' THEN 'N' ELSE zx_code_char1 END,
     zx_code_char2 = CASE WHEN zx_code_char2 IS NULL OR TRIM(zx_code_char2)='' THEN 'MENU' ELSE zx_code_char2 END
-WHERE zx_code_fldname='QCS_APPLICATIONS'";
+WHERE zx_code_fldname='QHS_APPLICATIONS'";
                 defaults.ExecuteNonQuery();
             }
 
             using (var seed = conn.CreateCommand())
             {
                 seed.Transaction = tx;
-                seed.CommandText = @"INSERT OR IGNORE INTO zx_code_mstr (zx_code_fldname,zx_code_value,zx_code_desc1,zx_code_desc2,zx_code_cmmt,zx_code_char1,zx_code_char2) VALUES ('QCS_APPLICATIONS','UserCodeListView.xaml.cs','업무코드 관리','시스템 > 업무코드 관리','*','N','MENU')";
+                seed.CommandText = @"INSERT OR IGNORE INTO zx_code_mstr (zx_code_fldname,zx_code_value,zx_code_desc1,zx_code_desc2,zx_code_cmmt,zx_code_char1,zx_code_char2) VALUES ('QHS_APPLICATIONS','UserCodeListView.xaml.cs','업무코드 관리','시스템 > 업무코드 관리','*','N','MENU')";
                 seed.ExecuteNonQuery();
-                seed.CommandText = "UPDATE zx_code_mstr SET zx_code_char1='Y' WHERE zx_code_fldname='QCS_APPLICATIONS' AND zx_code_value='CodeListView.xaml.cs'";
+                seed.CommandText = "UPDATE zx_code_mstr SET zx_code_char1='Y' WHERE zx_code_fldname='QHS_APPLICATIONS' AND zx_code_value='CodeListView.xaml.cs'";
                 seed.ExecuteNonQuery();
             }
             using (var learning = conn.CreateCommand())
@@ -87,7 +87,7 @@ WHERE zx_code_fldname='QCS_APPLICATIONS'";
                 learning.Transaction = tx;
                 learning.CommandText = @"INSERT OR IGNORE INTO zx_code_mstr
 (zx_code_fldname,zx_code_value,zx_code_desc1,zx_code_desc2,zx_code_cmmt,zx_code_char1,zx_code_char2)
-VALUES ('QCS_APPLICATIONS','MsdsLearningManagementView.xaml.cs','AI 교정학습 관리','MSDS > AI 교정학습 관리','','N','MENU')";
+VALUES ('QHS_APPLICATIONS','MsdsLearningManagementView.xaml.cs','AI 교정학습 관리','MSDS > AI 교정학습 관리','','N','MENU')";
                 learning.ExecuteNonQuery();
             }
             // Preserve existing registration access on first initialization of each split menu.
@@ -96,9 +96,9 @@ VALUES ('QCS_APPLICATIONS','MsdsLearningManagementView.xaml.cs','AI 교정학습
                 using var cmd = conn.CreateCommand(); cmd.Transaction = tx;
                 cmd.CommandText = @"INSERT OR IGNORE INTO zx_code_mstr
 (zx_code_fldname,zx_code_value,zx_code_desc1,zx_code_desc2,zx_code_cmmt,zx_code_char1,zx_code_char2)
-SELECT 'QCS_APPLICATIONS',$id,$name,'MSDS > ' || $name,
-COALESCE((SELECT zx_code_cmmt FROM zx_code_mstr WHERE zx_code_fldname='QCS_APPLICATIONS' AND zx_code_value='MsdsRegistrationView.xaml.cs'),''),
-COALESCE((SELECT zx_code_char1 FROM zx_code_mstr WHERE zx_code_fldname='QCS_APPLICATIONS' AND zx_code_value='MsdsRegistrationView.xaml.cs'),'N'),'MENU'";
+SELECT 'QHS_APPLICATIONS',$id,$name,'MSDS > ' || $name,
+COALESCE((SELECT zx_code_cmmt FROM zx_code_mstr WHERE zx_code_fldname='QHS_APPLICATIONS' AND zx_code_value='MsdsRegistrationView.xaml.cs'),''),
+COALESCE((SELECT zx_code_char1 FROM zx_code_mstr WHERE zx_code_fldname='QHS_APPLICATIONS' AND zx_code_value='MsdsRegistrationView.xaml.cs'),'N'),'MENU'";
                 cmd.Parameters.AddWithValue("$id",entry.Item1); cmd.Parameters.AddWithValue("$name",entry.Item2); cmd.ExecuteNonQuery();
             }
             SeedInquiryPermissions(conn, tx);
@@ -126,11 +126,11 @@ COALESCE((SELECT zx_code_char1 FROM zx_code_mstr WHERE zx_code_fldname='QCS_APPL
                 cmd.Transaction = tx;
                 cmd.CommandText = @"INSERT INTO zx_code_mstr
 (zx_code_fldname,zx_code_value,zx_code_desc1,zx_code_desc2,zx_code_cmmt,zx_code_char1,zx_code_char2)
-SELECT 'QCS_APPLICATIONS',$id,$name,'조회 > ' || $name,COALESCE(parent.zx_code_cmmt,''),
+SELECT 'QHS_APPLICATIONS',$id,$name,'조회 > ' || $name,COALESCE(parent.zx_code_cmmt,''),
 CASE WHEN $adminOnly=1 THEN 'Y' ELSE COALESCE(parent.zx_code_char1,'N') END,'MENU'
 FROM (SELECT 1) AS seed
-LEFT JOIN zx_code_mstr AS parent ON parent.zx_code_fldname='QCS_APPLICATIONS' AND parent.zx_code_value=$parent
-WHERE NOT EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QCS_APPLICATIONS' AND zx_code_value=$id)";
+LEFT JOIN zx_code_mstr AS parent ON parent.zx_code_fldname='QHS_APPLICATIONS' AND parent.zx_code_value=$parent
+WHERE NOT EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QHS_APPLICATIONS' AND zx_code_value=$id)";
                 cmd.Parameters.AddWithValue("$id", entry.Id);
                 cmd.Parameters.AddWithValue("$name", entry.Name);
                 cmd.Parameters.AddWithValue("$parent", entry.ParentId);
@@ -147,7 +147,7 @@ WHERE NOT EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QCS_APPLICAT
             using var conn = OpenCommon();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = @"SELECT zx_code_cmmt,zx_code_char1 FROM zx_code_mstr
-WHERE zx_code_fldname='QCS_APPLICATIONS' AND zx_code_value=$id LIMIT 1";
+WHERE zx_code_fldname='QHS_APPLICATIONS' AND zx_code_value=$id LIMIT 1";
             cmd.Parameters.AddWithValue("$id", programId);
             using var reader = cmd.ExecuteReader();
             if (!reader.Read()) return false;
