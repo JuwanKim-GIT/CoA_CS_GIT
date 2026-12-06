@@ -38,9 +38,7 @@ namespace QCS
 
         private static int LoadDatabaseMode()
         {
-            string exePath = Environment.ProcessPath
-                ?? throw new InvalidOperationException("실행 파일 경로를 확인할 수 없습니다.");
-            string iniPath = Path.Combine(Path.GetDirectoryName(exePath)!, "QCS.ini");
+            string iniPath = Path.Combine(QcsExportPaths.AppBaseDirectory, "QCS.ini");
             if (!File.Exists(iniPath))
                 throw new FileNotFoundException($"DB 실행환경 설정 파일이 없습니다: {iniPath}", iniPath);
 
@@ -72,9 +70,7 @@ namespace QCS
 
         private static DatabaseSettings LoadSettings()
         {
-            string exePath = Environment.ProcessPath
-                ?? throw new InvalidOperationException("실행 파일 경로를 확인할 수 없습니다.");
-            string configPath = Path.Combine(Path.GetDirectoryName(exePath)!, "Database.json");
+            string configPath = Path.Combine(QcsExportPaths.AppBaseDirectory, "Database.json");
             if (!File.Exists(configPath))
                 throw new FileNotFoundException($"DB 설정 파일이 없습니다: {configPath}", configPath);
 
@@ -105,34 +101,8 @@ namespace QCS
             return settings;
         }
 
-        private static string GetLocalDbFolder()
-        {
-            // Visual Studio 빌드 출력(bin\Debug 또는 bin\Release)에서는 프로젝트 루트의 QCS_DB 사용.
-            // 게시/일반 EXE 실행 시에는 실제 프로세스 EXE가 위치한 폴더의 QCS_DB 사용.
-            // 단일 파일 실행 시 AppContext.BaseDirectory가 임시 추출 경로일 수 있으므로 사용하지 않는다.
-            string exePath = Environment.ProcessPath
-                ?? throw new InvalidOperationException("실행 파일 경로를 확인할 수 없습니다.");
-            string exeFolder = Path.GetFullPath(Path.GetDirectoryName(exePath)!);
-            DirectoryInfo? current = new DirectoryInfo(exeFolder);
-            while (current != null)
-            {
-                if (current.Name.Equals("bin", StringComparison.OrdinalIgnoreCase))
-                {
-                    string relativePath = Path.GetRelativePath(current.FullName, exeFolder);
-                    string configuration = relativePath.Split(Path.DirectorySeparatorChar)[0];
-                    if ((configuration.Equals("Debug", StringComparison.OrdinalIgnoreCase) ||
-                         configuration.Equals("Release", StringComparison.OrdinalIgnoreCase)) &&
-                        current.Parent != null &&
-                        File.Exists(Path.Combine(current.Parent.FullName, "QCS.csproj")))
-                    {
-                        return Path.Combine(current.Parent.FullName, "QCS_DB");
-                    }
-                    break;
-                }
-                current = current.Parent;
-            }
-            return Path.Combine(exeFolder, "QCS_DB");
-        }
+        private static string GetLocalDbFolder() =>
+            Path.Combine(QcsExportPaths.AppBaseDirectory, "QCS_DB");
 
         public static string GetDbPath(string module)
         {

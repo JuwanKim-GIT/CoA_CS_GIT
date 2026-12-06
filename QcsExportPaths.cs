@@ -6,10 +6,49 @@ namespace QCS;
 
 internal static class QcsExportPaths
 {
-    internal static string AppBaseDirectory =>
-        Path.GetDirectoryName(Environment.ProcessPath) is { Length: > 0 } dir
-            ? Path.GetFullPath(dir)
-            : AppContext.BaseDirectory;
+    internal static string AppBaseDirectory
+    {
+        get
+        {
+            string exeDir = Path.GetDirectoryName(Environment.ProcessPath) is { Length: > 0 } dir
+                ? Path.GetFullPath(dir)
+                : Path.GetFullPath(AppContext.BaseDirectory);
+
+            // 1) Visual Studio 개발 실행(bin\Debug 또는 bin\Release): 프로젝트 루트 반환
+            DirectoryInfo? current = new DirectoryInfo(exeDir);
+            while (current != null)
+            {
+                if (current.Name.Equals("bin", StringComparison.OrdinalIgnoreCase))
+                {
+                    string relativePath = Path.GetRelativePath(current.FullName, exeDir);
+                    string configuration = relativePath.Split(Path.DirectorySeparatorChar)[0];
+                    if ((configuration.Equals("Debug", StringComparison.OrdinalIgnoreCase) ||
+                         configuration.Equals("Release", StringComparison.OrdinalIgnoreCase)) &&
+                        current.Parent != null &&
+                        File.Exists(Path.Combine(current.Parent.FullName, "QCS.csproj")))
+                    {
+                        return current.Parent.FullName;
+                    }
+                    break;
+                }
+                current = current.Parent;
+            }
+
+            // 2) bin\ 분리 배포 실행: 상위 폴더에 설정 파일이 있으면 상위 폴더 반환
+            var info = new DirectoryInfo(exeDir);
+            if (info.Name.Equals("bin", StringComparison.OrdinalIgnoreCase) && info.Parent != null)
+            {
+                string parent = info.Parent.FullName;
+                if (File.Exists(Path.Combine(parent, "Database.json")) ||
+                    File.Exists(Path.Combine(parent, "QCS.ini")))
+                {
+                    return parent;
+                }
+            }
+
+            return exeDir;
+        }
+    }
 
     private static (string? Network, string Local) Read(string group, string key, string localDefault)
     {

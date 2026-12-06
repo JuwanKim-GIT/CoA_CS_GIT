@@ -1,0 +1,4 @@
+mklink /J "C:\QCS\QCS-실행\QCS_DB" "C:\QCS\QCS-개발\QCS_DB"
+mklink /J "C:\QCS\QCS-실행\OUTPUT" "C:\QCS\QCS-개발\OUTPUT"
+mklink /J "C:\QCS\QCS-실행\CoA_Docs" "C:\QCS\QCS-개발\CoA_Docs"
+mklink /J "C:\QCS\QCS-실행\PDF_FILES" "C:\QCS\QCS-개발\PDF_FILES"

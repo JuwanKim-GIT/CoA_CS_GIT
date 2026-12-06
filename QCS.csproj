@@ -24,12 +24,12 @@
 	<ItemGroup>
 	  <None Update="QCS.ini">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </None>
 	  <None Update="Database.json">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </None>
 	</ItemGroup>
@@ -64,27 +64,27 @@
 	  </Content>
 	  <Content Include="QCS_xltm\New_CoA_Form_Eng.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
 	  <Content Include="QCS_xltm\New_CoA_Form_Jpn-old.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
 	  <Content Include="QCS_xltm\New_CoA_Form_Jpn.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
 	  <Content Include="QCS_xltm\New_CoA_Form_Kor.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
 	  <Content Include="QCS_xltm\New_CoA_form_Rus.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
 	</ItemGroup>
@@ -147,13 +147,27 @@
 	  <None Remove="QCS_xltm\제품 유해위험물질목록.xltm" />
 	  <Content Include="QCS_xltm\원료 유해위험물질목록.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
 	  <Content Include="QCS_xltm\제품 유해위험물질목록.xltm">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	    <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
 	    <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 	  </Content>
 	</ItemGroup>
+
+	<Target Name="CopyExternalAssetsToPublishRoot" AfterTargets="Publish"
+	        Condition="'$(PublishDir)' != '' and '$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName(&quot;$(PublishDir)&quot;))))' == 'bin'">
+	  <PropertyGroup>
+	    <_PublishRoot>$([System.IO.Path]::GetFullPath('$(PublishDir)..'))</_PublishRoot>
+	  </PropertyGroup>
+	  <ItemGroup>
+	    <_PublishRootConfigs Include="QCS.ini;Database.json;개발폴더_링크연결.txt" />
+	    <_PublishRootTemplates Include="QCS_xltm\*.xltm" />
+	  </ItemGroup>
+	  <Copy SourceFiles="@(_PublishRootConfigs)" DestinationFolder="$(_PublishRoot)" SkipUnchangedFiles="true" />
+	  <Copy SourceFiles="@(_PublishRootTemplates)" DestinationFolder="$(_PublishRoot)\QCS_xltm" SkipUnchangedFiles="true" />
+	  <Exec Command="powershell -NoProfile -NonInteractive -Command &quot;$ws = New-Object -ComObject WScript.Shell; $sc = $ws.CreateShortcut('$(_PublishRoot)\QCS.lnk'); $sc.TargetPath = $env:SystemRoot + '\System32\cmd.exe'; $sc.Arguments = '/c start /d bin QCS.exe'; $sc.WorkingDirectory = ''; $sc.WindowStyle = 7; $sc.IconLocation = 'bin\QCS.exe,0'; $sc.Save()&quot;" />
+	</Target>
 </Project>

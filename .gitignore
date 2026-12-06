@@ -373,12 +373,14 @@ FodyWeavers.xsd
 *.xlsx
 !zx_code_mstr-add.xlsx
 !개발Docs/**/*.xlsx
+!OUTPUT/MSDS_INVENTORY/**/*.xlsx
+!CoA_Docs/**/*.xlsx
+!CoA_Docs/**/*.xlsm
 ~$*
 *.xltm
 
 CoA_csv/
 CoA_db/
-CoA_Docs/
 CoA_xltm/
 /QCS_DB/*
 !/QCS_DB/qcs_common.db
@@ -387,4 +389,7 @@ CoA_xltm/
 !/QCS_DB/qcs_message.db
 QCS_xltm/
 PDFS/
+PDF_FILES/
+/OUTPUT/*
+!/OUTPUT/MSDS_INVENTORY/
 verify-binDebug/

@@ -334,6 +334,7 @@ namespace QCS
                 var revisionNo = Value(doc, "RevisionNumberBox").Trim();
                 var revisionDate = Value(doc, "RevisionDateBox").Trim();
                 var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(doc.FilePath)));
+                MsdsLedgerConfirmLock.ThrowIfLocked();
                 using var tx = db.BeginTransaction();
                 RequireMatchingMaterialType(db, tx, doc.MaterialType, gracoCode);
                 var pendingRevision = GetPendingRevision(db, tx);

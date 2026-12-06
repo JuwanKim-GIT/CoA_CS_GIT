@@ -913,6 +913,7 @@ namespace QCS
        var pendingAuditRevision=MsdsDbRegistration.GetPendingRevisionForAudit();
        var masterColumns=GetDbColumns(conn,"msds_mstr");
        var detailColumns=GetDbColumns(conn,"msds_comp_dtl");
+       MsdsLedgerConfirmLock.ThrowIfLocked();
        using var tx=conn.BeginTransaction();
        if (IsLedgerConfirmed(conn, id, tx)) throw new InvalidOperationException("대장에 확정된 MSDS는 저장할 수 없습니다.");
        var beforeMaster=ReadAuditMaster(conn,tx,id);
@@ -1084,6 +1085,7 @@ namespace QCS
      using var connection = new SqliteConnection(builder.ToString());
      connection.Open();
      using (var pragma = connection.CreateCommand()) { pragma.CommandText = "PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;"; pragma.ExecuteNonQuery(); }
+     MsdsLedgerConfirmLock.ThrowIfLocked();
      using (var transaction = connection.BeginTransaction())
      {
       string[] statements = {

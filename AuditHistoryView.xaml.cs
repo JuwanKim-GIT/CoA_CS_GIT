@@ -167,12 +167,19 @@ namespace QCS
             if (path == null || !File.Exists(path))
             {
                 SetStatus($"서버 미보관: {name}");
+                MessageBox.Show($"확정된 대장 원본 파일을 찾을 수 없습니다.\n파일명: {name}", "대장 출력", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (revision.IsCancelled)
                 MessageBox.Show($"REV {revision.Number:D4} 취소본을 엽니다.", "대장 출력", MessageBoxButton.OK, MessageBoxImage.Information);
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-            SetStatus($"{(revision.IsCancelled ? "취소본 · " : "")}{(local ? "로컬 저장본" : "확정 대장")}: {path}");
+            // 확정 대장 원본 변조를 막기 위해 임시 폴더에 읽기 전용 사본을 만들어 연다.
+            string viewDir = Path.Combine(Path.GetTempPath(), "QCS_LedgerView_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(viewDir);
+            string viewCopy = Path.Combine(viewDir, name);
+            File.Copy(path, viewCopy, true);
+            try { File.SetAttributes(viewCopy, File.GetAttributes(viewCopy) | FileAttributes.ReadOnly); } catch { }
+            Process.Start(new ProcessStartInfo(viewCopy) { UseShellExecute = true });
+            SetStatus($"{(revision.IsCancelled ? "취소본 · " : "")}{(local ? "로컬 저장본" : "확정 대장")} (읽기 전용 사본 열기): {name}");
         }
 
         private static Dictionary<long, (string When, string User, string Reason)> ReadCancellations(SqliteConnection db)
@@ -889,9 +896,17 @@ namespace QCS
             {
                 File.Copy(rmSource, rmTemp);
                 File.Copy(fgSource, fgTemp);
+                if (overwrite)
+                {
+                    if (File.Exists(rmPath)) try { File.SetAttributes(rmPath, File.GetAttributes(rmPath) & ~FileAttributes.ReadOnly); } catch { }
+                    if (File.Exists(fgPath)) try { File.SetAttributes(fgPath, File.GetAttributes(fgPath) & ~FileAttributes.ReadOnly); } catch { }
+                }
                 File.Move(rmTemp, rmPath, overwrite);
                 publishedRm = true;
                 File.Move(fgTemp, fgPath, overwrite);
+                // 확정 대장 원본 실수 덮어쓰기 방지를 위해 읽기 전용 속성 부여
+                try { File.SetAttributes(rmPath, File.GetAttributes(rmPath) | FileAttributes.ReadOnly); } catch { }
+                try { File.SetAttributes(fgPath, File.GetAttributes(fgPath) | FileAttributes.ReadOnly); } catch { }
             }
             catch (Exception original)
             {
@@ -1140,6 +1155,7 @@ namespace QCS
 
         private void ConfirmLedger(Revision selected)
         {
+            string lockToken = "";
             try
             {
                 if (selected.Number != ReadPendingRevision())
@@ -1148,6 +1164,13 @@ namespace QCS
                     SetStatus("진행 중인 REV가 변경되었습니다. 다시 선택해 주세요.");
                     return;
                 }
+                string actorName = (Window.GetWindow(this) as MainWindow)?.GetCurrentUser()?.Name ?? Environment.UserName;
+                while (!MsdsLedgerConfirmLock.TryAcquire(actorName, selected.Number, TimeSpan.FromMinutes(3), out lockToken, out string busyMsg))
+                {
+                    if (!MsdsLedgerConfirmLock.ShowRetryCancelDialog(busyMsg)) return;
+                }
+
+                string snapshot = ReadMsdsSnapshot();
                 var rm = ReadInventory("RM", true);
                 var fg = ReadInventory("FG", true);
                 var basis = FindComparisonRevision(selected.Number);
@@ -1155,12 +1178,31 @@ namespace QCS
                 DateTime confirmedOn = DateTime.Today;
                 bool localTemplate = OpenInventoryWorkbooks(rm, fg, selected.Number, confirmedOn, basis,
                     true, CanUseLocalLedgerPaths, out string? savedDirectory, out bool localOutput,
-                    beforeSaveToOutput: () => ConfirmRevision(selected.Number, confirmedOn));
+                    beforeSaveToOutput: () => ConfirmRevision(selected.Number, confirmedOn, snapshot));
                 LoadRevisions();
                 SetStatus($"REV {selected.Number:D4} 개정 확정 완료. RM {rm.Count}행, FG {fg.Count}행 저장." +
                     $"{(localTemplate ? " (로컬 템플릿 사용)" : "")} {(localOutput ? "로컬 저장: " : "")}{savedDirectory}");
             }
             catch (Exception ex) { ShowError("개정 확정 실패", new InvalidOperationException(DatabaseManager.FormatDbError(ex), ex)); }
+            finally { MsdsLedgerConfirmLock.Release(lockToken); }
+        }
+
+        private static string ReadMsdsSnapshot(SqliteConnection? existingConn = null, SqliteTransaction? tx = null)
+        {
+            bool owns = existingConn == null;
+            var db = existingConn ?? new SqliteConnection(DatabaseManager.GetConnectionString("msds"));
+            try
+            {
+                if (owns) db.Open();
+                using var cmd = db.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = @"SELECT COUNT(*), COALESCE(MAX(msds_msds_id), 0), COALESCE(SUM(CASE WHEN COALESCE(msds_is_latest,'')='Y' THEN 1 ELSE 0 END), 0)
+                    FROM msds_mstr WHERE COALESCE(msds_is_deleted, 0) = 0";
+                using var r = cmd.ExecuteReader();
+                r.Read();
+                return $"{r.GetInt64(0)}|{r.GetInt64(1)}|{r.GetInt64(2)}";
+            }
+            finally { if (owns) db.Dispose(); }
         }
 
         private bool ConfirmExportSummary(long revision, Revision? basis, List<InventoryLine> rm, List<InventoryLine> fg)
@@ -1245,8 +1287,11 @@ namespace QCS
                 FontFamily = new System.Windows.Media.FontFamily("Consolas"), FontSize = 12,
                 Padding = new Thickness(8, 6, 8, 6), Background = soft, BorderBrush = line, Foreground = ink
             });
-            content.Children.Add(new TextBlock { Text = "MSDS 등록·관리 작업이 모두 끝났는지 확인해 주세요.",
-                Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap, Foreground = muted });
+            var timerText = new TextBlock { Text = "개정 확정 진행 중 (타 PC MSDS 저장 제한 · 남은 시간 03:00)",
+                Margin = new Thickness(0, 12, 0, 0), FontWeight = FontWeights.SemiBold, Foreground = Color(180, 35, 50) };
+            content.Children.Add(timerText);
+            content.Children.Add(new TextBlock { Text = "MSDS 등록·관리 작업이 모두 끝났는지 확인해 주세요. 3분이 지나면 창이 자동으로 닫힙니다.",
+                Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap, Foreground = muted });
 
             var buttons = new StackPanel { Margin = new Thickness(0, 18, 0, 0),
                 Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
@@ -1264,7 +1309,23 @@ namespace QCS
                 Background = System.Windows.Media.Brushes.White, ShowInTaskbar = false,
                 SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = ResizeMode.NoResize, Content = content };
-            save.Click += (_, _) => dialog.DialogResult = true;
+            int remainingSeconds = 180;
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            timer.Tick += (_, _) =>
+            {
+                remainingSeconds--;
+                if (remainingSeconds <= 0)
+                {
+                    timer.Stop();
+                    dialog.DialogResult = false;
+                    dialog.Close();
+                    return;
+                }
+                timerText.Text = $"개정 확정 진행 중 (타 PC MSDS 저장 제한 · 남은 시간 {remainingSeconds / 60:D2}:{remainingSeconds % 60:D2})";
+            };
+            dialog.Closed += (_, _) => timer.Stop();
+            save.Click += (_, _) => { timer.Stop(); dialog.DialogResult = true; };
+            timer.Start();
             return dialog.ShowDialog() == true;
         }
 
@@ -1281,7 +1342,7 @@ namespace QCS
             return values[0];
         }
 
-        private void ConfirmRevision(long rev, DateTime date)
+        private void ConfirmRevision(long rev, DateTime date, string expectedSnapshot)
         {
             // Attach Common DB to the MSDS connection and keep both writes in one SQLite transaction.
             // A second confirmation is required before this method is called.
@@ -1324,6 +1385,8 @@ namespace QCS
                         if (Convert.ToInt64(verify.ExecuteScalar()) != 1)
                             throw new InvalidOperationException("진행중 REV가 변경되어 개정을 중단했습니다.");
                     }
+                    if (!string.Equals(ReadMsdsSnapshot(db, tx), expectedSnapshot, StringComparison.Ordinal))
+                        throw new InvalidOperationException("확정 처리 중 다른 사용자가 MSDS를 등록·수정했습니다. 최신 내용으로 다시 확인 후 진행해 주세요.");
                     using (var insert = db.CreateCommand())
                     {
                         insert.Transaction = tx;
