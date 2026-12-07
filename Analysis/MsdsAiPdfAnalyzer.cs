@@ -34,13 +34,17 @@ namespace QCS.Analysis
 
         private readonly string _apiKey;
         private readonly string _model;
+        private readonly Action<string>? _progress;
 
-        public MsdsAiPdfAnalyzer(string apiKey, string model)
+        public MsdsAiPdfAnalyzer(string apiKey, string model) : this(apiKey, model, null) { }
+
+        internal MsdsAiPdfAnalyzer(string apiKey, string model, Action<string>? progress)
         {
             if (string.IsNullOrWhiteSpace(apiKey)) throw new ArgumentException("API Key가 비어 있습니다.");
             if (string.IsNullOrWhiteSpace(model)) throw new ArgumentException("AI 모델이 비어 있습니다.");
             _apiKey = apiKey.Trim();
             _model = model.Trim();
+            _progress = progress;
         }
 
         public async Task<MsdsAnalysisResult> AnalyzeAsync(string pdfPath, CancellationToken ct = default)
@@ -84,6 +88,7 @@ namespace QCS.Analysis
             // through the existing direct-PDF analysis path instead of feeding bad text to AI.
             if (LooksLikeBrokenKorean(fullText))
             {
+                _progress?.Invoke("텍스트가 깨져 PDF 원본으로 AI 원추출을 진행합니다.");
                 var direct = await AnalyzeAsync(pdfPath, ct);
                 direct.Warnings.Add("로컬 PDF 텍스트 문자 매핑 이상 감지: PDF 원본 직접 분석으로 전환");
                 return direct;
@@ -117,6 +122,7 @@ namespace QCS.Analysis
                 var missing = expected.Where(c => !result.Ingredients.Any(i => string.Equals(i.CasNumber?.Trim(), c, StringComparison.Ordinal))).ToArray();
                 if (missing.Length > 0)
                 {
+                    _progress?.Invoke($"누락된 구성성분 {missing.Length}건을 확인하기 위해 AI 원추출을 다시 요청합니다.");
                     // Retry once with explicit missing CAS identifiers, not previous document values.
                     var retryInput = new object[] { new { role = "user", content = new object[] { new { type = "input_text", text = prompt + "\nReturn the COMPLETE document result. Section 3 includes these CAS identifiers; do not omit them: " + string.Join(", ", expected) + "\n" + fullText } } } };
                     MsdsAnalysisResult retry;
@@ -195,7 +201,16 @@ namespace QCS.Analysis
             using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/responses");
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
             request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-            using var response = await Client.SendAsync(request, attemptCts.Token);
+            var responseTask = Client.SendAsync(request, attemptCts.Token);
+            if (_progress != null)
+            {
+                using var noticeCts = CancellationTokenSource.CreateLinkedTokenSource(attemptCts.Token);
+                var notice = Task.Delay(TimeSpan.FromSeconds(10), noticeCts.Token);
+                if (await Task.WhenAny(responseTask, notice) == notice && notice.IsCompletedSuccessfully && !responseTask.IsCompleted)
+                    _progress("AI 원추출 응답을 기다리는 중입니다.");
+                noticeCts.Cancel();
+            }
+            using var response = await responseTask;
             string responseBody = await response.Content.ReadAsStringAsync(attemptCts.Token);
             return (response.IsSuccessStatusCode, (int)response.StatusCode, responseBody);
         }
@@ -206,33 +221,44 @@ namespace QCS.Analysis
             int statusCode = 0;
             bool ok = false;
 
+            ct.ThrowIfCancellationRequested();
+            _progress?.Invoke("AI 원추출을 요청하고 응답을 기다리는 중입니다.");
             for (int attempt = 0; attempt <= MaxRetries; attempt++)
             {
                 ct.ThrowIfCancellationRequested();
                 bool sentTemperature = !NoTemperatureModels.ContainsKey(_model);
+                string retryReason;
                 try
                 {
                     (ok, statusCode, responseBody) = await PostResponsesAsync(BuildPayload(input, includeTemperature: sentTemperature), ct);
                     if (!ok && sentTemperature && statusCode == 400 && responseBody.Contains("temperature", StringComparison.OrdinalIgnoreCase))
                     {
                         NoTemperatureModels[_model] = 1;
+                        _progress?.Invoke("모델에 맞는 요청 설정으로 AI 원추출을 다시 요청합니다.");
                         (ok, statusCode, responseBody) = await PostResponsesAsync(BuildPayload(input, includeTemperature: false), ct);
                     }
                     if (ok) break;
                     if (!IsTransientStatus(statusCode) || attempt == MaxRetries)
                         throw new InvalidOperationException($"AI API 오류 {statusCode}: {SafeError(responseBody).Replace(_apiKey, "[REDACTED]")}");
+                    retryReason = statusCode == 429 ? "요청 한도 초과" : "AI 서비스 일시 오류";
                 }
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                 {
                     if (attempt == MaxRetries)
                         throw new InvalidOperationException($"AI API 응답 시간 초과 ({(int)AttemptTimeout.TotalSeconds}초, {MaxRetries + 1}회 시도)");
+                    retryReason = "응답 시간 초과";
                 }
                 catch (HttpRequestException ex)
                 {
                     if (attempt == MaxRetries)
                         throw new InvalidOperationException($"AI API 네트워크 오류 ({MaxRetries + 1}회 시도): {ex.Message}");
+                    retryReason = "네트워크 연결 오류";
                 }
-                await Task.Delay(TimeSpan.FromSeconds(3 * (attempt + 1)), ct);
+                int retry = attempt + 1;
+                int waitSeconds = 3 * retry;
+                _progress?.Invoke($"{retryReason}로 {waitSeconds}초 후 AI 원추출 {retry}차 재시도 예정입니다.");
+                await Task.Delay(TimeSpan.FromSeconds(waitSeconds), ct);
+                _progress?.Invoke($"AI 원추출 {retry}차 재시도 중입니다.");
             }
 
             using var envelope = JsonDocument.Parse(responseBody);

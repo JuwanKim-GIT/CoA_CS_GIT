@@ -847,7 +847,7 @@ namespace QCS
                 int count = await MsdsNaturalInstructionEngine.ApplyAsync(item.Unified, item.FullPath, item.MaterialType, key, model,
                     ((Window.GetWindow(this) as MainWindow)?.GetCurrentUser() ?? StartupUserService.FindCurrentUser())?.WindowsId ?? Environment.UserName,
                     UnifiedFields.ToDictionary(x => x.Ui, x => x.Field), CanRegister,
-                    message => LogList.Items.Insert(0, $"{DateTime.Now:HH:mm:ss}  {item.FileName}: {message}"), ct, progress, ghsOnly);
+                    message => LogAnalysis(item, message), ct, progress, ghsOnly);
                 if (count > 0) LogList.Items.Insert(0, $"{DateTime.Now:HH:mm:ss}  {item.FileName}: 자연어 교정 {count}건 (검증 필요)");
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -857,6 +857,9 @@ namespace QCS
                 PublishStatus("자연어 교정 실패: 원본 분석 결과 확인 필요");
             }
         }
+
+        private void LogAnalysis(PdfItem item, string message) =>
+            LogList.Items.Insert(0, $"{DateTime.Now:HH:mm:ss}  {item.FileName}: {message}");
 
         private static bool IsNaturalTargetEnabled(string type)
         {
@@ -1445,7 +1448,6 @@ namespace QCS
                 LogList.Items.Insert(0, $"{DateTime.Now:HH:mm:ss}  AI PDF 분석 시작 ({aiTargets.Length}건, {model})");
                 try
                 {
-                    var analyzer = new MsdsAiPdfAnalyzer(apiKey, model);
                     foreach (var item in aiTargets)
                     {
                         if (_analysisCts!.IsCancellationRequested) break;
@@ -1455,21 +1457,28 @@ namespace QCS
                         try
                         {
                             ReportAnalysisProgress(aiProcessed, aiTargets.Length, 0, $"{item.GracoCode} · AI 원추출");
+                            LogAnalysis(item, "PDF 원본으로 AI 원추출을 시작합니다.");
+                            var analyzer = new MsdsAiPdfAnalyzer(apiKey, model, message =>
+                            {
+                                LogAnalysis(item, message);
+                                ReportAnalysisProgress(aiProcessed, aiTargets.Length, 0, $"{item.GracoCode} · {message}");
+                            });
                             var aiResult = verbatim
                                 ? await MsdsVerbatimExtractor.AnalyzeAsync(analyzer, item.FullPath,
                                     null, false, _analysisCts!.Token)
                                 : await analyzer.AnalyzeAsync(item.FullPath, _analysisCts!.Token);
                             InitializeUnifiedMemory(item, aiResult);
                             ReportAnalysisProgress(aiProcessed, aiTargets.Length, 0.4, $"{item.GracoCode} · AI 원추출 완료");
+                            LogAnalysis(item, "AI 원추출 완료. 분석 결과를 검토합니다.");
                             if (!verbatim && EnableAiLearning && CanApplyAiLearning())
                             {
                                 ApplySameDocumentLearning(item, aiResult);
                                 await ApplySimilarDocumentLearningAsync(item, aiResult, _analysisCts!.Token);
                             }
                             await ApplyNaturalInstructionsAsync(item, apiKey, model, _analysisCts!.Token,
-                                (completed, total, field) => ReportAnalysisProgress(aiProcessed, aiTargets.Length,
-                                    0.4 + 0.5 * completed / total,
-                                    $"{item.GracoCode} · 교정 {completed}/{total} · {field}"), ghsOnly: verbatim);
+                                (started, total, field) => ReportAnalysisProgress(aiProcessed, aiTargets.Length,
+                                    0.4 + 0.5 * started / total,
+                                    $"{item.GracoCode} · 교정 {started + 1}/{total} · {field}"), ghsOnly: verbatim);
                             if (verbatim)
                                 foreach (var warning in aiResult.Warnings)
                                     LogList.Items.Insert(0, $"{item.FileName}: {warning}");
@@ -1532,7 +1541,6 @@ namespace QCS
                 LogList.Items.Insert(0, $"{DateTime.Now:HH:mm:ss}  C# + AI 전체 텍스트 분석 시작 ({targetsHybrid.Length}건, {model})");
                 try
                 {
-                    var analyzer = new MsdsAiPdfAnalyzer(apiKey, model);
                     foreach (var item in targetsHybrid)
                     {
                         if (_analysisCts!.IsCancellationRequested) break;
@@ -1547,20 +1555,27 @@ namespace QCS
                                 throw new InvalidOperationException("PDF에 추출 가능한 텍스트가 없습니다. (OCR 미지원)");
                             LogList.Items.Insert(0, $"{DateTime.Now:HH:mm:ss}  {item.FileName}: {extracted.PageCount}페이지, 텍스트 {extracted.FullText.Length:N0}자 → AI 전달");
                             ReportAnalysisProgress(processedHybrid, targetsHybrid.Length, 0.1, $"{item.GracoCode} · AI 원추출");
+                            LogAnalysis(item, "PDF에서 읽은 텍스트로 AI 원추출을 시작합니다.");
+                            var analyzer = new MsdsAiPdfAnalyzer(apiKey, model, message =>
+                            {
+                                LogAnalysis(item, message);
+                                ReportAnalysisProgress(processedHybrid, targetsHybrid.Length, 0.1, $"{item.GracoCode} · {message}");
+                            });
                             var aiResult = verbatim
                                 ? await MsdsVerbatimExtractor.AnalyzeAsync(analyzer, item.FullPath, extracted, true, _analysisCts.Token)
                                 : await analyzer.AnalyzeTextAsync(item.FullPath, extracted.FullText, _analysisCts.Token);
                             InitializeUnifiedMemory(item, aiResult);
                             ReportAnalysisProgress(processedHybrid, targetsHybrid.Length, 0.4, $"{item.GracoCode} · AI 원추출 완료");
+                            LogAnalysis(item, "AI 원추출 완료. 분석 결과를 검토합니다.");
                             if (!verbatim && EnableAiLearning && CanApplyAiLearning())
                             {
                                 ApplySameDocumentLearning(item, aiResult);
                                 await ApplySimilarDocumentLearningAsync(item, aiResult, _analysisCts!.Token);
                             }
                             await ApplyNaturalInstructionsAsync(item, apiKey, model, _analysisCts!.Token,
-                                (completed, total, field) => ReportAnalysisProgress(processedHybrid, targetsHybrid.Length,
-                                    0.4 + 0.5 * completed / total,
-                                    $"{item.GracoCode} · 교정 {completed}/{total} · {field}"), ghsOnly: verbatim);
+                                (started, total, field) => ReportAnalysisProgress(processedHybrid, targetsHybrid.Length,
+                                    0.4 + 0.5 * started / total,
+                                    $"{item.GracoCode} · 교정 {started + 1}/{total} · {field}"), ghsOnly: verbatim);
                             if (verbatim)
                                 foreach (var warning in aiResult.Warnings)
                                     LogList.Items.Insert(0, $"{item.FileName}: {warning}");
@@ -1882,16 +1897,18 @@ namespace QCS
             if (separator > 0 && message.Substring(0, separator).Contains(".pdf", StringComparison.OrdinalIgnoreCase))
             { file = message.Substring(0, separator); message = message.Substring(separator + 2).Trim(); }
             string stage = "작업 기록", result = "안내";
-            if (message.Contains("학습", StringComparison.OrdinalIgnoreCase)) stage = "교정학습";
+            if (message.Contains("교정", StringComparison.OrdinalIgnoreCase) || message.Contains("학습", StringComparison.OrdinalIgnoreCase)) stage = "교정학습";
             else if (message.Contains("AI", StringComparison.OrdinalIgnoreCase) || message.Contains("하이브리드")) stage = "AI 분석";
             else if (message.Contains("텍스트") || message.Contains("페이지")) stage = "PDF 읽기";
             else if (message.Contains("성분") || message.Contains("CAS")) stage = "구성성분 분석";
             else if (message.Contains("PDF") || message.Contains("목록")) stage = "파일 관리";
-            if (message.Contains("실패") || message.Contains("오류")) result = "실패";
+            if (message.Contains("재시도") || message.Contains("다시 요청")) result = "재시도";
+            else if (message.Contains("실패") || message.Contains("오류")) result = "실패";
             else if (message.Contains("중지") || message.Contains("취소")) result = "중지/취소";
+            else if (message.Contains("기다리는 중")) result = "응답 대기";
+            else if (message.Contains("시작")) result = "시작";
             else if (message.Contains("반영") || message.Contains("적용")) result = "적용";
             else if (message.Contains("종료") || message.Contains("완료") || message.Contains("추출") || message.Contains("전달")) result = "성공";
-            else if (message.Contains("시작")) result = "시작";
             else if (message.Contains("제외") || message.Contains("건너")) result = "건너뜀";
             message = message.Replace("(검증 필요)", "(원문 확인 필요)").Replace("S03 학습", "유사 문서(S03) 교정학습")
                 .Replace("S01~S06 유사 PDF 학습", "유사 문서 교정학습").Replace("AI 추출", "AI 분석으로 추출한 항목")

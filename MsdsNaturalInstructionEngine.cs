@@ -186,7 +186,7 @@ internal static class MsdsNaturalInstructionEngine
     {
         if (!authorized()) { log("자연어 교정 미적용: MSDS 등록 권한 없음"); return 0; }
         bool enabled = trial != null || Enabled(type);
-        log($"AI 교정 적용 설정: {type} / {(enabled ? "YES" : "NO 또는 미등록")}");
+        log($"AI 교정 설정 ({(type == "FG" ? "제품" : type == "RM" ? "원료" : type)}): {(enabled ? "적용" : "비활성 또는 미등록")}");
         if (!enabled) return 0;
         log("자연어 교정 시작");
         var supplier = memory.Basic("SupplierNameBox")?.ValueAi ?? "";
@@ -246,8 +246,18 @@ internal static class MsdsNaturalInstructionEngine
             var history = new List<MsdsUnifiedMemory.NaturalStep>();
             if (!authorized() || (trial == null && !Enabled(type))) return (changed, history);
             int ruleIndex = Interlocked.Increment(ref started) - 1;
-            progress?.Invoke(ruleIndex, rules.Count, memory.Rows.FirstOrDefault(r => Eq(r.FieldCode, rule.Field) ||
-                (aliases.TryGetValue(r.FieldCode, out var fieldAlias) && Eq(fieldAlias, rule.Field)))?.FieldName ?? rule.Field);
+            string fieldLabel = memory.Rows.FirstOrDefault(r => Eq(r.FieldCode, rule.Field) ||
+                (aliases.TryGetValue(r.FieldCode, out var fieldAlias) && Eq(fieldAlias, rule.Field)))?.FieldName
+                ?? $"교정 지침 #{rule.Id}";
+            string stageLabel = rule.Kind switch
+            {
+                "EXTRACTION" => "원문 재추출",
+                "NORMALIZATION" => "값 표준화",
+                "FORMAT" => "표기 형식 정리",
+                _ => "교정"
+            };
+            string instructionLabel = $"{fieldLabel} · {stageLabel}";
+            progress?.Invoke(ruleIndex, rules.Count, instructionLabel);
             bool extract = rule.Kind == "EXTRACTION";
             bool ghs = IsGhsRule(rule);
             string field = CanonicalField(rule.Field).ToLowerInvariant();
@@ -306,11 +316,11 @@ internal static class MsdsNaturalInstructionEngine
 
             if (rows.Length == 0)
             {
-                log(history.Count == 0 ? $"지침 {rule.Field}: 대상 값 없음"
-                    : $"지침 {rule.Field} ({rule.Kind}) 실행 완료: {changed}건 변경");
+                log(history.Count == 0 ? $"자연어 교정 · {instructionLabel}: 대상 값 없음"
+                    : $"자연어 교정 · {instructionLabel} 완료: {changed}건 변경");
                 return (changed, history);
             }
-            log($"지침 {rule.Field} ({rule.Kind}) 시작: {rows.Length}건");
+            log($"자연어 교정 · {instructionLabel} 시작: {rows.Length}건");
             var prior = rows.Select(r => r.FinalValue).ToArray();
             var outcomes = new string[rows.Length];
             var errors = new string?[rows.Length];
@@ -358,10 +368,12 @@ internal static class MsdsNaturalInstructionEngine
             string responseBody = "";
             int statusCode = 0;
             bool ok = false;
+            log($"자연어 교정 · {instructionLabel}: AI 응답을 기다리는 중입니다.");
             for (int attempt = 0; attempt <= 2; attempt++)
             {
                 ct.ThrowIfCancellationRequested();
                 bool sentTemp = !NoTemperatureModels.ContainsKey(model);
+                string retryReason;
                 using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 attemptCts.CancelAfter(TimeSpan.FromSeconds(120));
                 try
@@ -376,6 +388,7 @@ internal static class MsdsNaturalInstructionEngine
                     if (!ok && sentTemp && statusCode == 400 && responseBody.Contains("temperature", StringComparison.OrdinalIgnoreCase))
                     {
                         NoTemperatureModels[model] = 1;
+                        log($"자연어 교정 · {instructionLabel}: 모델에 맞는 설정으로 다시 요청합니다.");
                         using var retryReq = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/responses");
                         retryReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
                         retryReq.Content = new StringContent(JsonSerializer.Serialize(BuildPayload(model, content, false)), Encoding.UTF8, "application/json");
@@ -387,16 +400,23 @@ internal static class MsdsNaturalInstructionEngine
                     if (ok) break;
                     if (statusCode is not (429 or 500 or 502 or 503 or 504) || attempt == 2)
                         throw new InvalidOperationException($"자연어 교정 API 오류 {statusCode}");
+                    retryReason = statusCode == 429 ? "요청 한도 초과" : "AI 서비스 일시 오류";
                 }
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                 {
                     if (attempt == 2) throw new InvalidOperationException("자연어 교정 API 응답 시간 초과");
+                    retryReason = "응답 시간 초과";
                 }
                 catch (HttpRequestException ex)
                 {
                     if (attempt == 2) throw new InvalidOperationException($"자연어 교정 API 네트워크 오류: {ex.Message}");
+                    retryReason = "네트워크 연결 오류";
                 }
-                await Task.Delay(TimeSpan.FromSeconds(3 * (attempt + 1)), ct);
+                int retry = attempt + 1;
+                int waitSeconds = 3 * retry;
+                log($"자연어 교정 · {instructionLabel}: {retryReason}로 {waitSeconds}초 후 {retry}차 재시도 예정입니다.");
+                await Task.Delay(TimeSpan.FromSeconds(waitSeconds), ct);
+                log($"자연어 교정 · {instructionLabel}: {retry}차 재시도 중입니다.");
             }
             using var envelope = JsonDocument.Parse(responseBody);
             var root = envelope.RootElement;
@@ -495,7 +515,7 @@ internal static class MsdsNaturalInstructionEngine
             catch (Exception ex)
             {
                 for(int i=0;i<rows.Length;i++) if(outcomes[i]=="FAILED") errors[i]=ex.Message;
-                log($"지침 {rule.Field} 실패: {ex.Message}");
+                log($"자연어 교정 · {instructionLabel} 실패: {ex.Message}");
             }
             for(int i=0;i<rows.Length;i++)
                 history.Add(new MsdsUnifiedMemory.NaturalStep(rows[i],rule.Id,rule.Version,rule.Text,rule.Kind,rule.Sequence,
@@ -503,7 +523,7 @@ internal static class MsdsNaturalInstructionEngine
             if (ghs)
                 foreach (var step in history.Where(step => step.Status == "INSUFFICIENT"))
                     log($"GHS 그림문자 인식 결과 없음: {step.Error}");
-            log($"자연어 지침 {rule.Field} ({rule.Kind}) 실행 완료: {changed}건 변경");
+            log($"자연어 교정 · {instructionLabel} 완료: {changed}건 변경");
             return (changed, history);
         }
     }

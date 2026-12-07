@@ -383,10 +383,6 @@ CoA_csv/
 CoA_db/
 CoA_xltm/
 /QHS_DB/*
-!/QHS_DB/qhs_common.db
-!/QHS_DB/qhs_coa.db
-!/QHS_DB/qhs_msds.db
-!/QHS_DB/qhs_message.db
 QHS_xltm/
 PDFS/
 PDF_FILES/

@@ -947,7 +947,7 @@ namespace QCS
             };
             btnArchive.Click += (s,e) => {
                 if (!confirmDiscard()) return;
-                var win = new TestResultArchiveWindow(txtBatch.Text.Trim(),txtPart.Text.Trim(),dateFrom.SelectedDate,dateTo.SelectedDate, _readOnly) { Owner = Window.GetWindow(this) };
+                var win = new TestResultArchiveWindow(txtBatch.Text.Trim(), dateFrom.SelectedDate, dateTo.SelectedDate, _readOnly) { Owner = Window.GetWindow(this) };
                 win.ShowDialog(); if (win.Restored) { skipDiscardOnce = true; ActionSearch(); } else refreshArchiveCount();
             };
             btnMoveArchive.Click += (s,e) => {

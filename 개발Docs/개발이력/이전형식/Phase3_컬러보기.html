@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QHS Phase 3 개발이력</title>
+<style>
+  body { margin: 0; background: #fff; color: #172033; font: 16px/1.7 "Malgun Gothic", system-ui, sans-serif; }
+  main { max-width: 1050px; margin: auto; padding: 2rem clamp(1rem, 5vw, 3rem) 4rem; }
+  nav { margin-bottom: 1rem; font-size: 0.9rem; }
+  h1, h2, h3 { line-height: 1.4; }
+  h2 { margin-top: 2rem; border-bottom: 1px solid #d9dfe8; padding-bottom: 0.35rem; }
+  h3 { margin-top: 0; }
+  .phase-history-entry { border-left: 3px solid currentColor; padding-left: 1rem; margin: 1.35rem 0; overflow-x: auto; }
+  .phase-history-entry * { color: inherit !important; }
+  table { border-collapse: collapse; min-width: 60%; }
+  th, td { border: 1px solid #d9dfe8; padding: .3rem .55rem; text-align: left; }
+  th { background: #f4f6f9; }
+  code { overflow-wrap: anywhere; }
+  :target { scroll-margin-top: 1rem; }
+</style>
+</head>
+<body><main>
+<nav aria-label="문서 원본"><a href="Phase3_3차테스트준비_261203.md">Markdown 원본</a></nav>
+<h1 id="phase-3-20261203">Phase 3: 20261203 -</h1>
+<style>
+.phase-history-entry * {
+  color: inherit !important;
+}
+</style>
+<p>3차 사용자 테스트 준비</p>
+<p><a href="./Phase2_%EC%85%80%ED%94%84%ED%85%8C%EC%8A%A4%ED%8A%B8_261201.md">Phase 2 개발이력</a> · 2026-12-02에 2차 사용자 테스트 실행본 전달</p>
+<p>상태 구분 · <span style="color: #7C3AED">협의 중</span> · <span style="color: #876000">수정 대기</span> · <span style="color: #1D4ED8">진행 중</span> · <span style="color: #C2410C">검증 대기</span> · <span style="color: #15803D">완료</span> · <span style="color: #64748B">보류</span></p>
+<h2 id="coa">1. CoA 발행</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="1-1">1-1</h3>
+<p><strong>261203 · CoA 발행 및 Archive Batch 지원</strong> · 완료</p>
+<ul>
+<li>임시 Excel을 만든 뒤 DB 저장이 성공하면 최종 출력 폴더로 복사하고 Excel을 최대화해 엽니다.</li>
+<li>Archive에만 있는 Batch는 <code>Archived Batch</code> 경고를 표시하고 시험 결과와 Excel 출력에 사용합니다. 검증 그리드의 선택 행에서 <code>Valid</code>와 <code>Error MSG</code>를 흰 글자로 표시합니다.</li>
+<li><strong>사용자 테스트</strong>. 사내 공유 DB에서 두 PC의 동시 채번 <code>301/302</code>를 확인했습니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="1-2">1-2</h3>
+<p><strong>261206 · CoA New 속도 개선</strong> · 완료</p>
+<ul>
+<li>발행 화면의 <code>EnsurePt2PartLtrimIndex</code>에서 인덱스 미존재 시 자동 생성합니다.</li>
+<li>로컬·네트워크 참조 DB 인덱스와 성능 문제는 <a href="#29-6">29-6</a> 참조. 빌드 오류 0건을 확인했습니다.</li>
+</ul>
+</div>
+<h2 id="testresult">2. TestResult 관리</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="2-1">2-1</h3>
+<p><strong>261203 · 조회·일괄 등록·Archive 개선</strong> · 완료</p>
+<ul>
+<li>1,000건 단위 비동기 조회와 페이지 이동, <code>Ctrl+PageUp / PageDown</code>, 로딩 중 조작 제한, 조회 후 그리드 포커스 복원을 적용했습니다. Batch는 접두어 검색입니다. Batch/No 인덱스는 <a href="#29-2">29-2</a> 참조.</li>
+<li><strong>일괄 등록</strong> · 모니터 작업 영역에 맞춰 창과 열 너비를 조정했습니다. Archive에 있는 Batch/No 중복은 저장을 차단하고 <code>Batch No</code> 열과 오류 사유를 강조합니다.</li>
+<li><strong>Archive</strong> · 조회 경로에서 불필요한 테이블 생성 확인을 줄이고 이관·복원 실패 시 상태와 잠금 오류를 한글로 표시합니다.</li>
+<li><strong>사용자 테스트</strong>. 사내 공유 DB에서 5,000건 Archive 이관과 일괄 등록 동시 쓰기, 잠금 안내, 롤백과 재시도를 확인했습니다. 회사 환경에서 체감 속도는 추가 관찰 대상입니다.</li>
+<li>Excel 배열 출력과 공통 잠금 안내는 <a href="#29-2">29-2</a> 참조.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="2-2">2-2</h3>
+<p><strong>261206 · 3차 테스트 1차 수정</strong> · 완료</p>
+<ul>
+<li>Archive 복원·이관 작업 중 창 조작을 비활성화하고 대기 커서를 표시하며, 창을 닫을 수 없게 했습니다.</li>
+<li>TestResult 엑셀은 조회 조건에 맞는 전체 데이터를 비동기로 조회하고 10,000행 단위 배열로 출력합니다.</li>
+<li>3차 테스트 1차 수정 관련 소스는 <code>TestResultArchiveWindow.cs</code>, <code>TestResultListView.xaml.cs</code>입니다.</li>
+<li>같은 차수의 MSDS 등록·관리와 대장 변경은 <a href="#4-2">4-2</a>, <a href="#6-3">6-3</a>, <a href="#9-4">9-4</a>, <a href="#29-6">29-6</a> 참조. 빌드 오류 0건을 확인했습니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="2-3">2-3</h3>
+<p><strong>261207 · 아카이브 화면·그리드·페이지 이동 통일</strong> · 검증 대기</p>
+<ul>
+<li><strong>요청</strong> · 이관창과 조회창의 화면 구성을 맞추고 색으로 구분합니다. 기존 상세 그리드와 TestResult 관리 방식의 페이지 이동을 사용합니다.</li>
+<li><strong>처리</strong> · 이관창은 연한 황색, 조회창은 연한 청색으로 구분했습니다. 열 순서는 Batch No, No, Chara, UOM, first, last, ltol, utol, part, mf date, 등록일·수정일·이관일, 작업자·여분 필드입니다.</li>
+<li><strong>처리</strong> · 첫·이전·다음·마지막 버튼, 페이지 번호 직접 입력, <code>Ctrl+PageUp</code>·<code>Ctrl+PageDown</code>을 추가했습니다. 하단 버튼 왼쪽을 상태표시줄로 사용합니다.</li>
+<li><strong>검증</strong> · 빌드 오류 0건. 임시 DB와 WPF 컨트롤에서 페이지 조회와 열 순서를 확인했습니다. 실제 화면의 키·마우스 조작은 확인 대기입니다.</li>
+<li><strong>관련 이력</strong> · 검색 조건과 날짜 입력 <a href="#2-8">2-8</a>, Batch 선택·이동과 진행 표시 <a href="#2-9">2-9</a>.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #7C3AED">
+<h3 id="2-4">2-4</h3>
+<p><strong>261207 · Batch 포함 검색 성능 검토</strong> · 협의 중</p>
+<ul>
+<li>로컬 <code>qhs_quality.db</code>에서 같은 결과를 반환하는 접두어·포함 조건의 건수 집계만 비교했습니다. 이관 대상 102,608행은 약 0.3ms·15.2ms, 아카이브 344,072행은 약 0.3ms·46.6ms였습니다.</li>
+<li>검색은 현재 접두어 방식입니다. 포함·범위 검색의 도입과 사내 공유 DB 실측은 미확정입니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #7C3AED">
+<h3 id="2-5">2-5</h3>
+<p><strong>261207 · 아카이브 이관창 첫 화면</strong> · 협의 중</p>
+<p>아카이브 이관창을 처음 열면 그리드가 비어 있습니다. 첫 페이지 자동 조회 또는 빈 그리드 안내 중 표시 방식을 결정합니다.</p>
+</div>
+<div class="phase-history-entry" style="color: #876000">
+<h3 id="2-6">2-6</h3>
+<p><strong>261207 · 페이지 이동 뒤 Batch 선택 색상 유지</strong> · 수정 대기</p>
+<p>두 아카이브 창에서 다른 페이지로 이동했다 돌아와도 선택 Batch를 파란색으로 표시합니다. 페이지 이동 컨트롤의 포커스를 유지합니다.</p>
+</div>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="2-7">2-7</h3>
+<p><strong>261207 · 페이지 간 선택 Batch와 전체 행 합계 확인</strong> · 검증 대기</p>
+<p>여러 페이지에서 선택한 Batch와 전체 상세 행의 합계가 하단 상태표시줄에 유지되는지 확인합니다. 구현 내역은 <a href="#2-9">2-9</a> 참조.</p>
+</div>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="2-8">2-8</h3>
+<p><strong>261207 · 아카이브 검색 조건과 날짜 입력</strong> · 검증 대기</p>
+<ul>
+<li><strong>요청</strong> · 이관창에 Batch No 조회를, 조회창에 MF Date 기간 조회를 추가하고 두 창에 조건 초기화를 제공합니다.</li>
+<li><strong>처리</strong> · 이관창은 등록일·MF Date·Batch No, 조회창은 이관일·MF Date·Batch No 순서입니다. 조회창의 Material No 조건을 제거했습니다. 날짜 컨트롤은 요일이 붙은 캘린더 날짜와 6자리 직접 입력을 처리합니다.</li>
+<li><strong>검증</strong> · 임시 DB에서 날짜·Batch 필터를 확인하고 WPF 컨트롤에서 요일 표시와 6자리 날짜 입력을 확인했습니다. 실제 화면 조작은 확인 대기입니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="2-9">2-9</h3>
+<p><strong>261207 · Batch 선택·전체 이관·복원 및 진행 표시</strong> · 검증 대기</p>
+<ul>
+<li><strong>요청</strong> · 선택 작업과 조회 전체 작업을 Batch 단위로 통일하고, 모든 페이지를 처리할 때 대상이 바뀌면 재조회를 안내합니다.</li>
+<li><strong>처리</strong> · 상세 행을 클릭하면 현재 페이지에서 같은 Batch의 행을 모두 선택합니다. 일반 클릭은 선택을 교체하고, Ctrl·Shift로 여러 Batch를 선택할 수 있습니다. 클릭할 때 추가 DB 조회 없이 선택 Batch와 전체 상세 행 수를 표시합니다. 페이지 간 합계의 실제 화면 확인은 <a href="#2-7">2-7</a> 참조.</li>
+<li><strong>처리</strong> · 대상 Batch에 속한 모든 행을 한 트랜잭션에서 이관·복원합니다. 조건 없는 조회에서는 선택 작업만 허용합니다. 전체 작업은 최초 조회와 실행 시점의 Batch 및 행 키를 같은 규칙으로 비교하고, 변경 시 데이터 이동 전에 중단합니다.</li>
+<li><strong>처리</strong> · 상태표시줄에 대상 확인, Batch 처리 건수와 진행 막대, 결과 저장, 완료·실패를 표시합니다.</li>
+<li><strong>검증</strong> · 빌드 오류 0건. 임시 SQLite DB와 WPF 컨트롤에서 Batch 선택·교체, 페이지를 걸친 행 수, 양쪽 전체 작업 제한 및 동일 건수 대상 교체 감지, 진행 건수와 감사 기록 실패 시 롤백을 확인했습니다. 실제 앱 조작과 사내 대량 데이터 검증은 대기 중입니다.</li>
+</ul>
+</div>
+<h2 id="item">3. Item 관리</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="3-1">3-1</h3>
+<p><strong>261203 · Item 저장량 조회·저장</strong> · 완료</p>
+<ul>
+<li><strong>Item</strong> · 목록 조회와 저장에 <code>pt2_deci1</code>을 추가했습니다.</li>
+<li>Excel 배열 출력과 저장 시 공통 잠금 안내는 <a href="#29-2">29-2</a> 참조.</li>
+</ul>
+</div>
+<h2 id="msds">4. 제품 MSDS 등록</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="4-1">4-1</h3>
+<p><strong>261205 · 제품·원료 MSDS 공통 등록 기능</strong> · 완료</p>
+<ul>
+<li><p>기본정보 레이블에 실제 MSDS 항목번호를 표시합니다. 번호가 없는 관리 항목에는 번호를 붙이지 않습니다. <code>부식성 (2)</code>으로 변경하고 기본정보의 <code>독성치</code>를 숨겼습니다. 구성성분의 <code>산출값(%)</code> 표기는 <code>평균값(%)</code>으로 변경했습니다.</p>
+</li>
+<li><p>기존 AI 원추출이 끝난 뒤 승인된 GHS 지침이 PDF 2항의 그림문자를 별도로 인식합니다. 결과는 기본정보의 유해·위험성 정보에 <code>GHS 그림문자 (2)</code>로 표시합니다. 사용자 피드백에 따라 유해·위험 문구와 별도 필드로 두고 주변 필드와 같은 텍스트박스 스타일을 적용했습니다.</p>
+<ul>
+<li>검증·상태 · <strong>사용자가 등록 화면에서 GHS 코드 정상 표시 확인</strong></li>
+</ul>
+</li>
+<li><p>신규 등록 시 GHS 코드에 코드마스타의 표지판 문구를 붙입니다. 예시는 <code>GHS02(인화성); GHS08(생식독성; 발암성)</code>입니다. 등록 화면 표시와 교정학습 이력 저장값에 동일한 문자열을 사용합니다. 문구가 등록되지 않은 코드는 코드만 표시·저장합니다.</p>
+</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="4-2">4-2</h3>
+<p><strong>261206 · 3차 테스트 1차 수정과 확정 중 저장 차단</strong> · 완료</p>
+<ul>
+<li>직전 MSDS 분석결과(<code>ReadPriorReview</code>)를 메모리에 캐시해 입력 시 네트워크 DB 왕복을 줄였습니다.</li>
+<li><code>MsdsDbRegistration.cs</code>에서 DB 쓰기를 마친 뒤 <code>tx.Commit()</code> 직전에 PDF를 복사하도록 변경했습니다. DB 쓰기 실패 시 고아 PDF가 생기는 것을 방지합니다.</li>
+<li>변경 파일은 <code>MsdsRegistrationView.xaml.cs</code>, <code>MsdsDbRegistration.cs</code>입니다. 대장 확정 중 등록 차단은 <a href="#9-3">9-3</a> 참조.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #876000">
+<h3 id="4-3">4-3</h3>
+<p><strong>접수일 미기록 · MSDS 등록 진행 상태 로그 읽기 개선</strong> · 수정 대기</p>
+<ul>
+<li>현재 내부 코드명(<code>ReactivityBox</code>, <code>PersonalProtectionBox</code>, <code>NORMALIZATION</code> 등) 위주로 출력되고, AI API 응답 지연·타임아웃 재시도 시 로그가 찍히지 않아 멈춘 것처럼 보이는 문제가 있음.</li>
+<li>사용자가 이해하기 쉬운 한글 단계·항목명으로 표시하고, AI 원추출 시작/재시도(예: <code>응답 지연으로 2차 재시도 중...</code>) 등 진행 상태를 명확히 로그에 남기도록 개선.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #64748B">
+<h3 id="4-4">4-4</h3>
+<p><strong>261205 · MSDS AI 원추출 프롬프트 재구성</strong> · 보류</p>
+<ul>
+<li><strong>처리</strong> · 재구성 작업을 롤백하고 원추출 코드와 프롬프트를 <code>261204</code> 기준으로 유지합니다.</li>
+<li><strong>특이사항</strong> · 제품·원료 공통입니다. 등록 화면의 항목 표시와 GHS 처리는 <a href="#4-1">4-1</a> 참조.</li>
+</ul>
+</div>
+<h2 id="msds-1">5. 원료 MSDS 등록</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="5-1">5-1</h3>
+<p><strong>261205 · 제품·원료 등록 공통 항목 표시와 GHS 처리</strong> · 완료</p>
+<p>처리 내용과 검증은 <a href="#4-1">4-1</a> 참조.</p>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="5-2">5-2</h3>
+<p><strong>261206 · 등록 속도·저장 및 대장 확정 중 등록 차단</strong> · 완료</p>
+<p>처리 내용과 검증은 <a href="#4-2">4-2</a>, <a href="#9-3">9-3</a> 참조.</p>
+</div>
+<div class="phase-history-entry" style="color: #876000">
+<h3 id="5-3">5-3</h3>
+<p><strong>접수일 미기록 · 등록 진행 상태 로그 개선</strong> · 수정 대기</p>
+<p>제품·원료 등록 공통 요청은 <a href="#4-3">4-3</a> 참조.</p>
+</div>
+<div class="phase-history-entry" style="color: #64748B">
+<h3 id="5-4">5-4</h3>
+<p><strong>261205 · 원추출 프롬프트 재구성</strong> · 보류</p>
+<p>제품·원료에 공통으로 적용되는 롤백 기록은 <a href="#4-4">4-4</a> 참조.</p>
+</div>
+<h2 id="msds-2">6. MSDS 관리</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="6-1">6-1</h3>
+<p><strong>261203 · 문서 전환 재조회 및 권한 안내</strong> · 완료</p>
+<ul>
+<li>문서를 바꿀 때 구성성분 조회 실패 상태가 남아 재조회되지 않던 문제를 수정했습니다. 상단 단축 메뉴 이름을 <code>MSDS 관리</code>로 통일하고 관리자 전용 메뉴에 권한 안내를 추가했습니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="6-2">6-2</h3>
+<p><strong>261205 · 기본정보 표기와 GHS 저장값 조회</strong> · 검증 대기</p>
+<ul>
+<li><p>등록 화면과 동일하게 MSDS 항목번호, <code>부식성 (2)</code>, <code>평균값(%)</code> 표기를 적용하고 기본정보의 <code>독성치</code>를 숨겼습니다. <code>최신 개정판</code>은 사용자 피드백에 따라 조회 시 주변 필드의 색을 사용하며 수정 모드에서 기존 드롭다운을 표시합니다.</p>
+</li>
+<li><p>선택한 MSDS 개정판의 교정학습 적용 이력에서 저장한 GHS 표시 문자열을 그대로 읽어 <code>GHS 그림문자 (2)</code>에 표시합니다. GHS 텍스트박스 스타일은 주변 필드와 맞췄습니다.</p>
+<ul>
+<li>검증·상태 · 모의 저장·조회 확인. 실제 등록 저장 후 관리에서 재조회하는 시험은 남아 있음</li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="6-3">6-3</h3>
+<p><strong>261206 · 3차 테스트 1차 수정</strong> · 완료</p>
+<ul>
+<li>수정 모드 취소 시 <code>MsdsManagementView.xaml.cs</code>의 기본정보 입력 필드를 초기화하고 원본 DB 데이터로 다시 연결합니다.</li>
+<li>대장 확정 중 수정·삭제 차단은 <a href="#9-3">9-3</a> 참조.</li>
+</ul>
+</div>
+<h2 id="section-23">7. 참조자료 관리</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="7-1">7-1</h3>
+<p><strong>261203 · 참조자료 저장 시 공통 잠금 안내</strong> · 완료</p>
+<p>처리 내용과 검증은 <a href="#29-2">29-2</a> 참조.</p>
+</div>
+<h2 id="ai">8. AI 교정학습 관리</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="8-1">8-1</h3>
+<p><strong>261204 · 등록 MSDS 시험 기반 개선</strong> · 완료</p>
+<ul>
+<li>등록 MSDS 시험에서 DB 원추출값을 사용하며 유해·위험 문구와 구성성분도 불러옵니다. <code>GLOBAL</code> 지침은 품목군을 선택하지 않아도 시험할 수 있습니다. 결과에 적용 실패 사유를 표시하고 기본 모드를 <code>실제 적용 방식으로 시험</code>으로 설정했습니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="8-2">8-2</h3>
+<p><strong>261205 · 시험 그리드·임시 지침·실행 순서·항목 표준화</strong> · 검증 대기</p>
+<ul>
+<li>큰 글꼴의 시험 결과를 <code>CASNO / 성분명 / 원추출값 / 최종결과값</code> 그리드로 변경했습니다. 선택한 행의 적용 단계와 실패 사유를 하단에 표시합니다. 긴 성분명은 말줄임표로 표시합니다.
+<ul>
+<li>검증·상태 · 반영. 그리드 행 전환 검증</li>
+</ul>
+</li>
+<li>시험창에서 지침을 임시 편집해 재시험하고 마지막으로 실행한 지침을 복사할 수 있습니다. 지침의 저장은 관리 화면에서 합니다. 등록 MSDS 선택창은 현재 시험 항목의 저장 원추출값과 최종값을 표시합니다. 구성성분 값은 CAS 번호와 함께 표시합니다.
+<ul>
+<li>검증·상태 · 반영. 로컬 등록 MSDS 11건의 미리보기 확인. 임시 지침의 실제 AI 재시험과 복사 동작 검증은 남아 있음</li>
+</ul>
+</li>
+<li>같은 순번의 교정 지침을 코드마스타의 설정값만큼 실행합니다. 해당 순번이 끝나면 다음 순번을 시작합니다. 로컬 설정은 <code>MAX=2</code>입니다.
+<ul>
+<li>검증·상태 · 기존 보류 해제 및 반영. 모의 실행에서 동시 제한 1·2와 단계 순서를 확인</li>
+</ul>
+</li>
+<li>GHS 시험에서는 인식 코드와 근거 PDF 페이지를 표시합니다.
+<ul>
+<li>검증·상태 · 반영. PDF 3건의 대상 페이지 탐색 확인</li>
+</ul>
+</li>
+<li>TWA·STEL은 두 단위가 함께 있으면 ppm을 남기고, mg/m³만 있으면 원문 값을 유지합니다. 유해·위험 문구는 중복을 제거한 H코드만 표시합니다.
+<ul>
+<li>검증·상태 · 로컬 승인 지침 확인. 실제 등록에서 의도한 결과가 나오는지 확인 필요</li>
+</ul>
+</li>
+<li>경구·경피 LD50과 흡입 LC50의 재추출 지침(<code>EXTRACTION / ALWAYS</code>)에서 값이 있으면 대표 행을 코드로 선택합니다. 공란만 PDF에서 재추출하고 성분과 노출 경로의 원문 근거를 확인합니다. 원추출값은 유지하고 변경 전후값은 교정학습 이력에 기록합니다.
+<ul>
+<li>검증·상태 · 대표 행 선택, 공란만 PDF 사용, <code>KH4713</code>의 세 경로 근거와 다른 성분·경로 차단 확인. 실제 AI 재추출 시험과 재추출 지침 3건의 사용자 승인이 남아 있음</li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #64748B">
+<h3 id="8-3">8-3</h3>
+<p><strong>261205 · 시험 사례·보류·재검증</strong> · 보류</p>
+<ul>
+<li><strong>독성치 표준화</strong>. <code>NORMALIZATION / NOT_EMPTY</code> 자연어 교정학습 방식을 유지합니다. 이번 시험에서는 재추출 지침만 사용하고 표준화 지침은 비활성 상태로 둡니다. 코드로 표준화하는 안은 보류입니다.</li>
+<li><strong>독성치 대표 행 우선순위</strong>. 로컬 코드마스타 <code>MSDS_TOXICITY_PRIORITY / SPECIES</code>의 <code>쥐|랫트|RAT</code>를 사용합니다. 같은 순위면 원문의 첫 일치 행을 선택합니다. 값이 한 줄이거나 우선순위에 일치하는 동물이 없으면 기존 값을 유지합니다.</li>
+<li><strong>사용자 시험 사례</strong>. 랫트가 쥐나 토끼로 바뀌거나 쥐 행이 있어도 마우스 행이 선택되는 사례가 있었습니다. 시험창과 실제 등록의 결과도 달랐습니다. <code>KH4713</code> 크실렌 경구 LD50의 원문 값과 원추출값은 모두 <code>3523 mg/kg</code>였고, 실제 등록 교정에서 다른 성분의 <code>mouse 1580 mg/kg bodyweight</code>가 들어갔습니다. 비교 보고에는 원문 값, 원추출값, 교정값을 각각 표시합니다.</li>
+<li><strong>구성성분 원추출</strong>. 성분명에 붙은 설명을 분리할 기준은 미확정입니다. <code>KH4713</code>의 MXDA 천장값 <code>C 0.1 mg/m³</code>가 STEL 원추출값으로 들어간 사례는 수정 보류입니다.</li>
+<li><strong>이월 과제</strong>. 피부 부식성·자극성 및 독성치 관련 비활성 지침 보완과 활성화 검증은 보류입니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="8-4">8-4</h3>
+<p><strong>261206 · 프로그램 접근 권한 연동</strong> · 완료</p>
+<ul>
+<li><code>MainWindow.xaml.cs</code>의 <code>AI 교정학습 관리</code> 메뉴에서 하드코딩된 Admin 전용 차단을 제거하고 <code>RequireProgramAccess(&quot;AI 교정학습 관리&quot;)</code>로 변경해 <strong>프로그램 접근 권한 관리(<code>QHS_APPLICATIONS</code>)</strong> 설정을 따르도록 수정했습니다.
+<ul>
+<li>검증·상태 · 반영 (<code>dotnet build QHS.csproj --no-restore</code> 오류 0개 검증)</li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="8-5">8-5</h3>
+<p><strong>261206 · 3차 테스트 4차 수정 · 독성치 대표 행 선택</strong> · 완료</p>
+<ul>
+<li><code>MsdsToxicityValidation.cs</code>의 <code>SelectRepresentativeLine</code>에서 줄 내 독립 토큰과 괄호 안의 <code>쥐</code>·<code>랫트</code>·<code>RAT</code>를 매칭하도록 보완했습니다. <code>inhalation_lc50</code> 등 다중 행에서 대표 선택 정확도를 개선했습니다.</li>
+<li>빌드 오류 0건을 확인했습니다. 시험 DB 지침과 설정은 <a href="#29-4">29-4</a> 참조.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #876000">
+<h3 id="8-6">8-6</h3>
+<p><strong>접수일 미기록 · GHS 그림문자 2항 탐색 보완</strong> · 수정 대기</p>
+<p>대상 메서드 <code>MsdsGhsPictogramTrial.ReadSectionAsync</code>.</p>
+<ul>
+<li><strong>원인</strong>
+<ul>
+<li><code>KH6297.PDF</code>: 1페이지에 <code>GHS05</code>, <code>GHS07</code>, <code>GHS09</code> 그림문자가 존재하나, 아웃라인/이미지 기반 PDF라 텍스트 기반 2항 탐색에서 2항을 찾지 못하고 실패함.</li>
+<li><code>KS0571.pdf</code>: <code>그림문자</code> 제목이 1페이지 최하단에 있고 실제 그림문자(<code>GHS05</code>)는 2페이지 상단으로 넘어가 있어 1페이지만 전달하면 그림문자를 누락함.</li>
+</ul>
+</li>
+<li><strong>개선 내용</strong>
+<ul>
+<li><code>그림문자</code> 제목이 감지된 페이지의 다음 페이지(<code>page + 1</code>)도 함께 전달 범위에 포함.</li>
+<li>텍스트 기반 2항 탐색이 실패하는 경우(아웃라인/이미지 PDF) 앞 1~2페이지를 기본 폴백으로 전달.</li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #7C3AED">
+<h3 id="8-7">8-7</h3>
+<p><strong>접수일 미기록 · 개인보호구 코드마스타 기반 매핑</strong> · 협의 중</p>
+<ul>
+<li>현재 AI 자연어 교정만으로 정규화 시 <code>눈 보호구</code> 누락, 원문에 없는 <code>발 보호구</code> 추가 등 간헐적 오교정이 발생함(FG 17건 중 3건).</li>
+<li>실제 사용하는 개인보호구 항목/키워드를 코드마스타에 등록·관리하고 이를 기준으로 매핑(또는 정규화 기준 제공)하여 정확도와 일관성을 확보.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="8-8">8-8</h3>
+<p><strong>261205 · 등록 MSDS 선택 및 PDF 시험 응답 시간</strong> · 검증 대기</p>
+<ul>
+<li><strong>검증</strong> · 등록 MSDS 선택 직후 멈춘 것처럼 보인 사례와 PDF 시험 대기 시간을 실제 화면에서 재확인합니다. 시험창 변경은 <a href="#8-2">8-2</a> 참조.</li>
+</ul>
+</div>
+<h2 id="section-33">9. 대장 개정 관리</h2>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="9-1">9-1</h3>
+<p><strong>261203 · 확정 파일 저장 및 제품·원료 저장량</strong> · 검증 대기</p>
+<ul>
+<li>임시 파일을 만든 뒤 DB 개정 확정에 성공하면 최종 대장 파일을 저장합니다. 사내 공유 DB에서 개정 확정 동작을 확인했습니다.</li>
+<li>저장량은 <code>pt2_deci1</code>을 사용합니다. 제품은 <code>FINI</code>, 원료는 <code>RAW</code>로 구분하고 <code>TRIM(pt2_mfg_part)</code>와 Graco Code를 맞춰 조회합니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="9-2">9-2</h3>
+<p><strong>261206 · 3차 테스트 3차 수정 · 확정 대화상자 표시</strong> · 완료</p>
+<ul>
+<li><strong>2026-12-06 3차 테스트 3차 수정 — 대장 개정 확정 대화상자 즉시 표시</strong> (<code>AuditHistoryView.xaml.cs</code>): <code>ConfirmExportSummaryFast</code>를 추가해 <code>개정관리</code> 클릭 시 무거운 RM·FG 전체 대장 데이터를 미리 로드하지 않고 <code>msds_mstr</code> 품목코드만 가볍게 집계해 확정 대화상자를 즉시 띄우고, 실제 확정 클릭 시에만 대장 데이터 로드·엑셀 생성·저장을 수행하도록 개선. (<code>dotnet build QHS.csproj --no-restore</code> 오류 0개 검증 완료)</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="9-3">9-3</h3>
+<p><strong>261206 · 동시성·원본 보호 및 잠금 안내</strong> · 검증 대기</p>
+<ul>
+<li><strong>2026-12-06 동시성·원본 보호 강화</strong> (<code>MsdsLedgerConfirmLock.cs</code>, <code>AuditHistoryView.xaml.cs</code>, <code>MsdsDbRegistration.cs</code>, <code>MsdsManagementView.xaml.cs</code>):
+<ul>
+<li>개정 확정 대화상자(완전 모달) 진입 시 코드마스타(<code>MSDS_LEDGER_CONFIRM_LOCK / ACTIVE</code>)로 3분 공유 잠금을 걸고 카운트다운 표시(3분 경과 시 자동 종료·해제, 완료/취소/닫기 시 즉시 해제).</li>
+<li>확정 진행 중 타 PC의 MSDS 등록·수정·삭제 저장 시도 시 작업자명·남은 시간 안내 후 차단.</li>
+<li>DB 확정 트랜잭션(<code>ConfirmRevision</code>) 커밋 직전에 <code>msds_mstr</code> 스냅샷을 재검증해 엑셀 생성 중 변동이 있으면 롤백·중단.</li>
+<li>확정 대장 저장 시 <code>FileAttributes.ReadOnly</code> 속성 부여, 과거 확정 대장 조회 시 원본 대신 <code>%TEMP%</code> 읽기 전용 사본 열기. (<code>dotnet build QCS.csproj --no-restore</code> 오류 0개 검증 완료)</li>
+</ul>
+</li>
+<li><strong>사용자 확인</strong>. 회사 DB에서 제품·원료 대장의 실제 저장량 출력값과 개정 확정 잠금·사본 열기 동작은 <strong>사용자가 직접 확인</strong>합니다.</li>
+<li><code>AuditHistoryView.OpenSavedLedger</code>에서 확정 대장 원본이 없으면 안내 팝업을 표시합니다. <code>MsdsLedgerConfirmLock</code> 차단 안내에는 <code>REV XXXX</code>를 표시하고 남은 초 문구를 제거했으며 <code>재시도</code>와 <code>취소</code>를 적용했습니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="9-4">9-4</h3>
+<p><strong>261206 · 3차 테스트 1·4차 수정 · 확정 속도 및 엑셀 변경</strong> · 검증 대기</p>
+<ul>
+<li><code>ConfirmLedger</code>에서 CAS 참조자료를 한 번 공유 로드하고 <code>Task.Run</code>으로 비동기 로딩 및 상태 표시를 적용했습니다. 참조 DB 인덱스는 <a href="#29-6">29-6</a> 참조.</li>
+<li>확정 대장 엑셀에서 <code>변경내역</code> 시트 자동 생성을 제거했습니다. 관련 파일은 <code>AuditHistoryView.xaml.cs</code>입니다.</li>
+<li>빌드 오류 0건을 확인했습니다.</li>
+</ul>
+</div>
+<h2 id="section-38">10. 공통코드 관리</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="10-1">10-1</h3>
+<p><strong>261203 · Excel 배열 출력과 잠금 오류 안내</strong> · 완료</p>
+<p>공통 처리 상세 및 검증은 <a href="#29-2">29-2</a> 참조.</p>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="10-2">10-2</h3>
+<p><strong>261205 · 로컬 GHS 표지판 코드 등록</strong> · 완료</p>
+<ul>
+<li>로컬 DB에 <code>MSDS_GHS_SIGN</code>의 <code>GHS01</code>~<code>GHS09</code> 9건을 등록하고 조회로 확인했습니다. <code>Description1</code>은 <code>GHS문자</code>, <code>Comment</code>는 엑셀의 문구이며 두 줄은 세미콜론으로 연결합니다. <code>Description2</code>는 공란입니다. <a href="../%EC%B0%B8%EA%B3%A0%EC%9E%90%EB%A3%8C/%EC%9C%A0%ED%95%B4%ED%99%94%ED%95%99%EB%AC%BC%EC%A7%88%20%EA%B1%B4%EB%AC%BC%EB%B3%84%20%ED%91%9C%EC%A7%80%ED%8C%90%20(2026)%20Rev.8.xlsx">건물별 표지판 Rev.8, 그림 문자 시트</a></li>
+<li>회사 테스트 DB에 반영한 설정과 GHS 문구 목록은 <a href="#29-4">29-4</a> 참조.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="10-3">10-3</h3>
+<p><strong>261206 · QHS 경로 및 코드마스터 키 통일</strong> · 완료</p>
+<p>처리 내용과 검증은 <a href="#29-7">29-7</a> 참조.</p>
+</div>
+<h2 id="section-42">11. 사용자코드 관리</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="11-1">11-1</h3>
+<p><strong>261206 · 사용자코드 관련 QHS 코드 및 감사 스키마 전환</strong> · 완료</p>
+<p>처리 내용과 검증은 <a href="#29-7">29-7</a> 참조.</p>
+</div>
+<h2 id="data-import">12. Data Import</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="12-1">12-1</h3>
+<p><strong>261203 · CSV 트랜잭션 범위 개선</strong> · 완료</p>
+<ul>
+<li>CSV 읽기와 파싱을 쓰기 트랜잭션 밖으로 옮겼습니다.</li>
+<li>저장 시 공통 한글 잠금 오류 안내는 <a href="#29-2">29-2</a> 참조.</li>
+</ul>
+</div>
+<h2 id="data-export">13. Data Export</h2>
+<p>기록 없음.</p>
+<h2 id="coa-1">14. COA 조회</h2>
+<p>기록 없음.</p>
+<h2 id="testresult-1">15. TestResult 조회</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="15-1">15-1</h3>
+<p><strong>261203 · TestResult 조회 화면과 공유하는 페이징 및 검색</strong> · 완료</p>
+<p>처리 내용과 검증은 <a href="#2-1">2-1</a> 참조.</p>
+</div>
+<h2 id="item-1">16. Item 조회</h2>
+<p>기록 없음.</p>
+<h2 id="msds-3">17. MSDS 조회</h2>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="17-1">17-1</h3>
+<p><strong>261205 · MSDS 관리와 공유하는 기본정보 및 GHS 조회</strong> · 검증 대기</p>
+<p>처리 내용과 검증은 <a href="#6-2">6-2</a> 참조.</p>
+</div>
+<h2 id="section-47">18. 참조자료 조회</h2>
+<p>기록 없음.</p>
+<h2 id="ai-1">19. AI 교정학습 조회</h2>
+<p>기록 없음.</p>
+<h2 id="section-48">20. 대장 개정 조회</h2>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="20-1">20-1</h3>
+<p><strong>261206 · 과거 확정 대장 원본 보호 및 사본 열기</strong> · 검증 대기</p>
+<p>처리 내용과 검증은 <a href="#9-3">9-3</a> 참조.</p>
+</div>
+<h2 id="section-50">21. 공통코드 조회</h2>
+<p>기록 없음.</p>
+<h2 id="section-51">22. 사용자코드 조회</h2>
+<p>기록 없음.</p>
+<h2 id="audit-log">23. Audit Log 조회</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="23-1">23-1</h3>
+<p><strong>261206 · QHS 감사 스키마 전환</strong> · 완료</p>
+<p>처리 내용과 검증은 <a href="#29-7">29-7</a> 참조.</p>
+</div>
+<h2 id="section-53">24. 사용자 관리</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="24-1">24-1</h3>
+<p><strong>261206 · 사용자 설정과 감사 스키마의 QHS 전환</strong> · 완료</p>
+<p>처리 내용과 검증은 <a href="#29-7">29-7</a> 참조.</p>
+</div>
+<h2 id="section-55">25. 프로그램 접근 권한 관리</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="25-1">25-1</h3>
+<p><strong>261206 · AI 교정학습 메뉴 접근 권한 연동 및 QHS 권한 코드 전환</strong> · 완료</p>
+<p>처리 내용과 검증은 <a href="#8-4">8-4</a>, <a href="#29-7">29-7</a> 참조.</p>
+</div>
+<h2 id="admin">26. Admin 관리</h2>
+<p>기록 없음.</p>
+<h2 id="db">27. DB 스키마 조회</h2>
+<p>기록 없음.</p>
+<h2 id="section-57">28. 사용자 전환</h2>
+<p>기록 없음.</p>
+<h2 id="db-1">29. 공통·배포·DB 운영</h2>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="29-1">29-1</h3>
+<p><strong>261202~261203 · 완료 스키마 정리 및 MOD1 안정화</strong> · 완료</p>
+<ul>
+<li><strong>2026-12-02 스키마 정리</strong>. 적용이 끝난 <code>QCS_MSDS_7개테이블_추가.sql</code> 및 <code>QCS.csproj</code>의 해당 파일 분류·출력 복사 설정을 제거했습니다.</li>
+<li><strong>2026-12-02~03 MOD1 안정화</strong>. 사내 공유 DB 6개에서 <code>DELETE</code> 저널 모드를 확인했습니다. 공유 DB에서 <code>Pooling=false</code> 사용 시 속도 저하가 있어 <code>Pooling=true</code>를 유지하고 <code>SQLITE_BUSY</code> 또는 <code>SQLITE_LOCKED</code> 발생 시 유휴 풀을 정리하도록 했습니다. 전체 연결 교체, 추가 자동 재시도, 공용 잠금 파일은 문제가 재현될 때 재검토합니다. 실사용 운영 DB를 새로 구성할 때 저널 모드를 재확인합니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="29-2">29-2</h3>
+<p><strong>261203 · 공통 Excel 배열 기록·잠금 안내·TestResult 인덱스</strong> · 완료</p>
+<ul>
+<li><strong>Excel 출력</strong> · TestResult·코드마스타·Item의 셀 단위 Excel 기록을 배열 단위 일괄 기록으로 변경했습니다. TestResult는 대량 데이터의 경우 10,000행 단위로 기록합니다. 11,000행 정상 출력을 확인했습니다.</li>
+<li>Data Import, TestResult 일괄 등록·조회, 코드마스타, Item, 참조데이터 저장 시 공통 한글 잠금 오류 안내를 적용했습니다.</li>
+<li><code>qmir_det</code>와 <code>qmirh_hist</code>의 Batch/No 검색 인덱스는 없을 때 프로그램에서 생성합니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="29-3">29-3</h3>
+<p><strong>261205 · 개발용 DB 통파일 동기화 당시 기준</strong> · 완료</p>
+<p>2026-12-05에 회사·개인 PC의 개발용 DB와 사내 테스트용 공유 DB를 대상으로, 기준본의 DB 파일을 통째로 동기화하기로 했습니다.</p>
+<table>
+<thead>
+<tr>
+<th>DB</th>
+<th>동기화</th>
+<th>기준</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qcs_common.db</code></td>
+<td>포함</td>
+<td>코드마스타, 사용자 설정, 공용 API 키와 경로 설정이 함께 전달됩니다. CoA 다음 채번값을 포함하므로 <code>qcs_coa.db</code>와 같은 시점의 파일을 사용합니다.</td>
+</tr>
+<tr>
+<td><code>qcs_coa.db</code></td>
+<td>포함</td>
+<td>약 56KiB. CoA 발행 이력과 상세 데이터를 함께 맞춥니다.</td>
+</tr>
+<tr>
+<td><code>qcs_msds.db</code></td>
+<td>포함</td>
+<td>교정학습 지침, 버전·적용 이력, 연결된 MSDS 등록 데이터를 함께 맞춥니다. 원본 PDF 열기와 재시험에는 해당 PDF에 접근할 수 있어야 합니다.</td>
+</tr>
+<tr>
+<td><code>qcs_message.db</code></td>
+<td>포함</td>
+<td>메시지 DB도 같은 기준으로 맞춥니다. 로컬 확인 시 메시지와 감사 이력은 0건이었습니다.</td>
+</tr>
+<tr>
+<td><code>qcs_quality.db</code></td>
+<td>제외</td>
+<td>동기화 대상으로 옮기지 않습니다. 각 환경의 파일을 유지합니다.</td>
+</tr>
+<tr>
+<td><code>qcs_reference.db</code></td>
+<td>제외</td>
+<td>양쪽 자료가 같으므로 각 환경의 기존 파일을 사용합니다.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>포함 파일 4개의 로컬 용량은 합계 약 2.9MB입니다. <a href="../../.gitignore"><code>.gitignore</code></a>는 이 네 파일만 Git 추가 대상으로 표시하도록 수정했습니다. <code>quality</code>, <code>reference</code>, SQLite의 <code>-wal</code>·<code>-shm</code>·<code>-journal</code> 파일이 계속 제외되는 것을 확인했습니다.</li>
+<li>PC를 바꿔 작업할 때는 최신 작업을 끝낸 PC를 기준으로 삼고, 받는 쪽 DB를 백업한 뒤 같은 시점의 파일을 받습니다. 파일 단위 교체이므로 두 PC에서 각각 쌓인 변경분을 자동 병합하지 않습니다. 양쪽 변경을 모두 보존해야 할 때는 코드마스타의 변경 설정을 키 기준으로 갱신하고, 적용사례는 문서·지침 연결을 확인해 중복 없이 병합하는 방식을 검토합니다.</li>
+<li>12월 5일에는 Git 제외 규칙만 반영했고 DB 커밋·푸시와 회사 테스트 DB 반영은 대기 중이었습니다. 이후 사내 설정 반영은 <a href="#29-4">29-4</a>, Git 동기화 범위 변경은 <a href="#29-11">29-11</a> 참조.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #C2410C">
+<h3 id="29-4">29-4</h3>
+<p><strong>261205~261206 · 사내 테스트 DB 설정과 교정학습 지침 반영</strong> · 검증 대기</p>
+<p>사내 공유 DB(<code>\\zcnpo0317vn0001\IPK_DBs\SQL_DBs\QCS</code>)에 변경된 코드마스타와 교정학습 지침을 반영했습니다.</p>
+<table>
+<thead>
+<tr>
+<th>DB</th>
+<th>항목</th>
+<th>기준</th>
+<th>반영 상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qcs_common.db</code></td>
+<td>교정학습 실행 설정</td>
+<td>코드마스타의 <code>AI_CORRECTION_PARALLELISM</code> / <code>MAX</code> / Comment <code>2</code>. <code>AI_CORRECTION_APPLY</code>의 <code>FG</code>와 <code>RM</code>은 각각 <code>YES</code></td>
+<td><strong>반영·검증 완료 (2026-12-05)</strong></td>
+</tr>
+<tr>
+<td><code>qcs_common.db</code></td>
+<td>GHS 표지판 문구</td>
+<td>Field Name <code>MSDS_GHS_SIGN</code>, Code Value <code>GHS01</code>~<code>GHS09</code>, Description1 <code>GHS문자</code>. Comment는 아래 목록 기준.</td>
+<td><strong>반영·검증 완료 (2026-12-05)</strong></td>
+</tr>
+<tr>
+<td><code>qcs_msds.db</code></td>
+<td>승인 지침</td>
+<td><code>GHS 그림문자 재추출 v1</code>은 <code>ghs_pictograms / EXTRACTION / EMPTY / GLOBAL / APPROVED</code>. 지침 문구는 <code>자연어 지침 없음. 소스코드 처리</code></td>
+<td><strong>등록 완료 (2026-12-06)</strong></td>
+</tr>
+<tr>
+<td><code>qcs_msds.db</code></td>
+<td>승인 지침</td>
+<td><code>TWA 표준화 v2</code>, <code>STEL 표준화 v2</code>, <code>유해·위험 문구 표준화 v1</code>은 <code>NORMALIZATION / NOT_EMPTY / GLOBAL / APPROVED</code></td>
+<td><strong>등록 완료 (2026-12-06)</strong></td>
+</tr>
+<tr>
+<td><code>qcs_msds.db</code></td>
+<td>독성치 시험 지침</td>
+<td><code>oral_ld50</code>, <code>dermal_ld50</code>, <code>inhalation_lc50</code>의 재추출 3건은 <code>EXTRACTION / ALWAYS / GLOBAL</code>, 지침 문구는 <code>자연어 지침 없음. 소스코드 처리</code>. 사용자 시험 시 재추출만 승인하고 표준화는 비활성으로 유지.</td>
+<td><strong>등록 완료 (2026-12-06)</strong></td>
+</tr>
+<tr>
+<td><code>qcs_common.db</code></td>
+<td>독성치 대표 행 선택</td>
+<td>코드마스타 <code>MSDS_TOXICITY_PRIORITY / SPECIES</code>의 로컬 기준은 <code>쥐\|랫트\|RAT</code>. 회사 DB에서 해당 설정값을 확인.</td>
+<td><strong>반영·검증 완료 (2026-12-05)</strong></td>
+</tr>
+<tr>
+<td><code>qcs_reference.db</code></td>
+<td>대장 저장량</td>
+<td>시험 대상의 <code>pt2_part_type</code>, <code>pt2_mfg_part</code>, <code>pt2_deci1</code> 확인. 실제 출력값은 사용자 확인.</td>
+<td><strong>확인 대기</strong></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Code Value</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GHS01</code></td>
+<td>폭발성</td>
+</tr>
+<tr>
+<td><code>GHS02</code></td>
+<td>인화성</td>
+</tr>
+<tr>
+<td><code>GHS03</code></td>
+<td>산화성</td>
+</tr>
+<tr>
+<td><code>GHS04</code></td>
+<td>고압 가스</td>
+</tr>
+<tr>
+<td><code>GHS05</code></td>
+<td>부식성</td>
+</tr>
+<tr>
+<td><code>GHS06</code></td>
+<td>급성 독성</td>
+</tr>
+<tr>
+<td><code>GHS07</code></td>
+<td>위험성</td>
+</tr>
+<tr>
+<td><code>GHS08</code></td>
+<td><code>생식독성; 발암성</code></td>
+</tr>
+<tr>
+<td><code>GHS09</code></td>
+<td><code>수생환경 유해성; 유해성</code></td>
+</tr>
+</tbody>
+</table>
+<p>GHS 결과 저장에는 기존 <code>ai_apply_mstr</code>와 <code>ai_applyd_det</code>이 사용됩니다. 신규 GHS 컬럼은 없습니다. 회사의 AI 원추출 설정은 유지합니다.</p>
+<ul>
+<li>표의 <code>QCS</code> 경로와 <code>qcs_*.db</code> 이름은 당시 기록입니다. QHS 전환 상세는 <a href="#29-7">29-7</a> 참조.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="29-5">29-5</h3>
+<p><strong>261205 · GHS 및 독성치 빌드와 실행본 상태</strong> · 완료</p>
+<ul>
+<li><strong>2026-12-05 빌드</strong>. GHS 등록·관리 연동까지는 기존 QCS 실행 경로에서 빌드 오류 0건을 확인했습니다. 후속 <code>코드(문구)</code> 표시·저장 변경은 컴파일과 모의 저장·재조회 검증을 통과했습니다. 독성치 대표 행과 재추출도 컴파일 및 근거 검증을 통과했습니다. 12월 5일 당시 기존 실행 파일이 사용 중이어서 두 후속 변경의 실행본 갱신은 대기 상태였습니다. 이후 배포 구조 변경은 <a href="#29-8">29-8</a> 참조.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="29-6">29-6</h3>
+<p><strong>261206 · 로컬·네트워크 참조 DB 인덱스</strong> · 완료</p>
+<ul>
+<li>CoA <code>New</code>에서 <code>pt2_mstr</code>의 <code>LTRIM(pt2_part, '0')</code> 풀스캔으로 네트워크 단건 조회에 110초가 걸렸습니다. 로컬·네트워크 <code>qhs_reference.db</code>에 <code>idx_pt2_part_ltrim</code> 표현식 인덱스를 추가했습니다. 화면 연결은 <a href="#1-2">1-2</a> 참조.</li>
+<li>대장 확정 시 <code>qhs_reference.db</code>에 <code>idx_pt2_part_type</code> 인덱스를 추가했습니다. 화면의 참조자료 로딩은 <a href="#9-4">9-4</a> 참조.</li>
+<li>빌드 오류 0건을 확인했습니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="29-7">29-7</h3>
+<p><strong>261206 · QCS에서 QHS 전환 및 경로·코드·감사 스키마 정리</strong> · 완료</p>
+<ul>
+<li>빨간 프로펠러 로고와 <code>QHS</code> 문자를 조합한 멀티 해상도(16~256px) 앱 아이콘(<code>Resources\Icons\qhs.ico</code>)을 생성하고 <code>QHS.csproj</code>(<code>&lt;ApplicationIcon&gt;</code>, <code>&lt;AssemblyName&gt;QHS&lt;/AssemblyName&gt;</code>) 및 <code>MainWindow.xaml</code>에 적용했습니다.</li>
+<li>솔루션·프로젝트·설정·로컬 폴더·DB 파일명을 <code>QHS</code> 기준으로 전환했습니다(<code>QHS.slnx</code>, <code>QHS.csproj</code>, <code>QHS.ini</code>, <code>QHS_xltm\</code>, <code>QHS_DB\qhs_*.db</code>, <code>Database.json</code>, <code>QHS.exe</code>, <code>QHS.lnk</code>, <code>.gitignore</code>, <code>개발폴더_링크연결.txt</code>, <code>C:\QHS\QHS-개발·게시·실행</code>, 사내 네트워크 DB 폴더 <code>\\zcnpo0317vn0001\IPK_DBs\SQL_DBs\QHS\qhs_*.db</code>).</li>
+<li>코드 내 설정/경로 참조(<code>DatabaseManager.cs</code>, <code>QcsExportPaths.cs</code>) 및 주요 창 제목/안내 문구(<code>MainWindow.xaml</code>, <code>App.xaml.cs</code>, <code>MsdsAnalysisReviewWindow.cs</code>)를 <code>QHS</code>로 반영하고 빌드 검증(오류 0개)을 완료했습니다.</li>
+<li>로컬·네트워크 <code>qhs_common.db</code>의 <code>zx_code_mstr</code>에서 <code>TEMPLATE_PATH</code>·<code>OUTPUT_PATH</code>(각 8건) 및 <code>CoA_CS_xltm_path</code>(각 1건)의 <code>QCS</code> 경로를 <code>QHS</code>로 일괄 변경하고, <code>QCS_APPLICATIONS</code>·<code>QCS_USERS</code>·<code>QCS_PASSWORD</code>를 <code>QHS_APPLICATIONS</code>(30건)·<code>QHS_USERS</code>(7건)·<code>QHS_PASSWORD</code>(3건)로 전환했습니다.</li>
+<li>로컬·네트워크 <code>qhs_msds.db</code>의 <code>msds_mstr.msds_file_path</code>, <code>ai_apply_mstr.ai_apply_pdf_path</code>, <code>audit_log_hist.audit_log_content</code>, <code>qcs_audith_hist.qcs_audith_detail_json</code> 경로(로컬 각 15건, 네트워크 각 10건)를 <code>QHS</code>로 일괄 변경했습니다(<code>qhs_coa.db</code>·<code>revh_hist</code> 대상 0건).</li>
+<li>로컬·네트워크 6개 <code>qhs_*.db</code>의 <code>qcs_audith_hist</code> 테이블, 11개 컬럼(<code>qcs_audith_*</code>), 인덱스(<code>qcs_audith_datetime_idx</code>)를 모두 <code>qhs_audith_*</code>로 리네임하고, C# 소스코드 7개 파일(<code>QcsAuditLog.cs</code>, <code>AccessPermissionView.xaml.cs</code>, <code>MainWindow.xaml.cs</code>, <code>QcsAuthorizationService.cs</code>, <code>StartupUserService.cs</code>, <code>UserCodeListView.xaml.cs</code>, <code>UserManagementView.xaml.cs</code>)을 반영한 뒤 <code>dotnet build QHS.csproj --no-restore</code> 오류 0건을 검증했습니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="29-8">29-8</h3>
+<p><strong>261206 · 자체 포함 배포 및 bin 분리</strong> · 완료</p>
+<ul>
+<li>단일파일 배포본(188MB)의 백신 실시간 검사로 인한 실행 지연을 해소하기 위해 일반 배포(자체 포함 유지) + <code>bin\</code> 분리 구조로 전환했습니다.</li>
+<li><code>QcsExportPaths.AppBaseDirectory</code>와 <code>DatabaseManager.cs</code>를 통일하여 개발 실행(<code>bin\Debug</code>·<code>bin\Release</code>) 시 프로젝트 루트(<code>QCS-개발\</code>), <code>bin\</code> 분리 배포 시 상위 폴더(<code>QCS-게시\</code>, <code>QCS-실행\</code>)를 기준 폴더로 참조합니다.</li>
+<li><code>QCS.csproj</code>에 <code>AfterTargets=&quot;Publish&quot;</code> 타겟을 추가해 <code>...\bin</code> 게시 시 상위 폴더에 <code>QCS.ini</code>, <code>Database.json</code>, <code>QCS_xltm\*.xltm</code>, 상대경로 실행 바로가기(<code>QCS.lnk</code> — <code>cmd.exe /c start /d bin QCS.exe</code>)가 자동 생성·복사되도록 설정했습니다.</li>
+<li><code>.gitignore</code>를 정리하여 4개 DB + <code>OUTPUT/MSDS_INVENTORY/</code> + <code>CoA_Docs/</code>만 Git 동기화 대상에 포함하고 <code>PDF_FILES/</code>, <code>OUTPUT/AI_ANALYSIS_RESULTS/</code>는 자동 제외했습니다.</li>
+<li>잠금 UX와 확정 대장 파일 찾기 변경은 <a href="#9-3">9-3</a> 참조. 이후 DB Git 추적 해제는 <a href="#29-11">29-11</a> 참조.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="29-9">29-9</h3>
+<p><strong>261206 · 작업표시줄 아이콘</strong> · 완료</p>
+<ul>
+<li><strong>2026-12-06 작업표시줄 아이콘 수정</strong> (<code>Resources/Icons/qhs.ico</code>, <code>MainWindow.xaml.cs</code>): <code>qhs.ico</code>의 <code>16×16</code>, <code>32×32</code>, <code>48×48</code>, <code>64×64</code> 프레임을 표준 32비트 BMP(DIB)로(<code>256×256</code>은 PNG) 재생성하고, <code>MainWindow.OnSourceInitialized</code>에서 Win32 <code>WM_SETICON</code>(<code>ICON_BIG</code> 48×48 / <code>ICON_SMALL</code> 16×16)을 직접 설정해 작업표시줄 아이콘이 즉시 반영되도록 수정. <code>dotnet build QHS.csproj --no-restore</code> 오류 0개 검증 완료.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="29-10">29-10</h3>
+<p><strong>261206 · 3차 테스트 2차 수정 · 네트워크 SQLite Error 10 대응</strong> · 완료</p>
+<ul>
+<li><strong>2026-12-06 3차 테스트 2차 수정 — 네트워크 DB 유휴 끊김(<code>SQLite Error 10</code>) 비정상 종료 방지</strong> (<code>MainWindow.xaml.cs</code>, <code>App.xaml.cs</code>):
+<ul>
+<li><code>MainWindow.GetCurrentUser()</code>에 현재 사용자 캐시(<code>_cachedCurrentUser</code>)를 적용해 화면 클릭마다 네트워크 <code>qhs_common.db</code>를 반복 조회하던 문제를 제거하고, <code>SqliteException</code> 시 <code>SqliteConnection.ClearAllPools()</code> 후 1회 자동 재시도하도록 수정.</li>
+<li><code>App.xaml.cs</code>에 <code>DispatcherUnhandledException</code> 전역 방어를 추가해 네트워크 SMB 유휴 끊김(<code>disk I/O error</code>) 발생 시 연결 풀을 즉시 비우고 복구 안내만 표시하여 강제 종료를 차단. (<code>dotnet build QHS.csproj --no-restore</code> 오류 0개 검증 완료)</li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #1D4ED8">
+<h3 id="29-11">29-11</h3>
+<p><strong>261207 · 개발용 DB Git 추적 해제</strong> · 진행 중</p>
+<ul>
+<li><code>qhs_common.db</code>, <code>qhs_coa.db</code>, <code>qhs_msds.db</code>, <code>qhs_message.db</code>의 Git 추적을 해제하고 <code>QHS_DB</code> 전체를 제외하도록 변경했습니다. 현재 PC의 파일 4개는 보존했습니다. DB가 필요한 경우 승인된 사내 공유 경로로 필요한 DB 스냅샷을 전달하며, CoA 발행 상태를 옮길 때는 common과 coa를 같은 시점 기준으로 맞춥니다.</li>
+<li>추적 해제는 로컬 Git 변경이며, 이 변경의 커밋·푸시는 대기 상태입니다.</li>
+</ul>
+</div>
+<div class="phase-history-entry" style="color: #15803D">
+<h3 id="29-12">29-12</h3>
+<p><strong>261207 · Phase 관리 기준과 사용자 확인</strong> · 완료</p>
+<ul>
+<li>세 AI Work는 <a href="../%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8_%EC%A7%80%EC%B9%A8.md">프로젝트 지침</a>을 공통으로 사용합니다. 요구사항을 모아 범위를 확정하고 명시적인 수정 지시 후 반영합니다.</li>
+<li><a href="./Phase2_%EC%85%80%ED%94%84%ED%85%8C%EC%8A%A4%ED%8A%B8_261201.md">Phase 2 수정 이력</a> 중 확인이 비어 있는 항목은 3차 사용자 테스트에서 이어서 확인합니다.</li>
+</ul>
+</div>
+
+</main></body></html>
