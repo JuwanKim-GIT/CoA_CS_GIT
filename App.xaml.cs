@@ -9,6 +9,12 @@ namespace QCS
     {
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Window, object> HookedChildWindows = new();
 
+        private const uint ES_CONTINUOUS = 0x80000000;
+        private const uint ES_SYSTEM_REQUIRED = 0x00000001;
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        private static extern uint SetThreadExecutionState(uint esFlags);
+
         private static void OnSessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e)
         {
             if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock ||
@@ -29,6 +35,7 @@ namespace QCS
 
         protected override void OnExit(ExitEventArgs e)
         {
+            try { SetThreadExecutionState(ES_CONTINUOUS); } catch { }
             try
             {
                 Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
@@ -41,6 +48,7 @@ namespace QCS
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            try { SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED); } catch { }
             try
             {
                 Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;

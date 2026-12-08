@@ -16,36 +16,61 @@ internal sealed class StoredAnalysisItem : INotifyPropertyChanged
     public MsdsUnifiedMemory.Row Source { get; }
     public string Record { get; }
     public string Field { get; }
-    public string Label { get; }
+    public string Label { get; private set; }
     public bool Differs { get; }
+    public bool IsGroupHeader { get; }
+    public string? GroupKey { get; }
+    public string DisplayLabel => IsGroupHeader ? Label : (_shortLabel ?? Label);
+    private readonly string? _shortLabel;
     private string? _overrideMod;
 
     public StoredAnalysisItem(MsdsUnifiedMemory.Row source, string record, string field, string label, bool differs)
     {
         Source = source; Record = record; Field = field; Label = label; Differs = differs;
         _overrideMod = source.ValueMod;
+        int sep = label.LastIndexOf(" · ", StringComparison.Ordinal);
+        if (sep > 0)
+        {
+            GroupKey = label.Substring(0, sep).Trim();
+            _shortLabel = "   " + label.Substring(sep + 3).Trim();
+        }
     }
 
+    private StoredAnalysisItem(string groupKey, bool expanded)
+    {
+        Source = null!;
+        Record = "";
+        Field = "";
+        GroupKey = groupKey;
+        IsGroupHeader = true;
+        Label = (expanded ? "▼ " : "▶ ") + groupKey;
+        Differs = false;
+    }
+
+    public static StoredAnalysisItem CreateGroupHeader(string groupKey, bool expanded) => new(groupKey, expanded);
+
     public event PropertyChangedEventHandler? PropertyChanged;
-    public string Original => MsdsAuditReader.Display(Source.ValueAi);
-    public string Correction => MsdsAuditReader.Display(Source.ValueCorrection);
-    public string Modified => MsdsAuditReader.Display(_overrideMod);
+    public string Original => IsGroupHeader ? "" : MsdsAuditReader.Display(Source.ValueAi);
+    public string Correction => IsGroupHeader ? "" : MsdsAuditReader.Display(Source.ValueCorrection);
+    public string Modified => IsGroupHeader ? "" : MsdsAuditReader.Display(_overrideMod);
     public string EditModified
     {
-        get => _overrideMod ?? MsdsAuditReader.Display(_overrideMod);
+        get => IsGroupHeader ? "" : (_overrideMod ?? MsdsAuditReader.Display(_overrideMod));
         set
         {
+            if (IsGroupHeader) return;
             _overrideMod = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(EditModified)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Modified)));
         }
     }
-    public string RawOriginal => Source.ValueAi ?? "";
-    public string RawCorrection => Source.ValueCorrection ?? "";
-    public string RawModified => _overrideMod ?? "";
-    public bool HasOverride => _overrideMod != null;
+    public string RawOriginal => IsGroupHeader ? "" : (Source.ValueAi ?? "");
+    public string RawCorrection => IsGroupHeader ? "" : (Source.ValueCorrection ?? "");
+    public string RawModified => IsGroupHeader ? "" : (_overrideMod ?? "");
+    public bool HasOverride => !IsGroupHeader && _overrideMod != null;
     public void SetOverride(string value)
     {
+        if (IsGroupHeader) return;
         _overrideMod = value;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(EditModified)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Modified)));
@@ -62,6 +87,7 @@ public partial class MsdsStoredReviewWindow : Window
     private List<StoredAnalysisItem> _items = new();
     private List<MsdsUnifiedMemory.NaturalStep> _steps = new();
     private List<(string Record, string Field, HistoryRow Row)> _history = new();
+    private readonly HashSet<string> _expandedGroups = new(StringComparer.Ordinal);
     private bool _editMode;
 
     internal Action<StoredAnalysisItem, string>? ApplyFieldValue { get; set; }
@@ -142,9 +168,31 @@ public partial class MsdsStoredReviewWindow : Window
             3 => item.Differs || item.Source.ValueCorrection != null || item.Source.ValueMod != null,
             _ => true
         }).ToList();
-        AnalysisGrid.ItemsSource = filtered;
-        AnalysisGrid.SelectedItem = filtered.FirstOrDefault(item => item.Record == selected?.Record && item.Field == selected?.Field)
-            ?? filtered.FirstOrDefault();
+
+        var display = new List<StoredAnalysisItem>(filtered.Count + 16);
+        string? lastGroup = null;
+        foreach (var item in filtered)
+        {
+            if (string.IsNullOrEmpty(item.GroupKey))
+            {
+                lastGroup = null;
+                display.Add(item);
+                continue;
+            }
+            if (!string.Equals(lastGroup, item.GroupKey, StringComparison.Ordinal))
+            {
+                lastGroup = item.GroupKey;
+                display.Add(StoredAnalysisItem.CreateGroupHeader(item.GroupKey, _expandedGroups.Contains(item.GroupKey)));
+            }
+            if (_expandedGroups.Contains(item.GroupKey))
+                display.Add(item);
+        }
+
+        AnalysisGrid.ItemsSource = display;
+        AnalysisGrid.SelectedItem = selected?.IsGroupHeader == true
+            ? display.FirstOrDefault(x => x.IsGroupHeader && x.GroupKey == selected.GroupKey)
+            : display.FirstOrDefault(item => !item.IsGroupHeader && item.Record == selected?.Record && item.Field == selected?.Field)
+              ?? display.FirstOrDefault();
         RefreshDetails();
     }
 
@@ -152,11 +200,14 @@ public partial class MsdsStoredReviewWindow : Window
     {
         if (HistoryGrid == null || CorrectionGrid == null) return;
         var selected = AnalysisGrid.SelectedItem as StoredAnalysisItem;
-        CorrectionGrid.ItemsSource = _steps.Where(step => ReferenceEquals(step.Target, selected?.Source)).ToList();
+        if (selected?.IsGroupHeader == true) selected = null;
+        CorrectionGrid.ItemsSource = selected == null
+            ? new List<MsdsUnifiedMemory.NaturalStep>()
+            : _steps.Where(step => ReferenceEquals(step.Target, selected.Source)).ToList();
         var edited = _history.Where(entry => entry.Row.Edited).Select(entry => (entry.Record, entry.Field)).ToHashSet();
         var rows = _history.Where(entry => AllFields.IsChecked == true
                 ? edited.Contains((entry.Record, entry.Field))
-                : entry.Record == selected?.Record && entry.Field == selected?.Field)
+                : selected != null && entry.Record == selected.Record && entry.Field == selected.Field)
             .Select(entry => entry.Row).ToList();
         var view = new ListCollectionView(rows);
         view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(HistoryRow.Group)));
@@ -170,7 +221,7 @@ public partial class MsdsStoredReviewWindow : Window
 
     private void AnalysisMenu_Opened(object sender, RoutedEventArgs e)
     {
-        bool hasItem = AnalysisGrid.SelectedItem is StoredAnalysisItem;
+        bool hasItem = AnalysisGrid.SelectedItem is StoredAnalysisItem s && !s.IsGroupHeader;
         CopyOriginalMenu.IsEnabled = hasItem;
         CopyCorrectionMenu.IsEnabled = hasItem;
         CopyModifiedMenu.IsEnabled = hasItem;
@@ -232,6 +283,13 @@ public partial class MsdsStoredReviewWindow : Window
 
     private async void Analysis_DoubleClick(object sender, MouseButtonEventArgs e)
     {
+        if (AnalysisGrid.SelectedItem is StoredAnalysisItem grp && grp.IsGroupHeader && !string.IsNullOrEmpty(grp.GroupKey))
+        {
+            if (!_expandedGroups.Add(grp.GroupKey)) _expandedGroups.Remove(grp.GroupKey);
+            e.Handled = true;
+            ApplyFilter();
+            return;
+        }
         if (!_editMode || SearchValue == null || e.OriginalSource is not DependencyObject source) return;
         DependencyObject? cur = source;
         while (cur != null && cur is not DataGridCell) cur = VisualTreeHelper.GetParent(cur);

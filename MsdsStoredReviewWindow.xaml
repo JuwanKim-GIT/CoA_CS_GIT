@@ -33,7 +33,7 @@
     </ContextMenu>
    </DataGrid.ContextMenu>
    <DataGrid.Columns>
-    <DataGridTextColumn Header="항목명 / 성분" Binding="{Binding Label}" Width="1.15*" IsReadOnly="True" ElementStyle="{StaticResource CellTooltipText}"/>
+    <DataGridTextColumn Header="항목명 / 성분" Binding="{Binding DisplayLabel}" Width="1.15*" IsReadOnly="True" ElementStyle="{StaticResource CellTooltipText}"/>
     <DataGridTextColumn Header="최초 추출값" Binding="{Binding Original}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource CellTooltipText}"/>
     <DataGridTextColumn Header="AI 교정값" Binding="{Binding Correction}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource CellTooltipText}"/>
     <DataGridTextColumn x:Name="ModifiedColumn" Header="사용자 수정값" Binding="{Binding EditModified, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource CellTooltipText}"/>
