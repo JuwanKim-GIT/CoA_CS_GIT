@@ -22,6 +22,7 @@ internal static class MsdsGhsPictogramTrial
         var documentText = await new MsdsPdfTextExtractor().ExtractAsync(path, ct);
         var found = new List<int>();
         bool insideSection = false;
+        int extractedPageCount = documentText.Pages.Count;
         foreach (var page in documentText.Pages)
         {
             bool containsLabel = false;
@@ -32,24 +33,35 @@ internal static class MsdsGhsPictogramTrial
                 if (insideSection && PictogramLabel.IsMatch(line))
                     containsLabel = true;
             }
-            if (containsLabel) found.Add(page.PageNumber);
+            if (containsLabel)
+            {
+                found.Add(page.PageNumber);
+                if (page.PageNumber + 1 <= extractedPageCount)
+                    found.Add(page.PageNumber + 1);
+            }
         }
-        var pages = found.Distinct().ToArray();
-        if (pages.Length == 0)
-            throw new InvalidOperationException("PDF 2항에서 그림문자 영역을 찾지 못했습니다. 원문 확인이 필요합니다.");
+        var pages = found.Distinct().OrderBy(p => p).ToArray();
 
         return await Task.Run(() =>
         {
             using var input = PdfReader.Open(path, PdfDocumentOpenMode.Import);
+            if (input.PageCount == 0)
+                throw new InvalidOperationException("PDF에 페이지가 없습니다.");
+
+            // 아웃라인/이미지 기반 PDF 등 텍스트 기반 2항 탐색 실패 시 앞 1~3페이지 폴백 전달
+            int[] targetPages = pages.Length > 0
+                ? pages.Where(p => p >= 1 && p <= input.PageCount).ToArray()
+                : Enumerable.Range(1, Math.Min(3, input.PageCount)).ToArray();
+
             using var output = new PdfDocument();
-            foreach (int page in pages)
+            foreach (int page in targetPages)
             {
                 ct.ThrowIfCancellationRequested();
                 output.AddPage(input.Pages[page - 1]);
             }
             using var stream = new MemoryStream();
             output.Save(stream, false);
-            return (stream.ToArray(), pages);
+            return (stream.ToArray(), targetPages);
         }, ct);
     }
 

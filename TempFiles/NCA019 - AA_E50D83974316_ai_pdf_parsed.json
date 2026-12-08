@@ -1,6 +1,6 @@
 {
   "PdfPath": "C:\\QHS\\PDFS\\FG-10\\NCA019 - AA.pdf",
-  "SavedAt": "2026-12-06T21:58:21.1975118+09:00",
+  "SavedAt": "2026-12-08T16:26:01.0314385+09:00",
   "Engine": "AiDirect",
   "Fields": [
     {
@@ -117,11 +117,11 @@
     },
     {
       "FieldKey": "msds_ppe",
-      "Value": "\uD638\uD761\uAE30 \uBCF4\uD638: Wear a respirator conforming to EN140 with type A/P2 filter or better.\n\uB208 \uBCF4\uD638: \uD654\uD559\uBB3C\uC9C8 \uD280\uAE40 \uBC29\uC9C0\uC6A9 \uC548\uACBD.\n\uC190 \uBCF4\uD638: \uC2B9\uC778 \uAE30\uC900\uC5D0 \uBD80\uD569\uB418\uB294 \uB0B4\uD654\uD559\uC131, \uBD88\uCE68\uD22C\uC131 \uC7A5\uAC11.\n\uC2E0\uCCB4 \uBCF4\uD638: \uC804\uBB38\uAC00 \uC2B9\uC778 \uD544\uC694.\n\uC704\uC0DD\uC0C1 \uC8FC\uC758\uC0AC\uD56D: \uC791\uC5C5 \uC885\uB8CC \uC2DC \uC190, \uD314, \uC5BC\uAD74\uC744 \uCDA9\uBD84\uD788 \uC53B\uC744 \uAC83. \uC624\uC5FC\uB41C \uC758\uBCF5\uC740 \uC138\uD0C1 \uD6C4 \uC7AC\uCC29\uC6A9.",
+      "Value": "\uD638\uD761\uAE30 \uBCF4\uD638 : Wear a respirator conforming to EN140 with type A/P2 filter or better.\n\uB208 \uBCF4\uD638 : \uD654\uD559\uBB3C\uC9C8 \uD280\uAE40 \uBC29\uC9C0\uC6A9 \uC548\uACBD.\n\uC190 \uBCF4\uD638 : \uC2B9\uC778 \uAE30\uC900\uC5D0 \uBD80\uD569\uB418\uB294 \uB0B4\uD654\uD559\uC131, \uBD88\uCE68\uD22C\uC131 \uC7A5\uAC11.\n\uC2E0\uCCB4 \uBCF4\uD638 : \uC778\uCCB4 \uAC1C\uC778 \uBCF4\uD638 \uC7A5\uBE44\uB294 \uC804\uBB38\uAC00 \uC2B9\uC778 \uD544\uC694.\n\uC704\uC0DD\uC0C1 \uC8FC\uC758\uC0AC\uD56D : \uC791\uC5C5 \uC885\uB8CC \uB54C \uC190, \uD314, \uC5BC\uAD74\uC744 \uCDA9\uBD84\uD788 \uC53B\uC744 \uAC83. \uC624\uC5FC\uB41C \uC758\uBCF5\uC740 \uC138\uD0C1 \uD6C4 \uC7AC\uCC29\uC6A9.",
       "Status": 2,
       "Confidence": null,
       "SourcePage": 4,
-      "SourceText": "\uD638\uD761\uAE30 \uBCF4\uD638                      : ... Wear a respirator conforming to EN140 with type A/P2 filter or better. ...\n\uB208 \uBCF4\uD638                        : ... \uD654\uD559\uBB3C\uC9C8 \uD280\uAE40 \uBC29\uC9C0\uC6A9 \uC548\uACBD.\n\uC190 \uBCF4\uD638                        : ... \uC2B9\uC778 \uAE30\uC900\uC5D0 \uBD80\uD569\uB418\uB294 \uB0B4\uD654\uD559\uC131, \uBD88\uCE68\uD22C\uC131 \uC7A5\uAC11 ...\n\uC2E0\uCCB4 \uBCF4\uD638                       : ... \uC804\uBB38\uAC00\uC758 \uC2B9\uC778\uC744 \uBC1B\uC544\uC57C\uB9CC \uD55C\uB2E4.\n\uC704\uC0DD\uC0C1 \uC8FC\uC758\uC0AC\uD56D                    : ... \uC190, \uD314, \uC5BC\uAD74\uC744 \uCDA9\uBD84\uD788 \uC53B\uC744 \uAC83. ... \uC624\uC5FC\uB41C \uC758\uBCF5\uC740 \uC138\uD0C1\uD560 \uAC83."
+      "SourceText": "\uD638\uD761\uAE30 \uBCF4\uD638                      : ... Wear a respirator conforming to EN140 with type A/P2 filter or better.\n\uB208 \uBCF4\uD638                        : ... \uD654\uD559\uBB3C\uC9C8 \uD280\uAE40 \uBC29\uC9C0\uC6A9 \uC548\uACBD.\n\uC190 \uBCF4\uD638                        : ... \uC2B9\uC778 \uAE30\uC900\uC5D0 \uBD80\uD569\uB418\uB294 \uB0B4\uD654\uD559\uC131, \uBD88\uCE68\uD22C\uC131 \uC7A5\uAC11.\n\uC2E0\uCCB4 \uBCF4\uD638                       : ... \uC804\uBB38\uAC00\uC758 \uC2B9\uC778\uC744 \uBC1B\uC544\uC57C\uB9CC \uD55C\uB2E4.\n\uC704\uC0DD\uC0C1 \uC8FC\uC758\uC0AC\uD56D                    : ... \uC190, \uD314, \uC5BC\uAD74\uC744 \uCDA9\uBD84\uD788 \uC53B\uC744 \uAC83. ... \uC624\uC5FC\uB41C \uC758\uBCF5\uC740 \uC7AC\uCC29\uC6A9 \uC804\uC5D0 \uC138\uD0C1\uD560 \uAC83."
     },
     {
       "FieldKey": "msds_physical_state",
@@ -204,7 +204,7 @@
       "Twa": null,
       "Stel": null,
       "OralLd50": null,
-      "DermalLd50": "\uD53C\uBD80 - \uBCF4\uD1B5\uC815\uB3C4\uC758 \uC790\uADF9            \uD1A0\uB07C           -         24 \uC2DC\uAC04 500 Ul\n\uD53C\uBD80 - \uAC15\uD55C \uC790\uADF9\uC6D0              \uD1A0\uB07C           -         24 \uC2DC\uAC04 2 mg",
+      "DermalLd50": null,
       "InhalationLc50": null,
       "SourcePage": 2,
       "SourceText": "(\uD074\uB85C\uB85C\uBA54\uD2F8)\uC625\uC2DC\uB808\uC778\uACFC\uC758 4,4-(1-\uBA54\uD2F8\uC5D0\uD2F8\uB9AC\uB374) \uBE44\uC2A4\uD398\uB180 \uC911\uD569\uCCB4              CAS: 1675-54-3                                          \u22645"

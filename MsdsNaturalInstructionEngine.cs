@@ -104,7 +104,7 @@ internal static class MsdsNaturalInstructionEngine
         return int.TryParse(Convert.ToString(cmd.ExecuteScalar()), out int count) && count > 0 ? count : 1;
     }
 
-    private static string[][] ReadToxicityPriority()
+    private static MsdsToxicityValidation.SpeciesGroup[] ReadToxicityPriority()
     {
         var connection = new SqliteConnectionStringBuilder(DatabaseManager.GetConnectionString("common"))
             { Mode = SqliteOpenMode.ReadOnly };
@@ -112,17 +112,84 @@ internal static class MsdsNaturalInstructionEngine
         db.Open();
         using var cmd = db.CreateCommand();
         cmd.CommandText = """
-            SELECT zx_code_cmmt FROM zx_code_mstr
-            WHERE zx_code_fldname IN ('MSDS_TOXICITY_PRIORITY', 'MSDS_ORAL_LD50_PRIORITY')
-              AND zx_code_value = 'SPECIES' AND TRIM(COALESCE(zx_code_cmmt, '')) <> ''
-            ORDER BY CASE WHEN zx_code_fldname = 'MSDS_TOXICITY_PRIORITY' THEN 0 ELSE 1 END
-            LIMIT 1
+            SELECT COALESCE(zx_code_desc1, ''), COALESCE(zx_code_cmmt, '')
+            FROM zx_code_mstr
+            WHERE zx_code_fldname = 'TOXICITY_SPECIES'
+              AND TRIM(COALESCE(zx_code_cmmt, '')) <> ''
+            ORDER BY CAST(zx_code_value AS INTEGER), zx_code_value
             """;
-        var priority = (Convert.ToString(cmd.ExecuteScalar()) ?? "")
-            .Split('>', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(group => group.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Where(group => group.Length != 0).ToArray();
-        return priority.Length == 0 ? new[] { new[] { "쥐", "랫트", "RAT" } } : priority;
+        var groups = new List<MsdsToxicityValidation.SpeciesGroup>();
+        using (var reader = cmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                string label = reader.GetString(0).Trim();
+                var keywords = reader.GetString(1)
+                    .Split(new[] { ',', '|', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (keywords.Length > 0)
+                    groups.Add(new MsdsToxicityValidation.SpeciesGroup(label, keywords));
+            }
+        }
+        return groups.Count == 0 ? MsdsToxicityValidation.DefaultSpeciesPriority : groups.ToArray();
+    }
+
+    private static (string Label, string[] Keywords)[] LoadPpeMapRules()
+    {
+        try
+        {
+            var connection = new SqliteConnectionStringBuilder(DatabaseManager.GetConnectionString("common"))
+                { Mode = SqliteOpenMode.ReadOnly };
+            using var db = new SqliteConnection(connection.ConnectionString);
+            db.Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = """
+                SELECT COALESCE(zx_code_desc1, ''), COALESCE(zx_code_cmmt, '')
+                FROM zx_code_mstr
+                WHERE zx_code_fldname = 'MSDS_PPE_MAP'
+                  AND TRIM(COALESCE(zx_code_desc1, '')) <> ''
+                ORDER BY CAST(zx_code_value AS INTEGER), zx_code_value
+                """;
+            var list = new List<(string Label, string[] Keywords)>();
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                string label = reader.GetString(0).Trim();
+                var keywords = reader.GetString(1)
+                    .Split(new[] { ',', '|', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (label.Length > 0 && keywords.Length > 0)
+                    list.Add((label, keywords));
+            }
+            return list.ToArray();
+        }
+        catch { return Array.Empty<(string, string[])>(); }
+    }
+
+    private static string MatchPpeByCodeMaster(string rawText, (string Label, string[] Keywords)[] rules)
+    {
+        if (string.IsNullOrWhiteSpace(rawText) || rules.Length == 0) return rawText;
+        var lines = rawText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0)
+            .ToArray();
+        var activeLines = new List<string>();
+        foreach (string line in lines)
+        {
+            // Skip lines that are purely negative (e.g. "해당없음", "필요없음", "착용 불필요") without any positive instruction
+            bool hasNegativeOnly =
+                System.Text.RegularExpressions.Regex.IsMatch(line, @"(해당\s*없음|자료\s*없음|필요\s*없음|불필요)") &&
+                !System.Text.RegularExpressions.Regex.IsMatch(line, @"(착용|사용|보호구|보안경|고글|장갑|보호복|안전화|장화|마스크)");
+            if (!hasNegativeOnly) activeLines.Add(line);
+        }
+        string corpus = string.Join("\n", activeLines);
+        if (corpus.Length == 0) return "없음";
+
+        var matched = new List<string>();
+        foreach (var (label, keywords) in rules)
+        {
+            if (keywords.Any(kw => corpus.IndexOf(kw, StringComparison.OrdinalIgnoreCase) >= 0))
+                matched.Add(label);
+        }
+        return matched.Count > 0 ? string.Join(", ", matched) : rawText;
     }
 
     internal static async Task RunStagesAsync<T>(IReadOnlyList<Rule> rules, int parallelism,
@@ -231,7 +298,7 @@ internal static class MsdsNaturalInstructionEngine
         int started = 0;
         int parallelism = rules.GroupBy(rule => rule.Sequence).Any(group => group.Count() > 1) ? ReadParallelism() : 1;
         var pdf = new Lazy<Task<byte[]>>(() => File.ReadAllBytesAsync(pdfPath, ct));
-        var toxicityPriority = new Lazy<string[][]>(ReadToxicityPriority);
+        var toxicityPriority = new Lazy<MsdsToxicityValidation.SpeciesGroup[]>(ReadToxicityPriority);
         await RunStagesAsync(rules, parallelism, ExecuteRuleAsync, result =>
         {
             totalChanged += result.Changed;
@@ -286,7 +353,7 @@ internal static class MsdsNaturalInstructionEngine
                     string? note = null;
                     if (row.ValueMod != null)
                         note = "사용자가 수정한 값을 유지했습니다.";
-                    else if (MsdsToxicityValidation.ResultLines(before).Length > 1)
+                    else if (!string.IsNullOrWhiteSpace(before))
                     {
                         try
                         {
@@ -300,7 +367,6 @@ internal static class MsdsNaturalInstructionEngine
                                 status = "APPLIED";
                                 changed++;
                             }
-                            else note = "우선순위에 일치하는 동물이 없어 기존 값을 유지했습니다.";
                         }
                         catch (SqliteException ex)
                         {
@@ -332,6 +398,39 @@ internal static class MsdsNaturalInstructionEngine
             {
             int[]? ghsPages = null;
             var input = rows.Select((r,i) => new { id=i, field=r.FieldName, cas=r.CasNumber, ingredient=r.IngredientName, value=r.FinalValue }).ToArray();
+            if (!extract && (Eq(field, "PersonalProtectionBox") || Eq(field, "msds_ppe")))
+            {
+                var ppeRules = LoadPpeMapRules();
+                if (ppeRules.Length > 0)
+                {
+                    foreach (var row in rows)
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        string before = row.FinalValue;
+                        string status = "UNCHANGED";
+                        string? note = null;
+                        if (row.ValueMod != null)
+                            note = "사용자가 수정한 값을 유지했습니다.";
+                        else if (!string.IsNullOrWhiteSpace(before))
+                        {
+                            string mapped = MatchPpeByCodeMaster(before, ppeRules);
+                            if (mapped != before)
+                            {
+                                row.ValueCorrection = mapped;
+                                row.AiApplied = true;
+                                row.LearningNo = rule.Id;
+                                row.Verification = "미검증";
+                                status = "APPLIED";
+                                changed++;
+                            }
+                        }
+                        history.Add(new MsdsUnifiedMemory.NaturalStep(row, rule.Id, rule.Version, rule.Text, rule.Kind,
+                            rule.Sequence, before, row.FinalValue, null, "코드마스타(MSDS_PPE_MAP) 키워드 매핑", status, note, DateTime.Now, rule.ScopeLabel));
+                    }
+                    log($"자연어 교정 · {instructionLabel} 완료 (코드마스타 매핑): {changed}건 변경");
+                    return (changed, history);
+                }
+            }
             string instruction = rule.Text;
             if (toxicityExtraction)
             {
@@ -455,15 +554,12 @@ internal static class MsdsNaturalInstructionEngine
                     string evidence = e.GetString()!;
                     if (toxicityExtraction)
                     {
-                        if (MsdsToxicityValidation.ResultLines(value).Length > 1)
-                            value = MsdsToxicityValidation.SelectRepresentativeLine(value, toxicityPriority.Value);
                         var verified = new List<string>();
                         foreach (string line in MsdsToxicityValidation.ResultLines(value))
                         {
                             string? match = MsdsToxicityValidation.FindEvidence(pdfPath, n, row.CasNumber,
                                 row.IngredientName, line, field, ct);
-                            if (match == null) { verified.Clear(); break; }
-                            verified.Add(match);
+                            if (match != null) verified.Add(match);
                         }
                         if (verified.Count == 0)
                         {
@@ -471,6 +567,7 @@ internal static class MsdsNaturalInstructionEngine
                             errors[index] = "해당 성분과 노출 경로의 독성치를 PDF 원문에서 확인할 수 없습니다.";
                             continue;
                         }
+                        value = MsdsToxicityValidation.SelectRepresentativeLine(value, toxicityPriority.Value);
                         evidence = string.Join(Environment.NewLine, verified);
                     }
                     if (ghsPages != null)
@@ -500,6 +597,25 @@ internal static class MsdsNaturalInstructionEngine
                         }
                         unchanged = value == row.FinalValue;
                         n = ghsPages[n - 1];
+                        if (trial == null)
+                        {
+                            var corrosiveRow = memory.Basic("CorrosivityBox");
+                            if (corrosiveRow != null && corrosiveRow.ValueMod == null)
+                            {
+                                bool hasGhs05 = codes.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                                    .Any(c => string.Equals(c, "GHS05", StringComparison.OrdinalIgnoreCase));
+                                string corrosiveValue = hasGhs05 ? "있음" : "없음";
+                                if (!string.Equals(corrosiveRow.FinalValue, corrosiveValue, StringComparison.Ordinal))
+                                {
+                                    corrosiveRow.ValueCorrection = corrosiveValue;
+                                    corrosiveRow.AiApplied = true;
+                                    corrosiveRow.SourcePage = n;
+                                    corrosiveRow.SourceEvidence = $"GHS 그림문자({codes}) 기준 자동 판정";
+                                    corrosiveRow.LearningNo = rule.Id;
+                                    corrosiveRow.Verification = "미검증";
+                                }
+                            }
+                        }
                     }
                     sourcePages[index] = n;
                     sourceQuotes[index] = evidence;

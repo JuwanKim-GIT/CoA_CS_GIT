@@ -9,9 +9,44 @@ namespace QCS
     {
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Window, object> HookedChildWindows = new();
 
+        private static void OnSessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e)
+        {
+            if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock ||
+                e.Reason == Microsoft.Win32.SessionSwitchReason.ConsoleConnect ||
+                e.Reason == Microsoft.Win32.SessionSwitchReason.RemoteConnect)
+            {
+                try { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); } catch { }
+            }
+        }
+
+        private static void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+        {
+            if (e.Mode == Microsoft.Win32.PowerModes.Resume)
+            {
+                try { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); } catch { }
+            }
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            try
+            {
+                Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
+                Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+            }
+            catch { }
+            base.OnExit(e);
+        }
+
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            try
+            {
+                Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
+                Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+            }
+            catch { }
             DispatcherUnhandledException += (_, args) =>
             {
                 if (args.Exception is Microsoft.Data.Sqlite.SqliteException sqlEx ||

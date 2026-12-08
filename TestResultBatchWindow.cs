@@ -70,6 +70,8 @@ namespace QCS
             save.Click += (s,e) => SavePending(); DockPanel.SetDock(save,Dock.Right); upperBar.Children.Add(save);
             var importBtn = new Button { Content = "파일 불러오기", Width = 110, Height = 32, Margin = new Thickness(0,0,8,0) };
             importBtn.Click += (s,e) => ImportFile(); DockPanel.SetDock(importBtn,Dock.Right); upperBar.Children.Add(importBtn);
+            var templateBtn = new Button { Content = "템플릿 열기", Width = 100, Height = 32, Margin = new Thickness(0,0,8,0) };
+            templateBtn.Click += (s,e) => OpenTemplate(); DockPanel.SetDock(templateBtn,Dock.Right); upperBar.Children.Add(templateBtn);
             DockPanel.SetDock(overwriteMf,Dock.Right); upperBar.Children.Add(overwriteMf);
             var label = new StackPanel { Orientation = Orientation.Vertical };
             label.Children.Add(new TextBlock { Text = "상단 · 저장 전 데이터", FontSize = 15, FontWeight = FontWeights.SemiBold });
@@ -180,7 +182,7 @@ namespace QCS
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
                 Title = "Test Result 일괄 등록 파일 선택",
-                Filter = "Excel/CSV 파일 (*.xlsx;*.xls;*.csv)|*.xlsx;*.xls;*.csv|Excel 파일 (*.xlsx;*.xls)|*.xlsx;*.xls|CSV 파일 (*.csv)|*.csv|모든 파일 (*.*)|*.*"
+                Filter = "Excel/CSV 파일 (*.xlsx;*.xlsm;*.xls;*.csv)|*.xlsx;*.xlsm;*.xls;*.csv|Excel 파일 (*.xlsx;*.xlsm;*.xls)|*.xlsx;*.xlsm;*.xls|CSV 파일 (*.csv)|*.csv|모든 파일 (*.*)|*.*"
             };
             if (dlg.ShowDialog(this) != true) return;
             try
@@ -333,13 +335,19 @@ namespace QCS
                             string error = Convert.ToString(r["오류 사유"]) ?? "";
                             if (string.IsNullOrWhiteSpace(Convert.ToString(r["batch no"]))) error = "Batch No 필수";
                             else if (string.IsNullOrWhiteSpace(Convert.ToString(r["no"]))) error = "No 필수";
+                            else if (string.IsNullOrWhiteSpace(Convert.ToString(r["part"]))) error = "part 필수";
                             else foreach (int i in new[]{3,4,5,6})
                                 if (!string.IsNullOrWhiteSpace(Convert.ToString(r[i])) && !TryNumber(Convert.ToString(r[i]) ?? "",out _)) { error = Names[i] + " 숫자 오류"; break; }
                             if (error.Length == 0 && hasArchiveTable && ExistsInArchive(conn, tx, r))
                                 error = "Archive에 이미 존재하는 Batch/No";
-                            if (error.Length == 0 && (overwriteMf.IsChecked == true || !ExistsInDatabase(conn, tx, r)) &&
-                                !TestResultDateInput.TryNormalize(Convert.ToString(r["mfdate"]), out _))
-                                error = "mfdate 날짜 오류";
+                            if (error.Length == 0 && (overwriteMf.IsChecked == true || !ExistsInDatabase(conn, tx, r)))
+                            {
+                                string mfText = Convert.ToString(r["mfdate"]) ?? "";
+                                if (string.IsNullOrWhiteSpace(mfText))
+                                    error = "mfdate 필수";
+                                else if (!TestResultDateInput.TryNormalize(mfText, out _))
+                                    error = "mfdate 날짜 오류";
+                            }
                             if (error.Length > 0) errors[r] = error;
                         }
                         // Batch-wide fields must be consistent within each pasted Batch.
@@ -433,6 +441,41 @@ namespace QCS
                 UpdateSummary(); inputGrid.Items.Refresh();
             }
             catch (Exception ex) { MessageBox.Show("일괄 저장 실패: " + DatabaseManager.FormatDbError(ex),"DB 오류",MessageBoxButton.OK,MessageBoxImage.Error); }
+        }
+
+        private void OpenTemplate()
+        {
+            const string fileName = "QC_TestResult_Upload_Template.xltm";
+            string? templatePath = null;
+            try
+            {
+                templatePath = QcsExportPaths.Template("COA", fileName).Path;
+            }
+            catch
+            {
+                string localFallback = System.IO.Path.Combine(QcsExportPaths.AppBaseDirectory, "QHS_xltm", fileName);
+                if (System.IO.File.Exists(localFallback))
+                    templatePath = localFallback;
+            }
+
+            if (string.IsNullOrWhiteSpace(templatePath) || !System.IO.File.Exists(templatePath))
+            {
+                MessageBox.Show($"템플릿 파일을 찾을 수 없습니다.\n({fileName})", "알림", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = templatePath,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("템플릿 열기 실패: " + ex.Message, "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
     }
 }

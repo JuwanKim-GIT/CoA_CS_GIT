@@ -62,12 +62,15 @@ namespace QCS
    _master.Columns.Add("LedgerConfirmed", typeof(bool)).DefaultValue = false;
    _master.Columns.Add("LedgerPending", typeof(bool)).DefaultValue = false;
    var groups = ReadTable(db, LedgerStatusSql(db)).AsEnumerable().ToLookup(row => row.Field<string>("audit_log_msds_id"));
-   long pending = MsdsDbRegistration.GetPendingRevisionForAudit();
+   long pendingFg = MsdsDbRegistration.GetPendingRevisionForAudit("FG");
+   long pendingRm = MsdsDbRegistration.GetPendingRevisionForAudit("RM");
    foreach (DataRow row in _master.Rows)
    {
     var entries = groups[Convert.ToString(row["msds_msds_id"])];
     long? confirmed = entries
      .Select(entry => long.TryParse(entry.Field<string>("confirmed_revision"), out var revision) ? (long?)revision : null).Max();
+    bool isRm = string.Equals(Convert.ToString(row["msds_material_type"]), "RM", StringComparison.OrdinalIgnoreCase);
+    long pending = isRm ? pendingRm : pendingFg;
     row["LedgerConfirmed"] = confirmed.HasValue;
     row["LedgerPending"] = !confirmed.HasValue && entries.Any(entry => entry.Field<string>("audit_log_rev_no") != null);
     row["LedgerLabel"] = confirmed.HasValue ? $"{confirmed:D4} (확정)" :
@@ -912,7 +915,8 @@ namespace QCS
        var builder=new SqliteConnectionStringBuilder { DataSource=dbPath, Mode=SqliteOpenMode.ReadWrite, DefaultTimeout=10, Pooling=false };
        using var conn=new SqliteConnection(builder.ToString()); conn.Open();
        using (var pragma=conn.CreateCommand()) { pragma.CommandText="PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;"; pragma.ExecuteNonQuery(); }
-       var pendingAuditRevision=MsdsDbRegistration.GetPendingRevisionForAudit();
+       string editingMaterialType = Convert.ToString((MasterGrid.SelectedItem as DataRowView)?["msds_material_type"]) ?? "FG";
+       var pendingAuditRevision=MsdsDbRegistration.GetPendingRevisionForAudit(editingMaterialType);
        var masterColumns=GetDbColumns(conn,"msds_mstr");
        var detailColumns=GetDbColumns(conn,"msds_comp_dtl");
        MsdsLedgerConfirmLock.ThrowIfLocked();

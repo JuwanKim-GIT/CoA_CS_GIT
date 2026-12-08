@@ -35,29 +35,116 @@ internal static class MsdsToxicityValidation
         _ => ""
     };
 
+    internal sealed record SpeciesGroup(string DisplayName, string[] Keywords);
+
+    internal static readonly SpeciesGroup[] DefaultSpeciesPriority =
+    {
+        new("쥐", new[] { "쥐", "랫트", "랫드", "rat", "mouse", "생쥐", "마우스" }),
+        new("토끼", new[] { "토끼", "rabbit", "래빗", "레빗" })
+    };
+
+    private static readonly Regex RangeQuantity = new(
+        @"(?<n1>\d[\d.,]*)\s*(?:[~～\-–]|to)\s*(?<n2>\d[\d.,]*)\s*(?<unit>(?:[a-zμµ]{1,4})\s*/\s*(?:kg|m[³3]|g|l)(?:\s+(?:body\s*weight|b\.?w\.?|체중))?|pp[mb])(?![a-z])",
+        RegexOptions.IgnoreCase);
+
     internal static string[] ResultLines(string value) => value.Split(new[] { "\r\n", "\n", "\r" },
         StringSplitOptions.RemoveEmptyEntries).Where(line => !string.IsNullOrWhiteSpace(line)).ToArray();
 
-    internal static string SelectRepresentativeLine(string value, string[][] priority)
+    internal static string SelectRepresentativeLine(string value, SpeciesGroup[] priority)
     {
         var lines = ResultLines(value);
-        if (lines.Length <= 1) return value;
+        if (lines.Length == 0) return value;
+        if (priority.Length == 0) priority = DefaultSpeciesPriority;
 
-        foreach (var group in priority)
+        int bestRank = int.MaxValue;
+        decimal bestNumber = decimal.MinValue;
+        string? bestFormatted = null;
+
+        foreach (string line in lines)
         {
-            foreach (string line in lines)
+            if (!TryExtractMaxQuantity(line, out decimal maxNum, out string numText, out string unit, out Match? anchorMatch))
+                continue;
+
+            int rank = priority.Length;
+            string speciesLabel = "";
+            string text = RemoveLeadingLabel(line);
+
+            for (int i = 0; i < priority.Length; i++)
             {
-                string text = RemoveLeadingLabel(line);
-                if (group.Any(species =>
+                var group = priority[i];
+                if (group.Keywords.Any(species =>
                     (text.StartsWith(species, StringComparison.OrdinalIgnoreCase) &&
                      (text.Length == species.Length || !char.IsLetterOrDigit(text[species.Length]))) ||
                     Regex.IsMatch(line,
                         @"(?<![\p{L}\p{N}])" + Regex.Escape(species) + @"(?![\p{L}\p{N}])",
                         RegexOptions.IgnoreCase)))
-                    return line;
+                {
+                    rank = i;
+                    speciesLabel = group.DisplayName;
+                    break;
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(speciesLabel) && anchorMatch != null)
+                speciesLabel = Animal(line, anchorMatch);
+
+            string formatted = string.IsNullOrWhiteSpace(speciesLabel)
+                ? $"{numText} {unit}"
+                : $"{numText} {unit} ({speciesLabel})";
+
+            if (rank < bestRank || (rank == bestRank && maxNum > bestNumber))
+            {
+                bestRank = rank;
+                bestNumber = maxNum;
+                bestFormatted = formatted;
             }
         }
-        return value;
+
+        return bestFormatted ?? value;
+    }
+
+    private static bool TryExtractMaxQuantity(string line, out decimal maxNumber, out string numberText, out string unit, out Match? anchorMatch)
+    {
+        maxNumber = decimal.MinValue;
+        numberText = "";
+        unit = "";
+        anchorMatch = null;
+        bool found = false;
+
+        foreach (Match m in RangeQuantity.Matches(line))
+        {
+            string u = Regex.Replace(m.Groups["unit"].Value.Trim(), @"\s+", " ");
+            foreach (string gName in new[] { "n1", "n2" })
+            {
+                string raw = m.Groups[gName].Value.Trim();
+                if (decimal.TryParse(raw.Replace(",", ""), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal num)
+                    && (!found || num > maxNumber))
+                {
+                    found = true;
+                    maxNumber = num;
+                    numberText = raw;
+                    unit = u;
+                    anchorMatch = m;
+                }
+            }
+        }
+
+        foreach (Match m in Quantity.Matches(line))
+        {
+            string raw = m.Groups["number"].Value.Trim();
+            string u = Regex.Replace(m.Groups["unit"].Value.Trim(), @"\s+", " ");
+            if (decimal.TryParse(raw.Replace(",", ""), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal num)
+                && (!found || num > maxNumber))
+            {
+                found = true;
+                maxNumber = num;
+                numberText = raw;
+                unit = u;
+                anchorMatch = m;
+            }
+        }
+
+        return found;
     }
 
     private static string RemoveLeadingLabel(string value)

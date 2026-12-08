@@ -121,44 +121,76 @@ namespace QCS
                 Pooling = Config.Connection.Pooling
             }.ToString();
 
+        /// <summary>SMB 네트워크 유휴 끊김 등으로 인한 일시적 SQLite 오류(Error 10: disk I/O, Error 14: unable to open) 여부</summary>
+        public static bool IsTransientNetworkError(Exception ex)
+        {
+            for (Exception? cur = ex; cur != null; cur = cur.InnerException)
+            {
+                if (cur is SqliteException sqlEx && (sqlEx.SqliteErrorCode == 10 || sqlEx.SqliteErrorCode == 14))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>일시적 SMB/SQLite 오류(Error 10, 14) 발생 시 커넥션 풀을 초기화하고 짧은 대기 후 재시도한다.</summary>
+        public static T ExecuteWithRetry<T>(Func<T> action, int maxRetries = 2)
+        {
+            int[] delaysMs = { 500, 1000, 1500 };
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    return action();
+                }
+                catch (Exception ex) when (attempt < maxRetries && IsTransientNetworkError(ex))
+                {
+                    try { SqliteConnection.ClearAllPools(); } catch { }
+                    System.Threading.Thread.Sleep(delaysMs[Math.Min(attempt, delaysMs.Length - 1)]);
+                }
+            }
+        }
+
         /// <summary>모듈 DB를 기본 DB로 열고 나머지 DB를 ATTACH한다. 호출자가 using으로 닫아야 한다.</summary>
         public static SqliteConnection OpenConnection(string module)
         {
             if (!DbFiles.ContainsKey(module)) throw new ArgumentException($"알 수 없는 DB 모듈: {module}");
-            var conn = new SqliteConnection(GetConnectionString(module));
-            try
+            return ExecuteWithRetry(() =>
             {
-                conn.Open();
-                // 연결 풀에서 재사용된 SQLite 연결에 기존 ATTACH가 남아 있을 수 있다.
-                // 이미 연결된 별칭은 건너뛰되, 실제 DB 파일 경로가 다른 경우 오류로 처리한다.
-                var attached = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                using (var listCmd = conn.CreateCommand())
+                var conn = new SqliteConnection(GetConnectionString(module));
+                try
                 {
-                    listCmd.CommandText = "PRAGMA database_list;";
-                    using var reader = listCmd.ExecuteReader();
-                    while (reader.Read())
-                        attached[reader.GetString(1)] = reader.IsDBNull(2) ? "" : reader.GetString(2);
-                }
-                foreach (var item in DbFiles)
-                {
-                    if (item.Key.Equals(module, StringComparison.OrdinalIgnoreCase)) continue;
-                    string expectedPath = Path.GetFullPath(GetDbPath(item.Key));
-                    if (attached.TryGetValue(item.Key, out string? existingPath))
+                    conn.Open();
+                    // 연결 풀에서 재사용된 SQLite 연결에 기존 ATTACH가 남아 있을 수 있다.
+                    // 이미 연결된 별칭은 건너뛰되, 실제 DB 파일 경로가 다른 경우 오류로 처리한다.
+                    var attached = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    using (var listCmd = conn.CreateCommand())
                     {
-                        if (!string.Equals(Path.GetFullPath(existingPath), expectedPath,
-                            StringComparison.OrdinalIgnoreCase))
-                            throw new InvalidOperationException(
-                                $"DB ATTACH 별칭 '{item.Key}'이(가) 다른 파일을 가리킵니다: {existingPath}");
-                        continue;
+                        listCmd.CommandText = "PRAGMA database_list;";
+                        using var reader = listCmd.ExecuteReader();
+                        while (reader.Read())
+                            attached[reader.GetString(1)] = reader.IsDBNull(2) ? "" : reader.GetString(2);
                     }
-                    using var cmd = conn.CreateCommand();
-                    cmd.CommandText = $"ATTACH DATABASE $path AS \"{item.Key}\";";
-                    cmd.Parameters.AddWithValue("$path", expectedPath);
-                    cmd.ExecuteNonQuery();
+                    foreach (var item in DbFiles)
+                    {
+                        if (item.Key.Equals(module, StringComparison.OrdinalIgnoreCase)) continue;
+                        string expectedPath = Path.GetFullPath(GetDbPath(item.Key));
+                        if (attached.TryGetValue(item.Key, out string? existingPath))
+                        {
+                            if (!string.Equals(Path.GetFullPath(existingPath), expectedPath,
+                                StringComparison.OrdinalIgnoreCase))
+                                throw new InvalidOperationException(
+                                    $"DB ATTACH 별칭 '{item.Key}'이(가) 다른 파일을 가리킵니다: {existingPath}");
+                            continue;
+                        }
+                        using var cmd = conn.CreateCommand();
+                        cmd.CommandText = $"ATTACH DATABASE $path AS \"{item.Key}\";";
+                        cmd.Parameters.AddWithValue("$path", expectedPath);
+                        cmd.ExecuteNonQuery();
+                    }
+                    return conn;
                 }
-                return conn;
-            }
-            catch { conn.Dispose(); throw; }
+                catch { conn.Dispose(); throw; }
+            });
         }
 
         private static string ModuleForTable(string tableName) => tableName switch

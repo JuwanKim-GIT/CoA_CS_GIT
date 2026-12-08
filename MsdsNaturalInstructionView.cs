@@ -110,7 +110,7 @@ public sealed class MsdsNaturalInstructionView : UserControl
          WHERE ai_instruction_versionh_id=$id),$id)";
     private MainWindow? Owner => Window.GetWindow(this) as MainWindow;
     private readonly bool _readOnly;
-    private bool Allowed() => !_readOnly && Owner?.GetCurrentUser()?.UserLevel == QcsAuthorizationService.LevelAdmin;
+    private bool Allowed() => !_readOnly && QcsAuthorizationService.CanAccessProgram(Owner?.GetCurrentUser(), "MsdsLearningManagementView.xaml.cs");
     private bool CanView() => _readOnly ? QcsAuthorizationService.CanAccessProgram(Owner?.GetCurrentUser(), "MsdsNaturalInstructionView.cs#Inquiry") : Allowed();
     private static SqliteConnection Open() { var c = new SqliteConnection(DatabaseManager.GetConnectionString("msds")); c.Open(); return c; }
     private static string Read(SqliteDataReader r, int i) => r.IsDBNull(i) ? "" : r.GetString(i);

@@ -1,6 +1,6 @@
 {
   "PdfPath": "C:\\QHS\\PDFS\\RM-10\\KH5879.pdf",
-  "SavedAt": "2026-12-06T21:41:08.3423354+09:00",
+  "SavedAt": "2026-12-08T16:07:30.8879286+09:00",
   "Engine": "AiDirect",
   "Fields": [
     {
@@ -141,7 +141,7 @@
     },
     {
       "FieldKey": "msds_reactivity",
-      "Value": "\uAC00.   \uD654\uD559\uC801 \uC548\uC815\uC131                :   \uC81C\uD488\uC740 \uC548\uC815\uD568.\n     \uC720\uD574 \uBC18\uC751\uC758 \uAC00\uB2A5\uC131             :   \uC77C\uBC18\uC801\uC778 \uBCF4\uAD00 \uBC0F \uC0AC\uC6A9 \uC870\uAC74\uC5D0\uC11C, \uC704\uD5D8\uD55C \uBC18\uC751\uC740 \uC77C\uC5B4\uB098\uC9C0\n                                \uC54A\uC74C.",
+      "Value": "\uC81C\uD488\uC740 \uC548\uC815\uD568.\n\uC77C\uBC18\uC801\uC778 \uBCF4\uAD00 \uBC0F \uC0AC\uC6A9 \uC870\uAC74\uC5D0\uC11C, \uC704\uD5D8\uD55C \uBC18\uC751\uC740 \uC77C\uC5B4\uB098\uC9C0 \uC54A\uC74C.",
       "Status": 2,
       "Confidence": null,
       "SourcePage": 9,
@@ -155,8 +155,8 @@
       "ConcentrationRaw": "\u003E=45 - \u003C=50",
       "Twa": null,
       "Stel": null,
-      "OralLd50": "\u003E 2,000 mg/kg\n425 Acute Oral Toxicity: Up-and-Down Procedure (\uC950 - female)",
-      "DermalLd50": "\u003E 2,020 mg/kg\n402 Acute Dermal Toxicity (\uC950 - \uC554\uCEF7 \uBC0F \uC218\uCEF7)",
+      "OralLd50": "\u003E 2,000 mg/kg\n425 Acute Oral Toxicity: Up-and-Down Procedure",
+      "DermalLd50": "\u003E 2,020 mg/kg\n402 Acute Dermal Toxicity",
       "InhalationLc50": null,
       "SourcePage": 3,
       "SourceText": "\uD3EC\uB984\uC54C\uB370\uD788\uB4DC 1,3-                 Formaldehyde,       57214-10-5     \u003E=45 - \u003C=50\n\uBCA4\uC820\uB514\uBA54\uD0C4\uC544\uBBFC\uACFC \uD398\uB180\uC758                oligomeric\n\uC911\uD569\uCCB4                         reaction products\n                            with phenol and\n                            m-\n                            phenylenebis(me\n                            thylamine)"
@@ -165,11 +165,11 @@
       "Name": "m-phenylenebis(methylamine)",
       "CasNumber": "1477-55-0",
       "ConcentrationRaw": "\u003E=25 - \u003C=30",
-      "Twa": "CEIL 0.1 mg/m3\nNotes: \uD53C\uBD80\uB97C \uD1B5\uD574 \uD761\uC218",
+      "Twa": "CEIL 0.1 mg/m3",
       "Stel": null,
-      "OralLd50": "930 mg/kg (\uC950)\n930 mg/kg (\uC950)",
-      "DermalLd50": "2,000 mg/kg (\uD1A0\uB07C)\n2,000 mg/kg (\uD1A0\uB07C)",
-      "InhalationLc50": "3.89 mg/l 1 h (\uC950)\n2.4 mg/l 4 h (\uC950)\n0.8 mg/l 4 h (\uC950 - \uC554\uCEF7)\n3.89 mg/l 1 h (\uC950)\n0.8 mg/l 4 h (\uC950 - \uC554\uCEF7)",
+      "OralLd50": "930 mg/kg\n930 mg/kg",
+      "DermalLd50": "2,000 mg/kg\n2,000 mg/kg",
+      "InhalationLc50": "3.89 mg/l 1 h\n2.4 mg/l 4 h\n0.8 mg/l 4 h\n3.89 mg/l 1 h\n0.8 mg/l 4 h",
       "SourcePage": 3,
       "SourceText": "m-                          Meta-               1477-55-0      \u003E=25 - \u003C=30\nphenylenebis(methylamin     xylylenediamine\ne)"
     },
@@ -177,11 +177,11 @@
       "Name": "Phenol",
       "CasNumber": "108-95-2",
       "ConcentrationRaw": "\u003E=10 - \u003C=15",
-      "Twa": "TWA 5 ppm\nNotes: \uD53C\uBD80\uB97C \uD1B5\uD574 \uD761\uC218",
+      "Twa": "TWA 5 ppm",
       "Stel": null,
-      "OralLd50": "317 mg/kg (\uC950)\n317 mg/kg (\uC950)",
-      "DermalLd50": "630 mg/kg (\uD1A0\uB07C)",
-      "InhalationLc50": "0.9 mg/l 8 h (\uC950)",
+      "OralLd50": "317 mg/kg\n317 mg/kg",
+      "DermalLd50": "630 mg/kg",
+      "InhalationLc50": "0.9 mg/l 8 h",
       "SourcePage": 3,
       "SourceText": "Phenol                      phenol              108-95-2       \u003E=10 - \u003C=15"
     },
@@ -191,9 +191,9 @@
       "ConcentrationRaw": "\u003E=10 - \u003C=15",
       "Twa": null,
       "Stel": null,
-      "OralLd50": "1,620 mg/kg (\uC950)",
+      "OralLd50": "1,620 mg/kg",
       "DermalLd50": null,
-      "InhalationLc50": "4.178 mg/l 4 h (\uC950)",
+      "InhalationLc50": "4.178 mg/l 4 h",
       "SourcePage": 3,
       "SourceText": "Benzyl Alcohol              benzyl alcohol      100-51-6       \u003E=10 - \u003C=15"
     },
@@ -203,8 +203,8 @@
       "ConcentrationRaw": "\u003E0 - \u003C=10",
       "Twa": null,
       "Stel": null,
-      "OralLd50": "1,673 mg/kg (\uC950)\n2,169 mg/kg (\uC950)\n1,673 mg/kg (\uC950)",
-      "DermalLd50": "1,280 mg/kg (\uC950)\n1,280 mg/kg (\uC950)",
+      "OralLd50": "1,673 mg/kg\n2,169 mg/kg\n1,673 mg/kg",
+      "DermalLd50": "1,280 mg/kg\n1,280 mg/kg",
       "InhalationLc50": null,
       "SourcePage": 3,
       "SourceText": "Phenol, 2,4,6-              2,4,6-              90-72-2        \u003E0 - \u003C=10\nTris((dimethylamino)met     tris(dimethylami\nhyl)-                       nomethyl)phenol"

@@ -86,9 +86,17 @@
    <Border Grid.Column="2" Style="{StaticResource RefPanel}">
     <DockPanel LastChildFill="True">
      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-      <Button Content="Excel에서 열기" Style="{StaticResource QcsActionButton}" Click="Export_Click" DockPanel.Dock="Right"/>
+      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+       <Button x:Name="EditModeButton" Content="수정 모드" Style="{StaticResource QcsActionButton}" Click="EditMode_Click" Margin="0,0,6,0"/>
+       <Button x:Name="AddRowButton" Content="+ 행 추가" Style="{StaticResource QcsActionButton}" Click="AddRow_Click" Visibility="Collapsed" Margin="0,0,6,0"/>
+       <Button x:Name="DeleteRowButton" Content="- 행 삭제" Style="{StaticResource QcsActionButton}" Click="DeleteRow_Click" Visibility="Collapsed" Margin="0,0,6,0"/>
+       <Button x:Name="SaveEditButton" Content="저장" Style="{StaticResource QcsPrimaryButton}" Click="SaveEdit_Click" Visibility="Collapsed" Margin="0,0,6,0"/>
+       <Button x:Name="CancelEditButton" Content="취소" Style="{StaticResource QcsActionButton}" Click="CancelEdit_Click" Visibility="Collapsed" Margin="0,0,6,0"/>
+       <Button Content="Excel에서 열기" Style="{StaticResource QcsActionButton}" Click="Export_Click"/>
+      </StackPanel>
       <TextBlock x:Name="CountText" Text="참조자료 목록" FontSize="15" FontWeight="SemiBold" Foreground="#1E3A5F" VerticalAlignment="Center"/>
      </DockPanel>
+     <ContentControl x:Name="PagerHost" DockPanel.Dock="Bottom"/>
      <DataGrid x:Name="ResultsGrid" Style="{StaticResource QcsGrid}" RowStyle="{StaticResource QcsGridRow}" AutoGenerateColumns="True" AutoGeneratingColumn="ResultsGrid_AutoGeneratingColumn" Sorting="ResultsGrid_Sorting" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" HeadersVisibility="Column" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"/>
     </DockPanel>
    </Border>

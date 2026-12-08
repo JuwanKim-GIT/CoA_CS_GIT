@@ -1,6 +1,6 @@
 {
   "PdfPath": "C:\\QHS\\PDFS\\RM-10\\KH4713.pdf",
-  "SavedAt": "2026-12-06T21:39:33.8068406+09:00",
+  "SavedAt": "2026-12-08T16:05:20.795181+09:00",
   "Engine": "AiDirect",
   "Fields": [
     {
@@ -177,8 +177,8 @@
       "Name": "MXDA - Meta Xylene Diamine",
       "CasNumber": "1477-55-0",
       "ConcentrationRaw": "\u226412",
-      "Twa": "0.1 mg/m\u00B3",
-      "Stel": null,
+      "Twa": null,
+      "Stel": "0.1 mg/m\u00B3",
       "OralLd50": null,
       "DermalLd50": "\u003E 3100 mg/kg bodyweight Animal: rat, Remarks on results: other:",
       "InhalationLc50": null,
@@ -219,7 +219,7 @@
       "DermalLd50": null,
       "InhalationLc50": null,
       "SourcePage": 4,
-      "SourceText": "N-(3-(Trimethoxysilyl)propyl)ethylenediami ne\n\nCAS \uBC88\uD638: 1760-24-3     \u22645"
+      "SourceText": "N-(3-(Trimethoxysilyl)propyl)ethylenediami ne\nCAS \uBC88\uD638: 1760-24-3     \u22645"
     },
     {
       "Name": "Salicylic Acid",

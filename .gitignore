@@ -389,3 +389,6 @@ PDF_FILES/
 /OUTPUT/*
 !/OUTPUT/MSDS_INVENTORY/
 verify-binDebug/
+
+# QHS temporary AI parsing cache
+TempFiles/

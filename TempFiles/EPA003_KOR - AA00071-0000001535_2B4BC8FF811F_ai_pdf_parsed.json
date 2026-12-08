@@ -1,6 +1,6 @@
 {
   "PdfPath": "C:\\QHS\\PDFS\\FG-10\\EPA003_KOR - AA00071-0000001535.pdf",
-  "SavedAt": "2026-12-06T21:43:53.3970425+09:00",
+  "SavedAt": "2026-12-08T16:12:47.7385034+09:00",
   "Engine": "AiDirect",
   "Fields": [
     {
@@ -25,7 +25,7 @@
       "Status": 2,
       "Confidence": null,
       "SourcePage": 1,
-      "SourceText": "SDS code               : EPA003"
+      "SourceText": "\uAC00. \uC81C\uD488 \uC2DD\uBCC4\uBA85                 : INTERGARD 400 MIO SILVER GREY PART A\n   SDS code               : EPA003"
     },
     {
       "FieldKey": "msds_supplier_phone",
@@ -41,7 +41,7 @@
       "Status": 2,
       "Confidence": null,
       "SourcePage": 1,
-      "SourceText": "\uACBD\uC0C1\uB0A8\uB3C4 \uD568\uC548\uAD70 \uCE60\uC11C\uBA74 \uACF5\uB2E8\uB3D9\uAE38 17"
+      "SourceText": "\uB2E4. \uACF5\uAE09\uC790 \uC815\uBCF4\n      \u321C\uC544\uC774\uD53C\uCF00\uC774\n      \uACBD\uC0C1\uB0A8\uB3C4 \uD568\uC548\uAD70 \uCE60\uC11C\uBA74 \uACF5\uB2E8\uB3D9\uAE38 17"
     },
     {
       "FieldKey": "msds_revision_date",
@@ -129,7 +129,7 @@
       "Status": 2,
       "Confidence": null,
       "SourcePage": 5,
-      "SourceText": "\uB2E4. \uAC1C\uC778 \uBCF4\uD638\uAD6C\n   \uD638\uD761\uAE30 \uBCF4\uD638                      : ...Wear a respirator conforming to EN140 with type A/P2 filter or better.\n   \uB208 \uBCF4\uD638                        : ...\uD654\uD559\uBB3C\uC9C8 \uC2A4\uD50C\uB798\uC26C\uBC29\uC9C0 \uACE0\uAE00 \uBC0F/\uB610\uB294 \uC548\uBA74 \uBCF4\uD638\uAD6C.\n   \uC190 \uBCF4\uD638                        : ...\uC2B9\uC778 \uAE30\uC900\uC5D0 \uBD80\uD569\uB418\uB294 \uB0B4\uD654\uD559\uC131, \uBD88\uCE68\uD22C\uC131 \uC7A5\uAC11.\n   \uC2E0\uCCB4 \uBCF4\uD638                       : ...\uC815\uC804\uAE30 \uBC29\uC9C0 \uC804\uC2E0\uBCF4\uD638\uBCF5, \uBD80\uCE20 \uBC0F \uC7A5\uAC11\uC744 \uD3EC\uD568\uD574\uC57C \uD568."
+      "SourceText": "\uB2E4. \uAC1C\uC778 \uBCF4\uD638\uAD6C\n   \uD638\uD761\uAE30 \uBCF4\uD638                      : ... Wear a respirator conforming to EN140 with type A/P2 filter or better.\n   \uB208 \uBCF4\uD638                        : ... \uD654\uD559\uBB3C\uC9C8 \uC2A4\uD50C\uB798\uC26C\uBC29\uC9C0 \uACE0\uAE00 \uBC0F/\uB610\uB294 \uC548\uBA74 \uBCF4\uD638\uAD6C.\n   \uC190 \uBCF4\uD638                        : ... \uC2B9\uC778 \uAE30\uC900\uC5D0 \uBD80\uD569\uB418\uB294 \uB0B4\uD654\uD559\uC131, \uBD88\uCE68\uD22C\uC131 \uC7A5\uAC11.\n   \uC2E0\uCCB4 \uBCF4\uD638                       : ... \uC815\uC804\uAE30 \uBC29\uC9C0 \uC804\uC2E0\uBCF4\uD638\uBCF5, \uBD80\uCE20 \uBC0F \uC7A5\uAC11\uC744 \uD3EC\uD568\uD574\uC57C \uD568."
     },
     {
       "FieldKey": "msds_physical_state",
@@ -165,9 +165,9 @@
       "Stel": "STEL: 150 ppm 15 \uBD84.",
       "OralLd50": "LD50 \uACBD\uAD6C           \uC950            4300 mg/kg    -\nLD50 \uACBD\uAD6C           \uC950            3500 mg/kg    -\nLD50 \uACBD\uAD6C           \uC950            3500 mg/kg    -",
       "DermalLd50": null,
-      "InhalationLc50": "LC50 \uD761\uC785 \uC99D\uAE30        \uC950            24000 mg/m\u00B3   4 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30        \uC950            18000 mg/m\u00B3   4 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uB9C8\uC6B0\uC2A4            10 g/m\u00B3       7 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uB9C8\uC6B0\uC2A4            10000 mg/m\u00B3   7 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uB9C8\uC6B0\uC2A4            39000 mg/m\u00B3   4 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uC950              39000 mg/m\u00B3   4 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uB9C8\uC6B0\uC2A4            10000 mg/m\u00B3   7 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uB9C8\uC6B0\uC2A4            10 g/m\u00B3       7 \uC2DC\uAC04",
+      "InhalationLc50": "LC50 \uD761\uC785 \uC99D\uAE30        \uC950            24000 mg/m\u00B3   4 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30        \uC950            11      N/A\nLC50 \uD761\uC785 \uC99D\uAE30        \uB9C8\uC6B0\uC2A4          39000 mg/m\u00B3   4 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uB9C8\uC6B0\uC2A4            10 g/m\u00B3       7 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uB9C8\uC6B0\uC2A4            10000 mg/m\u00B3   7 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uC950              39000 mg/m\u00B3   4 \uC2DC\uAC04",
       "SourcePage": 2,
-      "SourceText": "\uD06C\uC2E4\uB80C                                             \uD06C\uC2E4\uB80C                         CAS: 1330-20-7    \u226410\n...\n\uD06C\uC2E4\uB80C                         LD50 \uACBD\uAD6C           \uC950            4300 mg/kg    -\n...\n\uD06C\uC2E4\uB80C                         LC50 \uD761\uC785 \uC99D\uAE30        \uC950            24000 mg/m\u00B3   4 \uC2DC\uAC04\n...\n\uD06C\uC2E4\uB80C                         LC50 \uD761\uC785 \uC99D\uAE30        \uC950            18000 mg/m\u00B3   4 \uC2DC\uAC04\n...\nLC50 \uD761\uC785 \uC99D\uAE30                  \uB9C8\uC6B0\uC2A4            10 g/m\u00B3       7 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uB9C8\uC6B0\uC2A4            10000 mg/m\u00B3   7 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uB9C8\uC6B0\uC2A4            39000 mg/m\u00B3   4 \uC2DC\uAC04"
+      "SourceText": "\uD06C\uC2E4\uB80C                                             \uD06C\uC2E4\uB80C                         CAS: 1330-20-7    \u226410\n...\n\uD06C\uC2E4\uB80C                         LD50 \uACBD\uAD6C           \uC950            4300 mg/kg    -\n                                 LD50 \uD53C\uD558\uC758          \uC950            1700 mg/kg    -\n...\n   \uD06C\uC2E4\uB80C                                                     \uACE0\uC6A9\uB178\uB3D9\uBD80 (\uD55C\uAD6D, 1/2020). [\uD06C\uC2E4\uB80C]\n                                                              STEL: 150 ppm 15 \uBD84.\n                                                              TWA: 100 ppm 8 \uC2DC\uAC04.\n...\n\uD06C\uC2E4\uB80C                         LC50 \uD761\uC785 \uC99D\uAE30        \uC950            24000 mg/m\u00B3   4 \uC2DC\uAC04\n...\nLC50 \uD761\uC785 \uC99D\uAE30                  \uB9C8\uC6B0\uC2A4            10 g/m\u00B3       7 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uB9C8\uC6B0\uC2A4            10000 mg/m\u00B3   7 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30                  \uC950              39000 mg/m\u00B3   4 \uC2DC\uAC04"
     },
     {
       "Name": "\uBD80\uD0C4\uC62C",
@@ -179,7 +179,7 @@
       "DermalLd50": "LD50 \uACBD\uD53C           \uD1A0\uB07C           3400 mg/kg    -",
       "InhalationLc50": "LC50 \uD761\uC785 \uC99D\uAE30        \uC950            24000 mg/m\u00B3   4 \uC2DC\uAC04",
       "SourcePage": 2,
-      "SourceText": "\uBD80\uD0C4\uC62C                                             \uBD80\uD0C4\uC62C                         CAS: 71-36-3      \u226410\n...\n\uBD80\uD0C4\uC62C                         LC50 \uD761\uC785 \uC99D\uAE30        \uC950            24000 mg/m\u00B3   4 \uC2DC\uAC04\nLD50 \uACBD\uD53C           \uD1A0\uB07C           3400 mg/kg    -\nLD50 \uACBD\uAD6C           \uC950            790 mg/kg     -"
+      "SourceText": "\uBD80\uD0C4\uC62C                                             \uBD80\uD0C4\uC62C                         CAS: 71-36-3      \u226410\n...\n\uBD80\uD0C4\uC62C                         LC50 \uD761\uC785 \uC99D\uAE30        \uC950            24000 mg/m\u00B3   4 \uC2DC\uAC04\n                                 LD50 \uACBD\uD53C           \uD1A0\uB07C           3400 mg/kg    -\n                                 LD50 \uACBD\uAD6C           \uC950            790 mg/kg     -"
     },
     {
       "Name": "Solvent naphtha (petroleum), light arom.",
@@ -203,7 +203,7 @@
       "DermalLd50": null,
       "InhalationLc50": "LC50 \uD761\uC785 \uC99D\uAE30        \uC950            18000 mg/m\u00B3   4 \uC2DC\uAC04",
       "SourcePage": 2,
-      "SourceText": "1,2,4-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820                                   1,2,4-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820               CAS: 95-63-6      \u22645\n...\n1,2,4-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820               LC50 \uD761\uC785 \uC99D\uAE30        \uC950            18000 mg/m\u00B3   4 \uC2DC\uAC04\nLD50 \uACBD\uAD6C           \uC950            5 g/kg        -"
+      "SourceText": "1,2,4-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820                                   1,2,4-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820               CAS: 95-63-6      \u22645\n...\n1,2,4-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820                                           \uACE0\uC6A9\uB178\uB3D9\uBD80 (\uD55C\uAD6D, 1/2020). [\uD2B8\uB9AC\uBA54\uD2F8 \uBCA4\uC820\n                                                            ]\n                                                              TWA: 25 ppm 8 \uC2DC\uAC04.\n...\n1,2,4-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820               LC50 \uD761\uC785 \uC99D\uAE30        \uC950            18000 mg/m\u00B3   4 \uC2DC\uAC04\n                                 LD50 \uACBD\uAD6C           \uC950            5 g/kg        -"
     },
     {
       "Name": "ethyltoluene",
@@ -239,7 +239,7 @@
       "DermalLd50": "LD50 \uACBD\uD53C           \uD1A0\uB07C           \u003E5000 mg/kg   -\nLD50 \uACBD\uD53C           \uD1A0\uB07C           17800 uL/kg   -",
       "InhalationLc50": "LC50 \uD761\uC785 \uAE30\uCCB4.       \uD1A0\uB07C           4000 ppm      4 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30        \uB9C8\uC6B0\uC2A4          35500 mg/m\u00B3   2 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30        \uC950            55000 mg/m\u00B3   2 \uC2DC\uAC04",
       "SourcePage": 2,
-      "SourceText": "\uC5D0\uD2F8 \uBCA4\uC820                                           \uC5D0\uD2F8 \uBCA4\uC820                       CAS: 100-41-4     \u22645\n...\n\uC5D0\uD2F8 \uBCA4\uC820                       LC50 \uD761\uC785 \uAE30\uCCB4.       \uD1A0\uB07C           4000 ppm      4 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30        \uB9C8\uC6B0\uC2A4          35500 mg/m\u00B3   2 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30        \uC950            55000 mg/m\u00B3   2 \uC2DC\uAC04\nLD50 \uACBD\uD53C           \uD1A0\uB07C           \u003E5000 mg/kg   -\nLD50 \uACBD\uD53C           \uD1A0\uB07C           17800 uL/kg   -\nLD50 \uACBD\uAD6C           \uC950            3500 mg/kg    -"
+      "SourceText": "\uC5D0\uD2F8 \uBCA4\uC820                                           \uC5D0\uD2F8 \uBCA4\uC820                       CAS: 100-41-4     \u22645\n...\n\uC5D0\uD2F8 \uBCA4\uC820                                                   \uACE0\uC6A9\uB178\uB3D9\uBD80 (\uD55C\uAD6D, 1/2020).\n                                                              STEL: 125 ppm 15 \uBD84.\n                                                              TWA: 100 ppm 8 \uC2DC\uAC04.\n...\n\uC5D0\uD2F8 \uBCA4\uC820                       LC50 \uD761\uC785 \uAE30\uCCB4.       \uD1A0\uB07C           4000 ppm      4 \uC2DC\uAC04\n                                 LC50 \uD761\uC785 \uC99D\uAE30        \uB9C8\uC6B0\uC2A4          35500 mg/m\u00B3   2 \uC2DC\uAC04\n                                 LC50 \uD761\uC785 \uC99D\uAE30        \uC950            55000 mg/m\u00B3   2 \uC2DC\uAC04\n                                 LD50 \uACBD\uD53C           \uD1A0\uB07C           \u003E5000 mg/kg   -\n                                 LD50 \uACBD\uD53C           \uD1A0\uB07C           17800 uL/kg   -\n                                 LD50 \uACBD\uAD6C           \uC950            3500 mg/kg    -"
     },
     {
       "Name": "1,3,5-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820",
@@ -247,11 +247,11 @@
       "ConcentrationRaw": "\u22645",
       "Twa": "TWA: 25 ppm 8 \uC2DC\uAC04.",
       "Stel": null,
-      "OralLd50": "LD50 \uACBD\uAD6C           \uB9C8\uC6B0\uC2A4          7000 mg/kg    -\nLD50 \uACBD\uAD6C           \uC950              5000 mg/kg    -",
+      "OralLd50": "LD50 \uACBD\uAD6C           \uB9C8\uC6B0\uC2A4          7000 mg/kg    -\nLD50 \uACBD\uAD6C           \uC950            5000 mg/kg    -",
       "DermalLd50": null,
       "InhalationLc50": "LC50 \uD761\uC785 \uC99D\uAE30        \uC950            24000 mg/m\u00B3   4 \uC2DC\uAC04",
       "SourcePage": 2,
-      "SourceText": "1,3,5-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820                                   1,3,5-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820               CAS: 108-67-8     \u22645\n...\n1,3,5-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820               LC50 \uD761\uC785 \uC99D\uAE30        \uC950            24000 mg/m\u00B3   4 \uC2DC\uAC04\nLD50 \uACBD\uAD6C           \uB9C8\uC6B0\uC2A4          7000 mg/kg    -\nLD50 \uACBD\uAD6C           \uC950              5000 mg/kg    -"
+      "SourceText": "1,3,5-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820                                   1,3,5-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820               CAS: 108-67-8     \u22645\n...\n1,3,5-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820                                           \uACE0\uC6A9\uB178\uB3D9\uBD80 (\uD55C\uAD6D, 1/2020). [\uD2B8\uB9AC\uBA54\uD2F8 \uBCA4\uC820\n                                                            ]\n                                                              TWA: 25 ppm 8 \uC2DC\uAC04.\n...\n1,3,5-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820               LC50 \uD761\uC785 \uC99D\uAE30        \uC950            24000 mg/m\u00B3   4 \uC2DC\uAC04\n                                 LD50 \uACBD\uAD6C           \uB9C8\uC6B0\uC2A4          7000 mg/kg    -\n                                 LD50 \uACBD\uAD6C           \uC950            5000 mg/kg    -"
     },
     {
       "Name": "\uCFE0\uBA58",
@@ -263,7 +263,7 @@
       "DermalLd50": "LD50 \uACBD\uD53C                     \uD1A0\uB07C             12300 uL/kg   -",
       "InhalationLc50": "LC50 \uD761\uC785 \uC99D\uAE30        \uB9C8\uC6B0\uC2A4          15300 mg/m\u00B3   2 \uC2DC\uAC04",
       "SourcePage": 2,
-      "SourceText": "\uCFE0\uBA58                                              \uCFE0\uBA58                          CAS: 98-82-8      \u22645\n...\n\uCFE0\uBA58                          LC50 \uD761\uC785 \uC99D\uAE30        \uB9C8\uC6B0\uC2A4          15300 mg/m\u00B3   2 \uC2DC\uAC04\nLD50 \uACBD\uD53C                     \uD1A0\uB07C             12300 uL/kg   -\nLD50 \uACBD\uAD6C                     \uB9C8\uC6B0\uC2A4            12750 mg/kg   -"
+      "SourceText": "\uCFE0\uBA58                                              \uCFE0\uBA58                          CAS: 98-82-8      \u22645\n...\n\uCFE0\uBA58                          LC50 \uD761\uC785 \uC99D\uAE30        \uB9C8\uC6B0\uC2A4          15300 mg/m\u00B3   2 \uC2DC\uAC04\n...\nLD50 \uACBD\uD53C                     \uD1A0\uB07C             12300 uL/kg   -\nLD50 \uACBD\uAD6C                     \uB9C8\uC6B0\uC2A4            12750 mg/kg   -"
     }
   ],
   "Warnings": [

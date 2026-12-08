@@ -54,7 +54,8 @@
                 <MenuItem Header="참조자료 관리" Tag="ReferenceDataView.xaml.cs" Click="Menu_MsdsReference_Click"/>
                 <MenuItem Header="AI 교정학습 관리" Tag="MsdsLearningManagementView.xaml.cs" Click="Menu_MsdsLearning_Click"/>
                 <Separator/>
-                <MenuItem Header="대장 개정 관리" Tag="AuditHistoryView.xaml.cs" Click="Menu_AuditHistory_Click"/>
+                <MenuItem Header="제품 대장 개정 관리" Tag="AuditHistoryView.xaml.cs#FG" Click="Menu_FgAuditHistory_Click"/>
+                <MenuItem Header="원료 대장 개정 관리" Tag="AuditHistoryView.xaml.cs#RM" Click="Menu_RmAuditHistory_Click"/>
             </MenuItem>
             <MenuItem Header="기타관리">
                 <MenuItem Header="공통코드 관리" Tag="CodeListView.xaml.cs" Click="Menu_Code_Click"/>
@@ -71,7 +72,8 @@
                 <MenuItem Header="MSDS 조회" Tag="MsdsManagementView.xaml.cs#Inquiry" Click="Menu_MsdsInquiry_Click"/>
                 <MenuItem Header="참조자료 조회" Tag="ReferenceDataView.xaml.cs#Inquiry" Click="Menu_ReferenceInquiry_Click"/>
                 <MenuItem Header="AI 교정학습 조회" Tag="MsdsNaturalInstructionView.cs#Inquiry" Click="Menu_LearningInquiry_Click"/>
-                <MenuItem Header="대장 개정 조회" Tag="AuditHistoryView.xaml.cs#Inquiry" Click="Menu_RevisionInquiry_Click"/>
+                <MenuItem Header="제품 대장 개정 조회" Tag="AuditHistoryView.xaml.cs#FG_Inquiry" Click="Menu_FgRevisionInquiry_Click"/>
+                <MenuItem Header="원료 대장 개정 조회" Tag="AuditHistoryView.xaml.cs#RM_Inquiry" Click="Menu_RmRevisionInquiry_Click"/>
                 <Separator/>
                 <MenuItem Header="공통코드 조회" Tag="CodeListView.xaml.cs#Inquiry" Click="Menu_CodeInquiry_Click"/>
                 <MenuItem Header="사용자코드 조회" Tag="UserCodeListView.xaml.cs#Inquiry" Click="Menu_UserCodeInquiry_Click"/>
@@ -146,10 +148,17 @@
                                    TextAlignment="Center" Margin="0,2,0,0"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource QcsToolbarButton}" ToolTip="대장 개정관리" Click="Menu_AuditHistory_Click">
+                <Button Style="{StaticResource QcsToolbarButton}" ToolTip="제품 대장 개정관리" Tag="AuditHistoryView.xaml.cs#FG" Click="Menu_FgAuditHistory_Click">
                     <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
                         <Image Source="/Resources/Icons/msds_revision.png" Width="36" Height="36" Stretch="Uniform"/>
-                        <TextBlock Text="대장 개정관리" FontSize="10" Foreground="#334155"
+                        <TextBlock Text="제품 대장개정" FontSize="10" Foreground="#334155"
+                                   TextAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource QcsToolbarButton}" ToolTip="원료 대장 개정관리" Tag="AuditHistoryView.xaml.cs#RM" Click="Menu_RmAuditHistory_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Image Source="/Resources/Icons/msds_revision.png" Width="36" Height="36" Stretch="Uniform"/>
+                        <TextBlock Text="원료 대장개정" FontSize="10" Foreground="#334155"
                                    TextAlignment="Center" Margin="0,2,0,0"/>
                     </StackPanel>
                 </Button>

@@ -22,17 +22,20 @@
    <TextBox x:Name="CodeQuery" Width="105" Margin="0,0,8,0" KeyDown="Query_KeyDown"/>
    <Button Style="{StaticResource QcsActionButton}" Content="조회" Click="Query_Click"/>
   </WrapPanel>
-  <DataGrid x:Name="EventsGrid" Grid.Row="2" Style="{StaticResource QcsGrid}" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" SelectionChanged="Events_Changed">
-   <DataGrid.Columns>
-    <DataGridTextColumn Header="처리일시" Binding="{Binding When}" Width="155"/>
-    <DataGridTextColumn Header="사용자" Binding="{Binding User}" Width="110"/>
-    <DataGridTextColumn Header="프로그램" Binding="{Binding Program}" Width="155"/>
-    <DataGridTextColumn Header="작업 유형" Binding="{Binding Operation}" Width="115"/>
-    <DataGridTextColumn Header="대상" Binding="{Binding Code}" Width="110"/>
-    <DataGridTextColumn Header="MSDS 개정번호" Binding="{Binding Revision}" Width="110"/>
-    <DataGridTextColumn Header="작업 내용" Binding="{Binding Summary}" Width="*"/>
-   </DataGrid.Columns>
-  </DataGrid>
+  <DockPanel Grid.Row="2">
+   <ContentControl x:Name="PagerHost" DockPanel.Dock="Bottom"/>
+   <DataGrid x:Name="EventsGrid" Style="{StaticResource QcsGrid}" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" SelectionChanged="Events_Changed">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="처리일시" Binding="{Binding When}" Width="155"/>
+     <DataGridTextColumn Header="사용자" Binding="{Binding User}" Width="110"/>
+     <DataGridTextColumn Header="프로그램" Binding="{Binding Program}" Width="155"/>
+     <DataGridTextColumn Header="작업 유형" Binding="{Binding Operation}" Width="115"/>
+     <DataGridTextColumn Header="대상" Binding="{Binding Code}" Width="110"/>
+     <DataGridTextColumn Header="MSDS 개정번호" Binding="{Binding Revision}" Width="110"/>
+     <DataGridTextColumn Header="작업 내용" Binding="{Binding Summary}" Width="*"/>
+    </DataGrid.Columns>
+   </DataGrid>
+  </DockPanel>
   <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" Background="#E2EAF4"/>
   <DockPanel Grid.Row="4">
    <Border DockPanel.Dock="Top" Background="#E2EAF5" Padding="8"><TextBlock x:Name="DetailTitle" Text="선택 기록 상세" FontWeight="SemiBold"/></Border>

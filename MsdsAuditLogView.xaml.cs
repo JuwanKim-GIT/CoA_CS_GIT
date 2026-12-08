@@ -32,9 +32,14 @@ public partial class MsdsAuditLogView : UserControl
         ["PROGRAM_SYNC"] = "프로그램 목록 동기화", ["USER_REGISTER"] = "사용자 등록"
     };
 
+    private List<EventRow> _allRows = new();
+    private readonly QhsGridPager _pager;
+
     public MsdsAuditLogView()
     {
         InitializeComponent();
+        _pager = new QhsGridPager(ApplyPage);
+        PagerHost.Content = _pager.Bar;
         FromDate.SelectedDate = ToDate.SelectedDate = DateTime.Today;
         foreach (var name in OperationNames.Values.Distinct())
             if (!OperationQuery.Items.OfType<ComboBoxItem>().Any(item => Equals(item.Content, name)))
@@ -122,15 +127,30 @@ public partial class MsdsAuditLogView : UserControl
                 row.Program.Contains(program, StringComparison.OrdinalIgnoreCase) &&
                 (operation is null or "전체" || row.Operation == operation))
                 .OrderByDescending(row => row.When, StringComparer.Ordinal).ToList();
-            EventsGrid.ItemsSource = rows;
-            EventsGrid.SelectedIndex = rows.Count > 0 ? 0 : -1;
-            Status.Text = $"조회 {rows.Count:N0}건";
+            _allRows = rows;
+            ApplyPage(1);
         }
         catch (Exception ex)
         {
+            _allRows = new();
             EventsGrid.ItemsSource = null;
+            _pager.Update(1, 0);
             Status.Text = "감사 로그 조회 실패: " + ex.Message;
         }
+    }
+
+    private void ApplyPage(int page)
+    {
+        _pager.Update(page, _allRows.Count);
+        var pageItems = _allRows.Skip((_pager.CurrentPage - 1) * _pager.PageSize).Take(_pager.PageSize).ToList();
+        EventsGrid.ItemsSource = pageItems;
+        EventsGrid.SelectedIndex = pageItems.Count > 0 ? 0 : -1;
+        if (pageItems.Count == 0)
+        {
+            DetailTitle.Text = "선택 기록 상세";
+            ChangedGrid.ItemsSource = null;
+        }
+        Status.Text = $"조회 {_allRows.Count:N0}건";
     }
 
     private static DateTimeOffset? ToOffset(DateTime? value) => value.HasValue ? new DateTimeOffset(value.Value) : null;

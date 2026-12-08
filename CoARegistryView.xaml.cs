@@ -1228,11 +1228,7 @@ namespace QCS
                     System.IO.File.Copy(tempOutputPath, savePath, true);
                     if (System.IO.File.Exists(savePath))
                     {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(savePath)
-                        {
-                            UseShellExecute = true,
-                            WindowStyle = System.Diagnostics.ProcessWindowStyle.Maximized
-                        });
+                        QhsExcelHelper.OpenFileMaximized(savePath);
                     }
                 }
                 finally

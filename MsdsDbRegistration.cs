@@ -174,14 +174,16 @@ namespace QCS
 
         // Audit UPDATE reads the same pending ledger revision from the dedicated common DB.
         // This is read-only and does not issue or increment a revision number.
-        internal static long GetPendingRevisionForAudit()
+        internal static long GetPendingRevisionForAudit(string materialType = "FG")
         {
+            string type = string.Equals(materialType, "RM", StringComparison.OrdinalIgnoreCase) ? "RM" : "FG";
             using var common = new SqliteConnection(DatabaseManager.GetConnectionString("common"));
             common.Open();
             using var cmd = common.CreateCommand();
             cmd.CommandText = @"SELECT zx_code_cmmt FROM zx_code_mstr
-                WHERE zx_code_fldname=$field AND (zx_code_value='' OR zx_code_value IS NULL)";
+                WHERE zx_code_fldname=$field AND UPPER(TRIM(COALESCE(zx_code_value,'')))=$type";
             cmd.Parameters.AddWithValue("$field", NextRevisionField);
+            cmd.Parameters.AddWithValue("$type", type);
             var numbers = new List<long>();
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
@@ -191,17 +193,19 @@ namespace QCS
                 numbers.Add(parsed);
             }
             if (numbers.Count != 1 || numbers[0] <= 0)
-                throw new InvalidOperationException("공통코드 MSDS_REV_NEXT_NUMBER의 zx_code_cmmt 설정을 확인해 주세요.");
+                throw new InvalidOperationException($"공통코드 MSDS_REV_NEXT_NUMBER({type})의 zx_code_cmmt 설정을 확인해 주세요.");
             return numbers[0];
         }
 
-        internal static long GetPendingRevision(SqliteConnection db, SqliteTransaction tx)
+        internal static long GetPendingRevision(SqliteConnection db, SqliteTransaction tx, string materialType = "FG")
         {
+            string type = string.Equals(materialType, "RM", StringComparison.OrdinalIgnoreCase) ? "RM" : "FG";
             using var cmd = db.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = @"SELECT zx_code_cmmt FROM common.zx_code_mstr
-                WHERE zx_code_fldname=$field AND (zx_code_value='' OR zx_code_value IS NULL)";
+                WHERE zx_code_fldname=$field AND UPPER(TRIM(COALESCE(zx_code_value,'')))=$type";
             cmd.Parameters.AddWithValue("$field", NextRevisionField);
+            cmd.Parameters.AddWithValue("$type", type);
             var numbers = new List<long>();
             using (var reader = cmd.ExecuteReader())
             {
@@ -213,7 +217,7 @@ namespace QCS
                 }
             }
             if (numbers.Count != 1 || numbers[0] <= 0)
-                throw new InvalidOperationException("공통코드 MSDS_REV_NEXT_NUMBER의 zx_code_cmmt에 다음 대장 개정번호를 정확히 1건 설정해 주세요.");
+                throw new InvalidOperationException($"공통코드 MSDS_REV_NEXT_NUMBER({type})의 zx_code_cmmt에 다음 대장 개정번호를 정확히 1건 설정해 주세요.");
             var next = numbers[0];
             using var check = db.CreateCommand();
             check.Transaction = tx;
@@ -337,7 +341,7 @@ namespace QCS
                 MsdsLedgerConfirmLock.ThrowIfLocked();
                 using var tx = db.BeginTransaction();
                 RequireMatchingMaterialType(db, tx, doc.MaterialType, gracoCode);
-                var pendingRevision = GetPendingRevision(db, tx);
+                var pendingRevision = GetPendingRevision(db, tx, doc.MaterialType);
                 bool hasExisting = false;
                 string? latestRevisionNo = null;
                 var changes = new List<object>();

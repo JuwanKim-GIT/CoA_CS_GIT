@@ -1,6 +1,6 @@
 {
   "PdfPath": "C:\\QHS\\PDFS\\FG-10\\ENA307_KOR - AA00071-0000001363.pdf",
-  "SavedAt": "2026-12-06T21:40:35.9294373+09:00",
+  "SavedAt": "2026-12-08T16:07:24.3855879+09:00",
   "Engine": "AiDirect",
   "Fields": [
     {
@@ -175,7 +175,7 @@
       "ConcentrationRaw": "\u226510 - \u226415",
       "Twa": "TWA: 100 ppm 8 \uC2DC\uAC04.",
       "Stel": "STEL: 150 ppm 15 \uBD84.",
-      "OralLd50": "LD50 \uACBD\uAD6C \uC950 4300 mg/kg -",
+      "OralLd50": "LD50 \uACBD\uAD6C \uC950 4300 mg/kg\nLD50 \uACBD\uAD6C \uC950 3500 mg/kg\nLD50 \uACBD\uAD6C \uC950 3500 mg/kg",
       "DermalLd50": null,
       "InhalationLc50": null,
       "SourcePage": 2,
@@ -211,10 +211,10 @@
       "ConcentrationRaw": "\u22645",
       "Twa": "TWA: 100 ppm 8 \uC2DC\uAC04.",
       "Stel": "STEL: 125 ppm 15 \uBD84.",
-      "OralLd50": "LD50 \uACBD\uAD6C \uC950 3500 mg/kg -",
-      "DermalLd50": "LD50 \uACBD\uD53C \uD1A0\uB07C \u003E5000 mg/kg -\nLD50 \uACBD\uD53C \uD1A0\uB07C 17800 uL/kg -",
-      "InhalationLc50": "LC50 \uD761\uC785 \uAE30\uCCB4. \uD1A0\uB07C 4000 ppm 4 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30 \uB9C8\uC6B0\uC2A4 35500 mg/m\u00B3 2 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30 \uC950 55000 mg/m\u00B3 2 \uC2DC\uAC04",
-      "SourcePage": 7,
+      "OralLd50": "LD50 \uACBD\uAD6C \uC950 3500 mg/kg\nLD50 \uACBD\uAD6C \uC950 3500 mg/kg",
+      "DermalLd50": "LD50 \uACBD\uD53C \uD1A0\uB07C \u003E5000 mg/kg\nLD50 \uACBD\uD53C \uD1A0\uB07C 17800 uL/kg",
+      "InhalationLc50": "LC50 \uD761\uC785 \uAE30\uCCB4 \uD1A0\uB07C 4000 ppm 4 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30 \uB9C8\uC6B0\uC2A4 35500 mg/m\u00B3 2 \uC2DC\uAC04\nLC50 \uD761\uC785 \uC99D\uAE30 \uC950 55000 mg/m\u00B3 2 \uC2DC\uAC04",
+      "SourcePage": 2,
       "SourceText": "\uC5D0\uD2F8 \uBCA4\uC820 CAS: 100-41-4 \u22645"
     },
     {
@@ -223,10 +223,10 @@
       "ConcentrationRaw": "\u22645",
       "Twa": "TWA: 20 ppm 8 \uC2DC\uAC04.",
       "Stel": null,
-      "OralLd50": "LD50 \uACBD\uAD6C \uC950 790 mg/kg -",
-      "DermalLd50": "LD50 \uACBD\uD53C \uD1A0\uB07C 3400 mg/kg -",
+      "OralLd50": "LD50 \uACBD\uAD6C \uC950 790 mg/kg",
+      "DermalLd50": "LD50 \uACBD\uD53C \uD1A0\uB07C 3400 mg/kg",
       "InhalationLc50": "LC50 \uD761\uC785 \uC99D\uAE30 \uC950 24000 mg/m\u00B3 4 \uC2DC\uAC04",
-      "SourcePage": 7,
+      "SourcePage": 2,
       "SourceText": "\uBD80\uD0C4\uC62C CAS: 71-36-3 \u22645"
     },
     {
@@ -235,10 +235,10 @@
       "ConcentrationRaw": "\u22645",
       "Twa": null,
       "Stel": null,
-      "OralLd50": "LD50 \uACBD\uAD6C \uC950 8400 mg/kg -",
+      "OralLd50": "LD50 \uACBD\uAD6C \uC950 8400 mg/kg",
       "DermalLd50": null,
       "InhalationLc50": null,
-      "SourcePage": 7,
+      "SourcePage": 2,
       "SourceText": "Solvent naphtha (petroleum), light arom. CAS: 64742-95-6 \u22645"
     },
     {
@@ -247,10 +247,10 @@
       "ConcentrationRaw": "\u22645",
       "Twa": "TWA: 25 ppm 8 \uC2DC\uAC04.",
       "Stel": null,
-      "OralLd50": "LD50 \uACBD\uAD6C \uC950 5 g/kg -",
+      "OralLd50": "LD50 \uACBD\uAD6C \uC950 5 g/kg",
       "DermalLd50": null,
       "InhalationLc50": "LC50 \uD761\uC785 \uC99D\uAE30 \uC950 18000 mg/m\u00B3 4 \uC2DC\uAC04",
-      "SourcePage": 7,
+      "SourcePage": 2,
       "SourceText": "1,2,4-\uD2B8\uB77C\uC774\uBA54\uD2F8\uBCA4\uC820 CAS: 95-63-6 \u22645"
     },
     {
@@ -267,13 +267,33 @@
     }
   ],
   "Warnings": [
+    "\uC778\uD654\uC131 \uC561\uCCB4 - \uBD84\uB958 3",
+    "\uD53C\uBD80 \uC790\uADF9\uC131 - \uBD84\uB958 2",
+    "\uC2EC\uD55C \uB208 \uC190\uC0C1\uC131 - \uBD84\uB958 1",
+    "\uD53C\uBD80 \uACFC\uBBFC\uC131 - \uBD84\uB958 1",
+    "\uC0DD\uC2DD\uB3C5\uC131 - \uBD84\uB958 2",
+    "\uD2B9\uC815\uD45C\uC801\uC7A5\uAE30 \uB3C5\uC131 - \uBC18\uBCF5 \uB178\uCD9C - \uBD84\uB958 2",
+    "\uC218\uC0DD\uD658\uACBD \uC720\uD574\uC131 (\uB9CC\uC131) - \uBD84\uB958 3",
     "H226 - \uC778\uD654\uC131 \uC561\uCCB4 \uBC0F \uC99D\uAE30.",
     "H315 - \uD53C\uBD80\uC5D0 \uC790\uADF9\uC744 \uC77C\uC73C\uD0B4.",
     "H317 - \uC54C\uB808\uB974\uAE30\uC131 \uD53C\uBD80 \uBC18\uC751\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.",
     "H318 - \uB208\uC5D0 \uC2EC\uD55C \uC190\uC0C1\uC744 \uC77C\uC73C\uD0B4.",
     "H361 - \uD0DC\uC544 \uB610\uB294 \uC0DD\uC2DD\uB2A5\uB825\uC5D0 \uC190\uC0C1\uC744 \uC77C\uC73C\uD0AC \uAC83\uC73C\uB85C \uC758\uC2EC\uB428.",
     "H373 - \uC7A5\uAE30\uAC04 \uB610\uB294 \uBC18\uBCF5\uB178\uCD9C \uB418\uBA74 \uC7A5\uAE30\uC5D0 \uC190\uC0C1\uC744 \uC77C\uC73C\uD0AC \uC218 \uC788\uC74C.",
-    "H412 - \uC7A5\uAE30\uC801\uC778 \uC601\uD5A5\uC5D0 \uC758\uD574 \uC218\uC0DD\uC0DD\uBB3C\uC5D0\uAC8C \uC720\uD574\uD568."
+    "H412 - \uC7A5\uAE30\uC801\uC778 \uC601\uD5A5\uC5D0 \uC758\uD574 \uC218\uC0DD\uC0DD\uBB3C\uC5D0\uAC8C \uC720\uD574\uD568.",
+    "P201 - \uC0AC\uC6A9 \uC804 \uCDE8\uAE09 \uC124\uBA85\uC11C\uB97C \uD655\uBCF4\uD558\uC2DC\uC624.",
+    "P280 - (\uBCF4\uD638\uC7A5\uAC11, \uBCF4\uD638\uC758\uACFC \uBCF4\uC548\uACBD\uB610\uB294\uC548\uBA74\uBCF4\uD638\uAD6C)\uB97C(\uC744) \uCC29\uC6A9\uD558\uC2DC\uC624.",
+    "P210 - \uC5F4, \uACE0\uC628\uC758 \uD45C\uBA74, \uC2A4\uD30C\uD06C, \uD654\uC5FC \uBC0F \uADF8 \uBC16\uC758 \uC810\uD654\uC6D0\uC73C\uB85C\uBD80\uD130 \uBA40\uB9AC\uD558\uC2DC\uC624. \uAE08\uC5F0.",
+    "P273 - \uD658\uACBD\uC73C\uB85C \uBC30\uCD9C\uD558\uC9C0 \uB9C8\uC2DC\uC624.",
+    "P260 - \uC99D\uAE30\uB97C \uD761\uC785\uD558\uC9C0 \uB9C8\uC2DC\uC624.",
+    "P264 - \uCDE8\uAE09 \uD6C4\uC5D0\uB294 \uC190\uC744 \uCCA0\uC800\uD788 \uC53B\uC73C\uC2DC\uC624.",
+    "P308 \u002B P313 - \uB178\uCD9C\uB418\uAC70\uB098 \uB178\uCD9C\uC774 \uC6B0\uB824\uB418\uBA74: \uC758\uD559\uC801 \uC870\uC5B8 \uB610\uB294 \uCE58\uB8CC\uB97C \uBC1B\uC73C\uC2ED\uC2DC\uC624.",
+    "P362 \u002B P364 - \uC624\uC5FC\uB41C \uC758\uB958\uB97C \uBC97\uACE0 \uB2E4\uC2DC \uC0AC\uC6A9 \uC804 \uC138\uCC99\uD558\uC2DC\uC624.",
+    "P302 \u002B P352 - \uD53C\uBD80\uC5D0 \uBB3B\uC73C\uBA74: \uB2E4\uB7C9\uC758 \uBB3C\uB85C \uC53B\uC73C\uC2DC\uC624.",
+    "P333 \u002B P313 - \uD53C\uBD80 \uC790\uADF9 \uB610\uB294 \uD64D\uBC18\uC774 \uB098\uD0C0\uB098\uBA74: \uC758\uD559\uC801 \uC870\uC5B8\uC774\uB098 \uCE58\uB8CC\uB97C \uBC1B\uC73C\uC2ED\uC2DC\uC624.",
+    "P305 \u002B P351 \u002B P338 \u002B P310 - \uB208\uC5D0 \uBB3B\uC73C\uBA74: \uBA87 \uBD84\uAC04 \uBB3C\uB85C \uC870\uC2EC\uD574\uC11C \uC53B\uC73C\uC2DC\uC624. \uAC00\uB2A5\uD558\uBA74 \uCF58\uD0DD\uD2B8\uB80C\uC988\uB97C \uC81C\uAC70\uD558\uC2DC\uC624. \uACC4\uC18D \uC53B\uC73C\uC2DC\uC624. \uC989\uC2DC \uC758\uB8CC\uAE30\uAD00(\uC758\uC0AC)\uC758 \uC9C4\uCC30\uC744 \uBC1B\uC73C\uC2DC\uC624.",
+    "P403 \u002B P235 - \uD658\uAE30\uAC00 \uC798 \uB418\uB294 \uACF3\uC5D0 \uBCF4\uAD00\uD558\uC2DC\uC624. \uC800\uC628\uC73C\uB85C \uC720\uC9C0\uD558\uC2DC\uC624.",
+    "P501 - \uD3D0\uAE30\uBB3C \uAD00\uB828 \uBC95\uB839\uC5D0 \uB530\uB77C \uB0B4\uC6A9\uBB3C/\uC6A9\uAE30\uB97C \uD3D0\uAE30\uD558\uC2DC\uC624."
   ],
   "RequiresManualEntry": false
 }

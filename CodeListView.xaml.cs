@@ -122,6 +122,8 @@ namespace QCS
                 Margin = new Thickness(0, 0, 8, 4), Background = System.Windows.Media.Brushes.LightBlue, FontWeight = FontWeights.Bold };
             Button btnExport = new Button { Content = "엑셀출력", Width = 86, Height = 28,
                 Margin = new Thickness(0, 0, 8, 4), Background = System.Windows.Media.Brushes.LightGreen, FontWeight = FontWeights.Bold };
+            Button btnBatchUpsert = new Button { Content = "일괄 등록/수정", Width = 104, Height = 28,
+                Margin = new Thickness(0, 0, 8, 4) };
 
             searchBar.Children.Add(lblField);
             searchBar.Children.Add(cboField);
@@ -134,6 +136,7 @@ namespace QCS
             if (!_readOnly) actionBar.Children.Add(btnDelete);
             if (!_readOnly) actionBar.Children.Add(btnSave);
             actionBar.Children.Add(btnExport);
+            if (!_readOnly) actionBar.Children.Add(btnBatchUpsert);
             // 작업 버튼 우측: 현재 조회 및 미저장 변경 건수
             _changeStatus = new TextBlock
             {
@@ -180,9 +183,9 @@ namespace QCS
 
             _dataGrid = new DataGrid
             {
-                Margin = new Thickness(10, 5, 10, 10),
+                Margin = new Thickness(10, 5, 10, 6),
                 IsReadOnly = _readOnly,
-                CanUserAddRows = !_readOnly,
+                CanUserAddRows = false,
                 CanUserDeleteRows = !_readOnly,
                 AutoGenerateColumns = true,
                 GridLinesVisibility = DataGridGridLinesVisibility.All,
@@ -214,6 +217,25 @@ namespace QCS
             _dataGrid.CellEditEnding += (s, e) => Dispatcher.BeginInvoke(new Action(RefreshChangeStatus));
             _dataGrid.RowEditEnding += (s, e) => Dispatcher.BeginInvoke(new Action(RefreshChangeStatus));
 
+            DataTable fullSource = new DataTable();
+            QhsGridPager? pager = null;
+            Action<int, bool> applyPage = (targetPage, checkDiscard) =>
+            {
+                if (checkDiscard && !CanDiscardChanges()) return;
+                pager?.Update(targetPage, fullSource.Rows.Count);
+                int curPage = pager?.CurrentPage ?? 1;
+                var sliced = QhsGridPager.SlicePage(fullSource.DefaultView, curPage, QhsGridPager.DefaultPageSize);
+                sliced.AcceptChanges();
+                _dtSource = sliced;
+                AttachChangeTracking(_dtSource);
+                _dataGrid.ItemsSource = null;
+                _dataGrid.ItemsSource = _dtSource.DefaultView;
+                RefreshChangeStatus();
+            };
+
+            pager = new QhsGridPager(p => applyPage(p, true));
+            DockPanel.SetDock(pager.Bar, Dock.Bottom);
+            mainPanel.Children.Add(pager.Bar);
             mainPanel.Children.Add(_dataGrid);
 
             // 데이터 조회 로직
@@ -274,11 +296,8 @@ namespace QCS
                         }
                     }
 
-                    _dtSource = newTable;
-                    AttachChangeTracking(_dtSource);
-                    _dataGrid.ItemsSource = null;
-                    _dataGrid.ItemsSource = _dtSource.DefaultView;
-                    RefreshChangeStatus();
+                    fullSource = newTable;
+                    applyPage(1, false);
                 }
                 catch (Exception ex)
                 {
@@ -432,27 +451,10 @@ namespace QCS
                     ws = (Excel.Worksheet)wb.Sheets[1];
                     ws.Name = "CodeList_View";
 
-                    int colCount = _dtSource.Columns.Count;
-                    var validRows = new List<DataRow>(_dtSource.Rows.Count);
-                    foreach (DataRow row in _dtSource.Rows)
-                        if (row.RowState != DataRowState.Deleted) validRows.Add(row);
+                    QhsExcelHelper.WriteDataTableFast(ws, fullSource);
 
-                    int totalRows = validRows.Count + 1;
-                    var matrix = new object[totalRows, colCount];
-                    for (int c = 0; c < colCount; c++)
-                        matrix[0, c] = _dtSource.Columns[c].ColumnName;
-
-                    for (int r = 0; r < validRows.Count; r++)
-                    {
-                        DataRow row = validRows[r];
-                        for (int c = 0; c < colCount; c++)
-                            matrix[r + 1, c] = row[c]?.ToString() ?? "";
-                    }
-
-                    ws.Range(ws.Cells[1, 1], ws.Cells[totalRows, colCount]).Value2 = matrix;
-
-                    excelApp.Visible = true;
                     excelApp.DisplayAlerts = true;
+                    QhsExcelHelper.ShowMaximizedForeground(excelApp);
 
                     wb = null;
                     excelApp = null;
@@ -470,6 +472,84 @@ namespace QCS
                 if (CanDiscardChanges()) ActionSearch();
             };
             btnSearch.Click += (s, e) => guardedSearch();
+            btnBatchUpsert.Click += (s, e) =>
+            {
+                if (!CanDiscardChanges()) return;
+                string[] cols = { "Field Name", "Code Value", "Comment", "Description1", "Description2", "Char#1", "Char#2" };
+                var dlg = new QhsBatchUpsertWindow(
+                    "공통코드 일괄 등록 / 수정",
+                    "Excel에서 복사(Ctrl+C) 후 Ctrl+V 또는 [파일 불러오기]로 입력 후 [DB 저장]을 누르세요.",
+                    cols,
+                    rows =>
+                    {
+                        var outcomes = new List<QhsBatchRowOutcome>(rows.Count);
+                        int ins = 0, upd = 0;
+                        using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("common"));
+                        conn.Open();
+                        using var tx = conn.BeginTransaction();
+                        foreach (DataRow r in rows)
+                        {
+                            string fld = Convert.ToString(r["Field Name"])?.Trim() ?? "";
+                            string val = Convert.ToString(r["Code Value"])?.Trim() ?? "";
+                            if (string.IsNullOrEmpty(fld))
+                            {
+                                outcomes.Add(new QhsBatchRowOutcome(r, "", "Field Name 값이 비어 있습니다."));
+                                continue;
+                            }
+
+                            using var chk = new SqliteCommand("SELECT COUNT(*) FROM zx_code_mstr WHERE zx_code_fldname = @f AND zx_code_value = @v;", conn, tx);
+                            chk.Parameters.AddWithValue("@f", fld);
+                            chk.Parameters.AddWithValue("@v", val);
+                            bool exists = Convert.ToInt64(chk.ExecuteScalar()) > 0;
+
+                            if (exists)
+                            {
+                                string uSql = @"UPDATE zx_code_mstr SET
+                                    zx_code_cmmt=@cm, zx_code_desc1=@d1, zx_code_desc2=@d2, zx_code_char1=@c1, zx_code_char2=@c2
+                                    WHERE zx_code_fldname=@f AND zx_code_value=@v;";
+                                using var cmd = new SqliteCommand(uSql, conn, tx);
+                                cmd.Parameters.AddWithValue("@f", fld);
+                                cmd.Parameters.AddWithValue("@v", val);
+                                cmd.Parameters.AddWithValue("@cm", Convert.ToString(r["Comment"]) ?? "");
+                                cmd.Parameters.AddWithValue("@d1", Convert.ToString(r["Description1"]) ?? "");
+                                cmd.Parameters.AddWithValue("@d2", Convert.ToString(r["Description2"]) ?? "");
+                                cmd.Parameters.AddWithValue("@c1", Convert.ToString(r["Char#1"]) ?? "");
+                                cmd.Parameters.AddWithValue("@c2", Convert.ToString(r["Char#2"]) ?? "");
+                                cmd.ExecuteNonQuery();
+                                upd++;
+                                outcomes.Add(new QhsBatchRowOutcome(r, "수정", ""));
+                            }
+                            else
+                            {
+                                string iSql = @"INSERT INTO zx_code_mstr
+                                    (zx_code_fldname, zx_code_value, zx_code_cmmt, zx_code_desc1, zx_code_desc2, zx_code_char1, zx_code_char2)
+                                    VALUES (@f, @v, @cm, @d1, @d2, @c1, @c2);";
+                                using var cmd = new SqliteCommand(iSql, conn, tx);
+                                cmd.Parameters.AddWithValue("@f", fld);
+                                cmd.Parameters.AddWithValue("@v", val);
+                                cmd.Parameters.AddWithValue("@cm", Convert.ToString(r["Comment"]) ?? "");
+                                cmd.Parameters.AddWithValue("@d1", Convert.ToString(r["Description1"]) ?? "");
+                                cmd.Parameters.AddWithValue("@d2", Convert.ToString(r["Description2"]) ?? "");
+                                cmd.Parameters.AddWithValue("@c1", Convert.ToString(r["Char#1"]) ?? "");
+                                cmd.Parameters.AddWithValue("@c2", Convert.ToString(r["Char#2"]) ?? "");
+                                cmd.ExecuteNonQuery();
+                                ins++;
+                                outcomes.Add(new QhsBatchRowOutcome(r, "신규", ""));
+                            }
+                        }
+                        if (ins > 0) QcsAuditLog.RecordChange(this, tx, "공통코드 관리", "CODE_BATCH_INSERT", "zx_code_mstr", ins);
+                        if (upd > 0) QcsAuditLog.RecordChange(this, tx, "공통코드 관리", "CODE_BATCH_UPDATE", "zx_code_mstr", upd);
+                        tx.Commit();
+                        return outcomes;
+                    });
+                dlg.Owner = Window.GetWindow(this);
+                dlg.ShowDialog();
+                if (dlg.Saved)
+                {
+                    loadFieldNames();
+                    ActionSearch();
+                }
+            };
             btnAll.Click += (s, e) =>
             {
                 if (!CanDiscardChanges()) return;

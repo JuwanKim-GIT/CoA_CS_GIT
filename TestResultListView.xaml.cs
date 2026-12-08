@@ -394,7 +394,7 @@ namespace QCS
 
                 try
                 {
-                    var queryResult = await System.Threading.Tasks.Task.Run(() =>
+                    var queryResult = await System.Threading.Tasks.Task.Run(() => DatabaseManager.ExecuteWithRetry(() =>
                     {
                         var table = new DataTable();
                         long totalCount = 0;
@@ -480,7 +480,7 @@ namespace QCS
                             }
                         }
                         return (table, totalCount, actualPage, pages);
-                    });
+                    }));
 
                     if (reqId != searchRequestId) return;
 
@@ -884,8 +884,8 @@ namespace QCS
                         ws.Range(ws.Cells[excelStart, 1], ws.Cells[excelStart + count - 1, colCount]).Value2 = chunk;
                     }
 
-                    excelApp.Visible = true;
                     excelApp.DisplayAlerts = true;
+                    QhsExcelHelper.ShowMaximizedForeground(excelApp);
                     ReportLoadStatus($"TestResult: 엑셀 출력 완료 ({totalRows:N0}건)");
 
                     wb = null;

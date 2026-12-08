@@ -1,6 +1,6 @@
 {
   "PdfPath": "C:\\QHS\\PDFS\\FG-10\\KUA751-261203141229.pdf",
-  "SavedAt": "2026-12-06T21:52:03.443404+09:00",
+  "SavedAt": "2026-12-08T16:20:47.1123275+09:00",
   "Engine": "AiDirect",
   "Fields": [
     {
@@ -125,7 +125,7 @@
     },
     {
       "FieldKey": "msds_physical_state",
-      "Value": "\uC561\uCCB4.",
+      "Value": "\uC561\uCCB4",
       "Status": 2,
       "Confidence": null,
       "SourcePage": 6,
@@ -243,7 +243,7 @@
       "DermalLd50": null,
       "InhalationLc50": null,
       "SourcePage": 3,
-      "SourceText": "\uACB0\uC815\uC9C8 \uC2E4\uB9AC\uCE74, \uC804\uCCB4 \uC81C\uD488\uC758 \uD638\uD761 \uAC00\uB2A5\uD55C \uBD80\uBD84, \u003C10\u03BCm                          CAS: 14808-60-7    \u22650.3 - \u22641"
+      "SourceText": "\uACB0\uC815\uC9C8 \uC2E4\uB9AC\uCE74, \uC804\uCCB4 \uC81C\uD488\uC758 \uD638\uD761 \uAC00\uB2A5\uD55C \uBD80\uBD84, \u003C10\u03BCm                          \uACB0\uC815\uC9C8 \uC2E4\uB9AC\uCE74, \uC804\uCCB4 \uC81C\uD488\uC758 CAS: 14808-60-7    \u22650.3 - \u22641"
     }
   ],
   "Warnings": [

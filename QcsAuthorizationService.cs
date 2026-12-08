@@ -115,7 +115,10 @@ COALESCE((SELECT zx_code_char1 FROM zx_code_mstr WHERE zx_code_fldname='QHS_APPL
                 ("MsdsManagementView.xaml.cs#Inquiry", "MSDS 조회", "MsdsManagementView.xaml.cs", false),
                 ("ReferenceDataView.xaml.cs#Inquiry", "참조자료 조회", "ReferenceDataView.xaml.cs", false),
                 ("MsdsNaturalInstructionView.cs#Inquiry", "AI 교정학습 조회", "MsdsLearningManagementView.xaml.cs", true),
-                ("AuditHistoryView.xaml.cs#Inquiry", "대장 개정 조회", "AuditHistoryView.xaml.cs", false),
+                ("AuditHistoryView.xaml.cs#FG", "제품 대장 개정 관리", "AuditHistoryView.xaml.cs", false),
+                ("AuditHistoryView.xaml.cs#RM", "원료 대장 개정 관리", "AuditHistoryView.xaml.cs", false),
+                ("AuditHistoryView.xaml.cs#FG_Inquiry", "제품 대장 개정 조회", "AuditHistoryView.xaml.cs", false),
+                ("AuditHistoryView.xaml.cs#RM_Inquiry", "원료 대장 개정 조회", "AuditHistoryView.xaml.cs", false),
                 ("CodeListView.xaml.cs#Inquiry", "공통코드 조회", "CodeListView.xaml.cs", true),
                 (UserCodeListView.InquiryProgram, "사용자코드 조회", "UserCodeListView.xaml.cs", false),
                 ("MsdsAuditLogView.xaml.cs", "Audit Log 조회", "AuditHistoryView.xaml.cs", false)

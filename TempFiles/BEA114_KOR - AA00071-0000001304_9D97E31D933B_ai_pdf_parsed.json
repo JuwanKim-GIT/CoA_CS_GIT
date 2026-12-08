@@ -1,6 +1,6 @@
 {
   "PdfPath": "C:\\QHS\\PDFS\\FG-10\\BEA114_KOR - AA00071-0000001304.pdf",
-  "SavedAt": "2026-12-06T21:39:38.0161356+09:00",
+  "SavedAt": "2026-12-08T16:05:43.5438275+09:00",
   "Engine": "AiDirect",
   "Fields": [
     {
@@ -101,7 +101,7 @@
     },
     {
       "FieldKey": "msds_lel",
-      "Value": "\uD558\uD55C: 1.4%",
+      "Value": "1.4% (\uBD80\uD0C4\uC62C)",
       "Status": 2,
       "Confidence": null,
       "SourcePage": 6,
@@ -109,7 +109,7 @@
     },
     {
       "FieldKey": "msds_uel",
-      "Value": "\uC0C1\uD55C: 11.3% (\uBD80\uD0C4\uC62C)",
+      "Value": "11.3% (\uBD80\uD0C4\uC62C)",
       "Status": 2,
       "Confidence": null,
       "SourcePage": 6,
@@ -176,7 +176,7 @@
       "Twa": "TWA: 100 ppm 8 \uC2DC\uAC04.",
       "Stel": "STEL: 150 ppm 15 \uBD84.",
       "OralLd50": "4300 mg/kg (\uC950)",
-      "DermalLd50": "1700 mg/kg (\uC950)",
+      "DermalLd50": null,
       "InhalationLc50": null,
       "SourcePage": 2,
       "SourceText": "\uD06C\uC2E4\uB80C                                            \uD06C\uC2E4\uB80C                         CAS: 1330-20-7    \u226510 - \u226415"
@@ -199,7 +199,7 @@
       "ConcentrationRaw": "\u226410",
       "Twa": "TWA: 0.001 mg/m\u00B3, (as total Resin acids) 8 \uC2DC\uAC04.",
       "Stel": null,
-      "OralLd50": "4100 mg/kg (\uAE30\uB2C8 \uD53C\uADF8, \uB9C8\uC6B0\uC2A4, \uC950)",
+      "OralLd50": "4100 mg/kg (\uAE30\uB2C8 \uD53C\uADF8)\n4100 mg/kg (\uB9C8\uC6B0\uC2A4)\n7600 mg/kg (\uC950)",
       "DermalLd50": null,
       "InhalationLc50": null,
       "SourcePage": 2,
@@ -296,7 +296,7 @@
       "Twa": "TWA: 20 ppm 8 \uC2DC\uAC04.",
       "Stel": null,
       "OralLd50": "790 mg/kg (\uC950)",
-      "DermalLd50": "3400 mg/kg (\uD1A0\uB07C)",
+      "DermalLd50": null,
       "InhalationLc50": "24000 mg/m\u00B3 (\uC950, \uC99D\uAE30, 4 \uC2DC\uAC04)",
       "SourcePage": 3,
       "SourceText": "\uBD80\uD0C4\uC62C                                            \uBD80\uD0C4\uC62C              CAS: 71-36-3      \u22645"

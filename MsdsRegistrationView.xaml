@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf" x:Class="QCS.MsdsRegistrationView" Background="#F0F4F9" FontFamily="Malgun Gothic" FontSize="12">
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:QCS" xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf" x:Class="QCS.MsdsRegistrationView" Background="#F0F4F9" FontFamily="Malgun Gothic" FontSize="12">
 
     <UserControl.Resources>
         <SolidColorBrush x:Key="Navy" Color="#17345D"/>
@@ -408,8 +408,8 @@
 <Grid Margin="10,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="115"/><ColumnDefinition Width="*"/><ColumnDefinition Width="135"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
 <TextBlock Grid.Row="0" Grid.Column="0" Text="위험물 분류 (15)" TextWrapping="Wrap" VerticalAlignment="Top" Margin="4,8,8,4" FontSize="12"/><TextBox x:Name="HazardousGoodsBox" Style="{StaticResource AutoHeightMsdsField}" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" Margin="4,4,8,4" MinHeight="24" TextChanged="EditableField_TextChanged" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
 <TextBlock Visibility="Collapsed" Grid.Row="1" Grid.Column="0" Text="독성치" VerticalAlignment="Top" Margin="4,8,8,4" FontSize="12"/><TextBox Visibility="Collapsed" x:Name="ToxicityBox" Style="{StaticResource AutoHeightMsdsField}" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="4,4,8,4" MinHeight="24" TextChanged="EditableField_TextChanged" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></Grid></StackPanel></Border></StackPanel></ScrollViewer></TabItem>
-                        <!-- 구성성분: 기존 편집 그리드 및 이벤트 연결 유지 -->
-                        <TabItem Header="구성성분">
+                        <!-- 구성성분(가로보기): 기존 편집 그리드 및 이벤트 연결 유지 -->
+                        <TabItem Header="구성성분(가로보기)">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel Margin="15">
                                     <Grid Margin="0,0,0,10">
@@ -516,6 +516,105 @@
                                             <TextBlock Text="배출량" FontWeight="SemiBold" VerticalAlignment="Top" Margin="0,8,5,0"/>
                                             <TextBox x:Name="EmissionReferenceBox" Height="Auto" Grid.Column="1" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="26" MaxHeight="90" VerticalScrollBarVisibility="Auto" Background="#F7F9FC" BorderBrush="#D7E1ED"/>
                                         </Grid>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- 구성성분(세로보기): 분석결과조회창 방식 성분별 접기/펼치기 + CAS 6종 참조자료 -->
+                        <TabItem Header="구성성분(세로보기)">
+                            <TabItem.Resources>
+                                <local:CasRefLookupConverter x:Key="CasRefConverter"/>
+                            </TabItem.Resources>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="12">
+                                    <Border Background="#E2EAF5" BorderBrush="#CBD7E6" BorderThickness="1" Padding="10,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="150"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="항목명 / 성분" FontWeight="Bold" Foreground="#1E3A5F"/>
+                                            <TextBlock Grid.Column="1" Text="추출 / 저장값" FontWeight="Bold" Foreground="#1E3A5F"/>
+                                        </Grid>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding ItemsSource, ElementName=IngredientsGrid}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="White" BorderBrush="#D6E0EE" BorderThickness="1,0,1,1">
+                                                    <Expander IsExpanded="False" Padding="0">
+                                                        <Expander.Header>
+                                                            <StackPanel Orientation="Horizontal" Margin="2,4">
+                                                                <TextBlock Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" Foreground="#1E293B"/>
+                                                                <TextBlock Text="{Binding CasNumber, Mode=OneWay, StringFormat=' ({0})'}" FontWeight="SemiBold" Foreground="#1D4ED8"/>
+                                                            </StackPanel>
+                                                        </Expander.Header>
+                                                        <Grid Background="White" Margin="14,4,8,8">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="12"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <!-- 좌측: 성분 정보 (6줄) -->
+                                                            <Grid Grid.Column="0">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="78"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Grid.RowDefinitions>
+                                                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                                                </Grid.RowDefinitions>
+                                                                <TextBlock Grid.Row="0" Grid.Column="0" Text="함량원문" Foreground="#475569" VerticalAlignment="Center" Margin="0,2"/>
+                                                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ConcentrationRaw, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Margin="0,2" Padding="5,2" BorderBrush="#E2E8F0"/>
+                                                                <TextBlock Grid.Row="1" Grid.Column="0" Text="최소/최대/평균" Foreground="#475569" VerticalAlignment="Center" Margin="0,2"/>
+                                                                <Grid Grid.Row="1" Grid.Column="1" Margin="0,2">
+                                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                                    <TextBox Grid.Column="0" Text="{Binding Minimum, Mode=OneWay}" IsReadOnly="True" Padding="5,2" BorderBrush="#E2E8F0" ToolTip="최소(%)"/>
+                                                                    <TextBox Grid.Column="2" Text="{Binding Maximum, Mode=OneWay}" IsReadOnly="True" Padding="5,2" BorderBrush="#E2E8F0" ToolTip="최대(%)"/>
+                                                                    <TextBox Grid.Column="4" Text="{Binding Calculated, Mode=OneWay}" IsReadOnly="True" Padding="5,2" BorderBrush="#E2E8F0" ToolTip="평균값(%)"/>
+                                                                </Grid>
+                                                                <TextBlock Grid.Row="2" Grid.Column="0" Text="TWA / STEL" Foreground="#475569" VerticalAlignment="Center" Margin="0,2"/>
+                                                                <Grid Grid.Row="2" Grid.Column="1" Margin="0,2">
+                                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                                    <TextBox Grid.Column="0" Text="{Binding Twa, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Padding="5,2" BorderBrush="#E2E8F0" ToolTip="TWA"/>
+                                                                    <TextBox Grid.Column="2" Text="{Binding Stel, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Padding="5,2" BorderBrush="#E2E8F0" ToolTip="STEL"/>
+                                                                </Grid>
+                                                                <TextBlock Grid.Row="3" Grid.Column="0" Text="경구 LD50" Foreground="#475569" VerticalAlignment="Center" Margin="0,2"/>
+                                                                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding OralLd50, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Margin="0,2" Padding="5,2" BorderBrush="#E2E8F0"/>
+                                                                <TextBlock Grid.Row="4" Grid.Column="0" Text="경피 LD50" Foreground="#475569" VerticalAlignment="Center" Margin="0,2"/>
+                                                                <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding DermalLd50, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Margin="0,2" Padding="5,2" BorderBrush="#E2E8F0"/>
+                                                                <TextBlock Grid.Row="5" Grid.Column="0" Text="흡입 LC50" Foreground="#475569" VerticalAlignment="Center" Margin="0,2"/>
+                                                                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding InhalationLc50, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Margin="0,2" Padding="5,2" BorderBrush="#E2E8F0"/>
+                                                            </Grid>
+                                                            <!-- 우측: CAS 참조자료 (6줄) -->
+                                                            <Grid Grid.Column="2">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="52"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Grid.RowDefinitions>
+                                                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                                                </Grid.RowDefinitions>
+                                                                <TextBlock Grid.Row="0" Grid.Column="0" Text="인체" FontWeight="SemiBold" Foreground="#1E3A5F" VerticalAlignment="Center" Margin="0,2"/>
+                                                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding CasNumber, Mode=OneWay, Converter={StaticResource CasRefConverter}, ConverterParameter=인체}" IsReadOnly="True" TextWrapping="Wrap" Margin="0,2" Padding="5,2" Background="#F8FAFC" BorderBrush="#CBD7E6"/>
+                                                                <TextBlock Grid.Row="1" Grid.Column="0" Text="사고" FontWeight="SemiBold" Foreground="#1E3A5F" VerticalAlignment="Center" Margin="0,2"/>
+                                                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CasNumber, Mode=OneWay, Converter={StaticResource CasRefConverter}, ConverterParameter=사고}" IsReadOnly="True" TextWrapping="Wrap" Margin="0,2" Padding="5,2" Background="#F8FAFC" BorderBrush="#CBD7E6"/>
+                                                                <TextBlock Grid.Row="2" Grid.Column="0" Text="제한" FontWeight="SemiBold" Foreground="#1E3A5F" VerticalAlignment="Center" Margin="0,2"/>
+                                                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding CasNumber, Mode=OneWay, Converter={StaticResource CasRefConverter}, ConverterParameter=제한}" IsReadOnly="True" TextWrapping="Wrap" Margin="0,2" Padding="5,2" Background="#F8FAFC" BorderBrush="#CBD7E6"/>
+                                                                <TextBlock Grid.Row="3" Grid.Column="0" Text="중점" FontWeight="SemiBold" Foreground="#1E3A5F" VerticalAlignment="Center" Margin="0,2"/>
+                                                                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding CasNumber, Mode=OneWay, Converter={StaticResource CasRefConverter}, ConverterParameter=중점}" IsReadOnly="True" TextWrapping="Wrap" Margin="0,2" Padding="5,2" Background="#F8FAFC" BorderBrush="#CBD7E6"/>
+                                                                <TextBlock Grid.Row="4" Grid.Column="0" Text="잔류" FontWeight="SemiBold" Foreground="#1E3A5F" VerticalAlignment="Center" Margin="0,2"/>
+                                                                <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding CasNumber, Mode=OneWay, Converter={StaticResource CasRefConverter}, ConverterParameter=잔류}" IsReadOnly="True" TextWrapping="Wrap" Margin="0,2" Padding="5,2" Background="#F8FAFC" BorderBrush="#CBD7E6"/>
+                                                                <TextBlock Grid.Row="5" Grid.Column="0" Text="배출량" FontWeight="SemiBold" Foreground="#1E3A5F" VerticalAlignment="Center" Margin="0,2"/>
+                                                                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding CasNumber, Mode=OneWay, Converter={StaticResource CasRefConverter}, ConverterParameter=배출량}" IsReadOnly="True" TextWrapping="Wrap" Margin="0,2" Padding="5,2" Background="#F8FAFC" BorderBrush="#CBD7E6"/>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </Expander>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
                             </ScrollViewer>
                         </TabItem>

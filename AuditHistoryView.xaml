@@ -44,7 +44,10 @@
    <Border Grid.Column="0" Background="White" BorderBrush="#DCE3ED" BorderThickness="1" CornerRadius="6">
     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Border Grid.Row="0" Background="#214B7E" Padding="12,10"><TextBlock Text="변경이력 목록" Foreground="White" FontSize="14" FontWeight="SemiBold"/></Border>
-     <TextBlock x:Name="CountText" Grid.Row="2" Foreground="#64748B" Padding="11,7"/>
+     <StackPanel Grid.Row="2">
+      <ContentControl x:Name="PagerHost"/>
+      <TextBlock x:Name="CountText" Foreground="#64748B" Padding="11,2,11,7"/>
+     </StackPanel>
      <DataGrid Grid.Row="1" MinHeight="0" MinWidth="0" x:Name="HistoryGrid" Margin="8,8,8,3" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionChanged="HistorySelectionChanged" HeadersVisibility="Column" GridLinesVisibility="None" RowHeaderWidth="0" CellStyle="{StaticResource AuditCell}" ColumnHeaderStyle="{StaticResource AuditHeader}" RowStyle="{StaticResource AuditRow}" BorderThickness="0" CanUserSortColumns="True">
       <DataGrid.Columns>
        <DataGridTextColumn Header="Graco Code" Binding="{Binding GracoCode}" Width="1.2*"/>

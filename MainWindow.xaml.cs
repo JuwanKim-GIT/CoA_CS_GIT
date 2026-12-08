@@ -111,7 +111,8 @@ namespace QCS
             ["MSDS 조회"] = "MsdsManagementView.xaml.cs#Inquiry",
             ["참조자료 조회"] = "ReferenceDataView.xaml.cs#Inquiry",
             ["AI 교정학습 조회"] = "MsdsNaturalInstructionView.cs#Inquiry",
-            ["대장 개정 조회"] = "AuditHistoryView.xaml.cs#Inquiry",
+            ["제품 대장 개정 조회"] = "AuditHistoryView.xaml.cs#FG_Inquiry",
+            ["원료 대장 개정 조회"] = "AuditHistoryView.xaml.cs#RM_Inquiry",
             ["공통코드 조회"] = "CodeListView.xaml.cs#Inquiry",
             ["사용자코드 조회"] = "UserCodeListView.xaml.cs#Inquiry",
             ["Audit Log 조회"] = "MsdsAuditLogView.xaml.cs",
@@ -119,7 +120,9 @@ namespace QCS
             ["Item 관리"] = "ItemListView.xaml.cs", ["TestResult 관리"] = "TestResultListView.xaml.cs",
             ["AI 교정학습 관리"] = "MsdsLearningManagementView.xaml.cs",
             ["제품 MSDS 등록"] = QcsAuthorizationService.FgRegistrationProgramId, ["원료 MSDS 등록"] = QcsAuthorizationService.RmRegistrationProgramId, ["MSDS 관리"] = "MsdsManagementView.xaml.cs",
-            ["MSDS 대장출력"] = "MsdsInventoryExportView.xaml.cs", ["대장 개정 관리"] = "AuditHistoryView.xaml.cs",
+            ["MSDS 대장출력"] = "MsdsInventoryExportView.xaml.cs",
+            ["제품 대장 개정 관리"] = "AuditHistoryView.xaml.cs#FG",
+            ["원료 대장 개정 관리"] = "AuditHistoryView.xaml.cs#RM",
             ["참조자료 관리"] = "ReferenceDataView.xaml.cs", ["공통코드 관리"] = "CodeListView.xaml.cs", ["사용자코드 관리"] = "UserCodeListView.xaml.cs",
             ["DB 스키마 조회"] = "DatabaseSchemaView.xaml.cs", ["Data Import"] = "MainWindow.xaml.cs#MenuDataImport_Click",
             ["Data Export"] = "MainWindow.xaml.cs#MenuDataExport_Click"
@@ -442,8 +445,11 @@ namespace QCS
         private void Menu_LearningInquiry_Click(object sender, RoutedEventArgs e)
             => OpenInquiry("AI 교정학습 조회", () => new MsdsNaturalInstructionView(readOnly: true));
 
-        private void Menu_RevisionInquiry_Click(object sender, RoutedEventArgs e)
-            => OpenInquiry("대장 개정 조회", () => new AuditHistoryView(readOnly: true));
+        private void Menu_FgRevisionInquiry_Click(object sender, RoutedEventArgs e)
+            => OpenInquiry("제품 대장 개정 조회", () => new AuditHistoryView("FG", readOnly: true));
+
+        private void Menu_RmRevisionInquiry_Click(object sender, RoutedEventArgs e)
+            => OpenInquiry("원료 대장 개정 조회", () => new AuditHistoryView("RM", readOnly: true));
 
         private void Menu_CodeInquiry_Click(object sender, RoutedEventArgs e)
             => OpenInquiry("공통코드 조회", () => new CodeListView(readOnly: true));
@@ -490,9 +496,14 @@ namespace QCS
             OpenInquiry("Audit Log 조회", () => new MsdsAuditLogView());
         }
 
-        private void Menu_AuditHistory_Click(object sender, RoutedEventArgs e)
+        private void Menu_FgAuditHistory_Click(object sender, RoutedEventArgs e)
         {
-            AddOrSelectTab("대장 개정 관리", new AuditHistoryView());
+            if (RequireProgramAccess("제품 대장 개정 관리")) AddOrSelectTab("제품 대장 개정 관리", new AuditHistoryView("FG"));
+        }
+
+        private void Menu_RmAuditHistory_Click(object sender, RoutedEventArgs e)
+        {
+            if (RequireProgramAccess("원료 대장 개정 관리")) AddOrSelectTab("원료 대장 개정 관리", new AuditHistoryView("RM"));
         }
 
         private void Menu_MsdsReference_Click(object sender, RoutedEventArgs e)

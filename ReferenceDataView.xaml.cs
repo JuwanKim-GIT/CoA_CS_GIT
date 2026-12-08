@@ -49,8 +49,12 @@ namespace QCS
         private string? _sortColumn;
         private ListSortDirection? _sortDirection;
         private readonly Dictionary<DataGridColumn, string> _headerNames = new();
+        private readonly QhsGridPager _pager;
 
         private readonly bool _readOnly;
+        private bool _isEditing;
+        private DataTable? _pageTable;
+        private readonly List<long> _deletedIds = new();
 
         public ReferenceDataView() : this(false) { }
 
@@ -58,9 +62,12 @@ namespace QCS
         {
             _readOnly = readOnly;
             InitializeComponent();
+            _pager = new QhsGridPager(ApplyPage);
+            PagerHost.Content = _pager.Bar;
             if (_readOnly)
             {
                 UploadPanel.Visibility = System.Windows.Visibility.Collapsed;
+                EditModeButton.Visibility = System.Windows.Visibility.Collapsed;
             }
             SelectedFilesList.ItemsSource = _files;
             SummaryList.ItemsSource = _summaries;
@@ -309,7 +316,7 @@ namespace QCS
                     }
                 }
                 using var cmd = conn.CreateCommand();
-                cmd.CommandText = @"SELECT casref_src_no AS 'NO', casref_type AS '자료 유형', casref_cas_no AS 'CAS No.', casref_name_ko AS '물질명', casref_name_en AS '영문명', casref_exist_code AS '기존', casref_hazard AS '급성·만성·생태', casref_accident AS '사고대비', casref_restrict AS '제한/금지/허가', casref_priority AS '중점', casref_persist AS '잔류', casref_value AS '유해특성/대상', casref_reg_target AS '등록대상', casref_exist_yn AS '기존물질여부', ""casref_char#1"" AS '함량기준', casref_upload_dt AS '최종 등록일' FROM casref_mstr WHERE ($type = '전체' OR casref_type = $type) AND ($search = '' OR casref_cas_no LIKE '%' || $search || '%' OR casref_name_ko LIKE '%' || $search || '%' OR casref_name_en LIKE '%' || $search || '%' OR casref_value LIKE '%' || $search || '%' OR casref_exist_code LIKE '%' || $search || '%' OR casref_hazard LIKE '%' || $search || '%' OR casref_accident LIKE '%' || $search || '%' OR casref_restrict LIKE '%' || $search || '%' OR casref_priority LIKE '%' || $search || '%' OR casref_persist LIKE '%' || $search || '%' OR casref_reg_target LIKE '%' || $search || '%' OR ""casref_char#1"" LIKE '%' || $search || '%') ORDER BY casref_type, casref_id";
+                cmd.CommandText = @"SELECT casref_id, casref_src_no AS 'NO', casref_type AS '자료 유형', casref_cas_no AS 'CAS No.', casref_name_ko AS '물질명', casref_name_en AS '영문명', casref_exist_code AS '기존', casref_hazard AS '급성·만성·생태', casref_accident AS '사고대비', casref_restrict AS '제한/금지/허가', casref_priority AS '중점', casref_persist AS '잔류', casref_value AS '유해특성/대상', casref_reg_target AS '등록대상', casref_exist_yn AS '기존물질여부', ""casref_char#1"" AS '함량기준', casref_upload_dt AS '최종 등록일' FROM casref_mstr WHERE ($type = '전체' OR casref_type = $type) AND ($search = '' OR casref_cas_no LIKE '%' || $search || '%' OR casref_name_ko LIKE '%' || $search || '%' OR casref_name_en LIKE '%' || $search || '%' OR casref_value LIKE '%' || $search || '%' OR casref_exist_code LIKE '%' || $search || '%' OR casref_hazard LIKE '%' || $search || '%' OR casref_accident LIKE '%' || $search || '%' OR casref_restrict LIKE '%' || $search || '%' OR casref_priority LIKE '%' || $search || '%' OR casref_persist LIKE '%' || $search || '%' OR casref_reg_target LIKE '%' || $search || '%' OR ""casref_char#1"" LIKE '%' || $search || '%') ORDER BY casref_type, casref_id";
                 cmd.Parameters.AddWithValue("$type", _type);
                 cmd.Parameters.AddWithValue("$search", SearchBox.Text.Trim());
                 using var reader = cmd.ExecuteReader();
@@ -321,19 +328,194 @@ namespace QCS
                     for (int i = 0; i < reader.FieldCount; i++) row[i] = reader.IsDBNull(i) ? "" : Convert.ToString(reader.GetValue(i)) ?? "";
                     table.Rows.Add(row);
                 }
+                table.AcceptChanges();
                 _current = table;
                 _sortColumn = null;
                 _sortDirection = null;
                 _headerNames.Clear();
-                ResultsGrid.ItemsSource = table.DefaultView;
+                SetEditMode(false);
+                ApplyPage(1);
                 CountText.Text = $"참조자료 목록  |  조회 {table.Rows.Count:N0}건";
                 Notify($"참조자료 조회 완료: {table.Rows.Count:N0}건");
             }
             catch (Exception ex)
             {
-                _current = null; ResultsGrid.ItemsSource = null;
+                _current = null; ResultsGrid.ItemsSource = null; _pager.Update(1, 0);
                 _summaries.Clear();
                 Notify("참조자료 조회 실패: " + ex.Message);
+            }
+        }
+        private void ApplyPage(int page)
+        {
+            if (_current == null)
+            {
+                ResultsGrid.ItemsSource = null;
+                _pager.Update(1, 0);
+                return;
+            }
+            int total = _current.DefaultView.Count;
+            _pager.Update(page, total);
+            var sliced = QhsGridPager.SlicePage(_current.DefaultView, _pager.CurrentPage, _pager.PageSize);
+            sliced.AcceptChanges();
+            _pageTable = sliced;
+            ResultsGrid.ItemsSource = sliced.DefaultView;
+            UpdateSortHeaders();
+        }
+        private void SetEditMode(bool editing)
+        {
+            if (_readOnly) editing = false;
+            _isEditing = editing;
+            _deletedIds.Clear();
+            ResultsGrid.IsReadOnly = !editing;
+            EditModeButton.Visibility = (!_readOnly && !editing) ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            var editVis = editing ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            AddRowButton.Visibility = editVis;
+            DeleteRowButton.Visibility = editVis;
+            SaveEditButton.Visibility = editVis;
+            CancelEditButton.Visibility = editVis;
+        }
+        private void EditMode_Click(object sender, RoutedEventArgs e)
+        {
+            if (_readOnly || _pageTable == null) return;
+            SetEditMode(true);
+            Notify("참조자료 수정 모드입니다. 셀 편집, 행 추가/삭제 후 [저장]을 누르세요.");
+        }
+        private void AddRow_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_isEditing || _pageTable == null) return;
+            var row = _pageTable.NewRow();
+            foreach (DataColumn col in _pageTable.Columns) row[col.ColumnName] = "";
+            row["자료 유형"] = _type == "전체" ? "인체" : _type;
+            _pageTable.Rows.InsertAt(row, 0);
+            ResultsGrid.SelectedIndex = 0;
+            ResultsGrid.ScrollIntoView(ResultsGrid.Items[0]);
+            Notify("새 행을 추가했습니다. 입력 후 [저장]을 누르세요.");
+        }
+        private void DeleteRow_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_isEditing || _pageTable == null) return;
+            if (ResultsGrid.SelectedItem is not DataRowView drv)
+            {
+                MessageBox.Show("삭제할 행을 먼저 선택하세요.", "행 삭제", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            string idText = Convert.ToString(drv.Row["casref_id"]) ?? "";
+            if (long.TryParse(idText, out long id) && id > 0) _deletedIds.Add(id);
+            drv.Row.Delete();
+            Notify("선택한 행을 삭제 대기 목록에 반영했습니다. [저장]을 누르면 DB에 적용됩니다.");
+        }
+        private void CancelEdit_Click(object sender, RoutedEventArgs e)
+        {
+            ResultsGrid.CancelEdit(DataGridEditingUnit.Cell);
+            ResultsGrid.CancelEdit(DataGridEditingUnit.Row);
+            SetEditMode(false);
+            ApplyPage(_pager.CurrentPage);
+            Notify("참조자료 수정을 취소했습니다.");
+        }
+        private void SaveEdit_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_isEditing || _pageTable == null) return;
+            ResultsGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+            ResultsGrid.CommitEdit(DataGridEditingUnit.Row, true);
+            try
+            {
+                string stamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+                string user = Environment.UserName;
+                int inserted = 0, updated = 0, deleted = 0;
+
+                using var conn = OpenDb(true);
+                using var tx = conn.BeginTransaction();
+
+                foreach (long delId in _deletedIds)
+                {
+                    using var del = conn.CreateCommand();
+                    del.Transaction = tx;
+                    del.CommandText = "DELETE FROM casref_mstr WHERE casref_id = $id";
+                    del.Parameters.AddWithValue("$id", delId);
+                    deleted += del.ExecuteNonQuery();
+                }
+
+                foreach (DataRow row in _pageTable.Rows)
+                {
+                    if (row.RowState == DataRowState.Deleted || row.RowState == DataRowState.Unchanged) continue;
+                    string idText = Convert.ToString(row["casref_id"])?.Trim() ?? "";
+                    string typeVal = Convert.ToString(row["자료 유형"])?.Trim() ?? "";
+                    string casVal = Convert.ToString(row["CAS No."])?.Trim() ?? "";
+                    if (string.IsNullOrEmpty(typeVal))
+                    {
+                        MessageBox.Show("자료 유형은 필수입니다.", "저장 확인", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+                    if (string.IsNullOrEmpty(idText))
+                    {
+                        using var ins = conn.CreateCommand();
+                        ins.Transaction = tx;
+                        ins.CommandText = @"INSERT INTO casref_mstr (casref_src_no, casref_type, casref_cas_no, casref_name_ko, casref_name_en, casref_exist_code, casref_hazard, casref_accident, casref_restrict, casref_priority, casref_persist, casref_value, casref_reg_target, casref_exist_yn, ""casref_char#1"", casref_upload_dt, casref_upload_id)
+                            VALUES ($no, $type, $cas, $ko, $en, $ex, $haz, $acc, $res, $pri, $per, $val, $reg, $eyn, $c1, $dt, $uid)";
+                        BindEditRow(ins, row, typeVal, casVal, stamp, user);
+                        inserted += ins.ExecuteNonQuery();
+                    }
+                    else if (long.TryParse(idText, out long id))
+                    {
+                        using var upd = conn.CreateCommand();
+                        upd.Transaction = tx;
+                        upd.CommandText = @"UPDATE casref_mstr SET
+                            casref_src_no=$no, casref_type=$type, casref_cas_no=$cas, casref_name_ko=$ko, casref_name_en=$en,
+                            casref_exist_code=$ex, casref_hazard=$haz, casref_accident=$acc, casref_restrict=$res,
+                            casref_priority=$pri, casref_persist=$per, casref_value=$val, casref_reg_target=$reg,
+                            casref_exist_yn=$eyn, ""casref_char#1""=$c1, casref_upload_dt=$dt, casref_upload_id=$uid
+                            WHERE casref_id=$id";
+                        BindEditRow(upd, row, typeVal, casVal, stamp, user);
+                        upd.Parameters.AddWithValue("$id", id);
+                        updated += upd.ExecuteNonQuery();
+                    }
+                }
+
+                int totalChanged = inserted + updated + deleted;
+                if (totalChanged > 0)
+                    QcsAuditLog.RecordChange(this, tx, "참조자료 관리", "REFERENCE_EDIT", $"추가 {inserted}, 수정 {updated}, 삭제 {deleted}", totalChanged);
+                tx.Commit();
+                SetEditMode(false);
+                RefreshData();
+                Notify($"참조자료 저장 완료: 추가 {inserted}건, 수정 {updated}건, 삭제 {deleted}건");
+            }
+            catch (Exception ex)
+            {
+                Notify("참조자료 저장 실패: " + ex.Message);
+                MessageBox.Show(ex.Message, "참조자료 저장 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        private static void BindEditRow(SqliteCommand cmd, DataRow row, string typeVal, string casVal, string stamp, string user)
+        {
+            string G(string col) => Convert.ToString(row[col])?.Trim() ?? "";
+            cmd.Parameters.AddWithValue("$no", G("NO"));
+            cmd.Parameters.AddWithValue("$type", typeVal);
+            cmd.Parameters.AddWithValue("$cas", casVal);
+            cmd.Parameters.AddWithValue("$ko", G("물질명"));
+            cmd.Parameters.AddWithValue("$en", G("영문명"));
+            cmd.Parameters.AddWithValue("$ex", G("기존"));
+            cmd.Parameters.AddWithValue("$haz", G("급성·만성·생태"));
+            cmd.Parameters.AddWithValue("$acc", G("사고대비"));
+            cmd.Parameters.AddWithValue("$res", G("제한/금지/허가"));
+            cmd.Parameters.AddWithValue("$pri", G("중점"));
+            cmd.Parameters.AddWithValue("$per", G("잔류"));
+            cmd.Parameters.AddWithValue("$val", G("유해특성/대상"));
+            cmd.Parameters.AddWithValue("$reg", G("등록대상"));
+            cmd.Parameters.AddWithValue("$eyn", G("기존물질여부"));
+            cmd.Parameters.AddWithValue("$c1", G("함량기준"));
+            cmd.Parameters.AddWithValue("$dt", stamp);
+            cmd.Parameters.AddWithValue("$uid", user);
+        }
+        private void UpdateSortHeaders()
+        {
+            foreach (DataGridColumn gridColumn in ResultsGrid.Columns)
+            {
+                if (!_headerNames.TryGetValue(gridColumn, out string? name)) continue;
+                bool selected = name == _sortColumn && _sortDirection.HasValue;
+                gridColumn.Header = selected
+                    ? name + (_sortDirection == ListSortDirection.Ascending ? " ▲" : " ▼")
+                    : name;
+                gridColumn.SortDirection = selected ? _sortDirection : null;
             }
         }
         private void DeleteAll_Click(object sender, RoutedEventArgs e)
@@ -367,9 +549,16 @@ namespace QCS
         }
         private void ResultsGrid_AutoGeneratingColumn(object sender, DataGridAutoGeneratingColumnEventArgs e)
         {
+            if (string.Equals(e.PropertyName, "casref_id", StringComparison.OrdinalIgnoreCase))
+            {
+                e.Cancel = true;
+                return;
+            }
             // Preserve text display for all DB-backed string columns, including CAS No.
             if (e.Column is DataGridTextColumn textColumn)
                 textColumn.Binding = new System.Windows.Data.Binding("[" + e.PropertyName + "]");
+            if (string.Equals(e.PropertyName, "최종 등록일", StringComparison.Ordinal))
+                e.Column.IsReadOnly = true;
             e.Column.SortMemberPath = e.PropertyName;
             _headerNames[e.Column] = e.PropertyName;
         }
@@ -399,16 +588,7 @@ namespace QCS
                 : "[" + _sortColumn.Replace("]", "\\]") + "] "
                     + (_sortDirection == ListSortDirection.Ascending ? "ASC" : "DESC");
 
-            foreach (DataGridColumn gridColumn in ResultsGrid.Columns)
-            {
-                if (!_headerNames.TryGetValue(gridColumn, out string? name)) continue;
-                bool selected = name == _sortColumn && _sortDirection.HasValue;
-                // Show the arrow as header text even when a shared template hides sort glyphs.
-                gridColumn.Header = selected
-                    ? name + (_sortDirection == ListSortDirection.Ascending ? " ▲" : " ▼")
-                    : name;
-                gridColumn.SortDirection = selected ? _sortDirection : null;
-            }
+            ApplyPage(1);
         }
         private void Export_Click(object sender, RoutedEventArgs e)
         {
@@ -428,7 +608,6 @@ namespace QCS
 
                 excel = Activator.CreateInstance(excelType)
                     ?? throw new InvalidOperationException("Excel을 실행할 수 없습니다.");
-                excel.Visible = true;
                 dynamic workbook = excel.Workbooks.Add();
                 dynamic worksheet = workbook.Worksheets[1];
 
@@ -455,6 +634,7 @@ namespace QCS
                 headerRange.AutoFilter();
                 worksheet.Columns.AutoFit();
                 worksheet.Activate();
+                QhsExcelHelper.ShowMaximizedForeground((object)excel);
 
                 Notify($"Excel에서 조회 결과 열기: {rowCount:N0}건 (저장 여부는 Excel에서 선택)");
             }

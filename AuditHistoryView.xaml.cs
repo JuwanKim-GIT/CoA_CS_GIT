@@ -31,23 +31,35 @@ namespace QCS
         private sealed record ChangeItem(string Label, string Value, string Field, DetailGroup Group);
         private sealed record AuditField(string Table, string RecordId, string Field, string? Value);
         private readonly List<AuditItem> _all = new();
+        private List<AuditItem> _filtered = new();
+        private readonly QhsGridPager _pager;
         private bool _loading;
 
+        private readonly string _materialType;
         private readonly bool _readOnly;
+        private long RevRangeMin => _materialType == "RM" ? 2000 : 1000;
+        private long RevRangeMax => _materialType == "RM" ? 2999 : 1999;
+        private string MaterialLabel => _materialType == "RM" ? "원료" : "제품";
+        private string ProgramTitle => _readOnly ? $"{MaterialLabel} 대장 개정 조회" : $"{MaterialLabel} 대장 개정 관리";
 
-        public AuditHistoryView() : this(false) { }
+        public AuditHistoryView() : this("FG", false) { }
 
-        public AuditHistoryView(bool readOnly)
+        public AuditHistoryView(bool readOnly) : this("FG", readOnly) { }
+
+        public AuditHistoryView(string materialType, bool readOnly = false)
         {
+            _materialType = string.Equals(materialType, "RM", StringComparison.OrdinalIgnoreCase) ? "RM" : "FG";
             _readOnly = readOnly;
             InitializeComponent();
+            ScreenTitle.Text = ProgramTitle;
             if (_readOnly)
             {
-                ScreenTitle.Text = "대장 개정 조회";
-                LedgerPanelTitle.Text = "대장 및 개정이력 출력";
+                LedgerPanelTitle.Text = $"{MaterialLabel} 대장 및 개정이력 출력";
                 RevisionManageButton.Visibility = System.Windows.Visibility.Collapsed;
             }
             Loaded += (_, _) => { if (RevisionCombo.Items.Count == 0) LoadRevisions(); };
+            _pager = new QhsGridPager(ApplyHistoryPage);
+            PagerHost.Content = _pager.Bar;
         }
 
         private static string ColumnName(HashSet<string> columns, params string[] candidates) =>
@@ -75,12 +87,13 @@ namespace QCS
                 {
                     common.Open();
                     using var cmd = common.CreateCommand();
-                    cmd.CommandText = "SELECT zx_code_cmmt FROM zx_code_mstr WHERE zx_code_fldname=$field AND (zx_code_value='' OR zx_code_value IS NULL)";
+                    cmd.CommandText = "SELECT zx_code_cmmt FROM zx_code_mstr WHERE zx_code_fldname=$field AND UPPER(TRIM(COALESCE(zx_code_value,'')))=$type";
                     cmd.Parameters.AddWithValue("$field", "MSDS_REV_NEXT_NUMBER");
+                    cmd.Parameters.AddWithValue("$type", _materialType);
                     var numbers = new List<long>();
                     using var reader = cmd.ExecuteReader();
                     while (reader.Read()) if (!reader.IsDBNull(0) && long.TryParse(reader.GetValue(0)?.ToString()?.Trim(), out var parsed)) numbers.Add(parsed);
-                    if (numbers.Count != 1 || numbers[0] <= 0) throw new InvalidOperationException("현재 진행중인 대장 REV 설정이 유효하지 않습니다.");
+                    if (numbers.Count != 1 || numbers[0] <= 0) throw new InvalidOperationException($"현재 진행중인 {MaterialLabel} 대장 REV 설정(MSDS_REV_NEXT_NUMBER/{_materialType})이 유효하지 않습니다.");
                     pending = numbers[0];
                 }
                 var revisions = new List<Revision> { new(pending, $"{pending:D4} (진행중)") };
@@ -95,7 +108,9 @@ namespace QCS
                         throw new InvalidOperationException("rev_mstr의 개정번호/개정일자 컬럼명을 확인할 수 없습니다. 실제 스키마 확인이 필요합니다.");
                     var cancellations = ReadCancellations(db);
                     using var cmd = db.CreateCommand();
-                    cmd.CommandText = $"SELECT \"{noCol}\", \"{dateCol}\" FROM rev_mstr WHERE \"{noCol}\" IS NOT NULL ORDER BY CAST(\"{noCol}\" AS INTEGER) DESC";
+                    cmd.CommandText = $"SELECT \"{noCol}\", \"{dateCol}\" FROM rev_mstr WHERE \"{noCol}\" IS NOT NULL AND CAST(\"{noCol}\" AS INTEGER) BETWEEN $minRev AND $maxRev ORDER BY CAST(\"{noCol}\" AS INTEGER) DESC";
+                    cmd.Parameters.AddWithValue("$minRev", RevRangeMin);
+                    cmd.Parameters.AddWithValue("$maxRev", RevRangeMax);
                     using var reader = cmd.ExecuteReader();
                     while (reader.Read())
                     {
@@ -227,14 +242,16 @@ namespace QCS
                     revh_cancelled_by TEXT NOT NULL, revh_cancel_reason TEXT NOT NULL)";
                 cmd.ExecuteNonQuery();
                 cmd.CommandText = @"INSERT INTO revh_hist (revh_no, revh_cancelled_at, revh_cancelled_by, revh_cancel_reason)
-                    SELECT $rev, $date, $user, $reason WHERE $rev = (SELECT MAX(rev_no) FROM rev_mstr)
+                    SELECT $rev, $date, $user, $reason WHERE $rev = (SELECT MAX(rev_no) FROM rev_mstr WHERE rev_no BETWEEN $minRev AND $maxRev)
                     AND NOT EXISTS (SELECT 1 FROM revh_hist WHERE revh_no = $rev)";
                 cmd.Parameters.AddWithValue("$rev", revision.Number);
+                cmd.Parameters.AddWithValue("$minRev", RevRangeMin);
+                cmd.Parameters.AddWithValue("$maxRev", RevRangeMax);
                 cmd.Parameters.AddWithValue("$date", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                 cmd.Parameters.AddWithValue("$user", (Window.GetWindow(this) as MainWindow)?.GetCurrentUser()?.WindowsId ?? Environment.UserName);
                 cmd.Parameters.AddWithValue("$reason", reason.Text.Trim());
                 if (cmd.ExecuteNonQuery() != 1) throw new InvalidOperationException("현재 취소 가능한 최신 확정 REV를 다시 확인해 주세요.");
-                QcsAuditLog.RecordChange(this, tx, "대장 개정 관리", "REV_CANCEL", revision.Number.ToString("D4"), 1,
+                QcsAuditLog.RecordChange(this, tx, ProgramTitle, "REV_CANCEL", revision.Number.ToString("D4"), 1,
                     new { changes = new[] { new { field = "상태", old = "확정", @new = "확정취소" } }, reason = reason.Text.Trim() });
                 tx.Commit();
                 LoadRevisions();
@@ -261,6 +278,7 @@ namespace QCS
                     FROM audit_log_hist h
                     LEFT JOIN msds_mstr m ON CAST(m.msds_msds_id AS TEXT) = CAST(h.audit_log_msds_id AS TEXT)
                     WHERE h.audit_log_rev_no BETWEEN $from AND $rev
+                      AND UPPER(COALESCE(m.msds_material_type, $type)) = $type
                     ORDER BY h.audit_log_graco_code COLLATE NOCASE, h.audit_log_datetime DESC, h.audit_log_user_id COLLATE NOCASE";
                 long previous = FindComparisonRevision(selected.Number)?.Number ?? 0;
                 long from = ReadCancellations(db).Keys
@@ -268,6 +286,7 @@ namespace QCS
                     .DefaultIfEmpty(selected.Number).Min();
                 cmd.Parameters.AddWithValue("$from", from);
                 cmd.Parameters.AddWithValue("$rev", selected.Number);
+                cmd.Parameters.AddWithValue("$type", _materialType);
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read())
                 {
@@ -295,13 +314,20 @@ namespace QCS
         private void ApplyFilter()
         {
             string term = SearchBox.Text.Trim();
-            var filtered = _all.Where(x => term.Length == 0 ||
+            _filtered = _all.Where(x => term.Length == 0 ||
                 new[] { x.GracoCode, x.When, x.User, x.Action, x.Product, x.Content, x.Rev.ToString(), x.MsdsRevision, x.Operation }
                     .Any(s => s.Contains(term, StringComparison.OrdinalIgnoreCase))).ToList();
-            HistoryGrid.ItemsSource = filtered;
-            CountText.Text = $"조회 결과: {filtered.Count:N0}건";
-            HistoryGrid.SelectedIndex = filtered.Count > 0 ? 0 : -1;
-            if (filtered.Count == 0) ClearDetail();
+            ApplyHistoryPage(1);
+        }
+
+        private void ApplyHistoryPage(int page)
+        {
+            _pager.Update(page, _filtered.Count);
+            var pageItems = _filtered.Skip((_pager.CurrentPage - 1) * _pager.PageSize).Take(_pager.PageSize).ToList();
+            HistoryGrid.ItemsSource = pageItems;
+            CountText.Text = $"조회 결과: {_filtered.Count:N0}건";
+            HistoryGrid.SelectedIndex = pageItems.Count > 0 ? 0 : -1;
+            if (pageItems.Count == 0) ClearDetail();
         }
 
         private static string JsonValue(JsonElement element)
@@ -463,19 +489,36 @@ namespace QCS
 
         private sealed record InventoryLine(string[] Cells, decimal? AnnualQuantity, bool First);
 
-        private static Dictionary<string, decimal> ReadAnnualQuantities(string materialType)
+        private static List<(string MfgPart, decimal Qty)> ReadAnnualQuantities(string materialType)
         {
             string partType = string.Equals(materialType, "RM", StringComparison.OrdinalIgnoreCase) ? "RAW" : "FINI";
             using var connection = DatabaseManager.OpenConnection("reference");
             using var command = connection.CreateCommand();
             command.CommandText = @"SELECT TRIM(pt2_mfg_part), pt2_deci1 FROM pt2_mstr
                 WHERE pt2_part_type = $partType AND TRIM(pt2_mfg_part) <> '' AND pt2_deci1 IS NOT NULL
-                ORDER BY CASE WHEN pt2_deci1 <> 0 THEN 0 ELSE 1 END, pt2_domain, pt2_part";
+                ORDER BY pt2_domain, pt2_part";
             command.Parameters.AddWithValue("$partType", partType);
             using var reader = command.ExecuteReader();
-            var quantities = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-            while (reader.Read()) quantities.TryAdd(reader.GetString(0), reader.GetDecimal(1));
+            var quantities = new List<(string MfgPart, decimal Qty)>();
+            while (reader.Read()) quantities.Add((reader.GetString(0), reader.GetDecimal(1)));
             return quantities;
+        }
+
+        private static decimal? SumMatchedAnnualQuantity(List<(string MfgPart, decimal Qty)> quantities, string gracoCode)
+        {
+            string key = gracoCode.Trim();
+            if (key.Length == 0) return null;
+            bool matched = false;
+            decimal total = 0m;
+            foreach (var (mfgPart, qty) in quantities)
+            {
+                if (mfgPart.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    matched = true;
+                    total += qty;
+                }
+            }
+            return matched ? total : null;
         }
 
         private static string ReadField(SqliteDataReader reader, IReadOnlyDictionary<string, int> positions, string column)
@@ -599,7 +642,7 @@ namespace QCS
                 string cas = V("msds_comp_cas_no").Trim().Replace(" ", "");
                 if (casReferences.TryGetValue(cas, out var referenceValues))
                     for (int i = 0; i < 6; i++) cells[30 + i] = referenceValues[i] ?? ""; // AE:AJ
-                decimal? quantity = first && quantities.TryGetValue(cells[0].Trim(), out var amount) ? amount : null;
+                decimal? quantity = first ? SumMatchedAnnualQuantity(quantities, cells[0]) : null;
                 result.Add(new InventoryLine(cells, quantity, first));
             }
             return result;
@@ -679,11 +722,10 @@ namespace QCS
                     return localTemplate;
                 }
                 excel.DisplayAlerts = true;
-                excel.Visible = true;
+                QhsExcelHelper.ShowMaximizedForeground((object)excel);
                 dynamic firstBook = rmBook ?? fgBook!;
                 firstBook.Activate();
                 firstBook.Worksheets[1].Activate();
-                BringExcelToFront((object)excel);
                 return localTemplate;
             }
             catch
@@ -929,6 +971,15 @@ namespace QCS
 
         private static void FillInventorySheet(dynamic book, List<InventoryLine> lines, long revision, DateTime? confirmedOn)
         {
+            dynamic app = book.Application;
+            bool prevScreenUpdating = true;
+            bool prevEnableEvents = true;
+            int prevCalc = -4105; // xlCalculationAutomatic
+            try { prevScreenUpdating = (bool)app.ScreenUpdating; app.ScreenUpdating = false; } catch { }
+            try { prevEnableEvents = (bool)app.EnableEvents; app.EnableEvents = false; } catch { }
+            try { prevCalc = Convert.ToInt32(app.Calculation); app.Calculation = -4135; } catch { } // xlCalculationManual
+            try
+            {
             dynamic sheet = book.Worksheets[1];
             int last = Math.Max(9, Convert.ToInt32(sheet.UsedRange.Row) + Convert.ToInt32(sheet.UsedRange.Rows.Count) - 1);
             // Also accept older server templates that still contain example rows.
@@ -991,6 +1042,13 @@ namespace QCS
             if ((bool)sheet.AutoFilterMode) sheet.AutoFilterMode = false;
             sheet.Range["A8", "AL" + (8 + count)].AutoFilter(1, Type.Missing, 1, Type.Missing, true);
             sheet.PageSetup.PrintArea = "$A$1:$AM$" + (8 + count);
+            }
+            finally
+            {
+                try { app.Calculation = prevCalc; } catch { }
+                try { app.EnableEvents = prevEnableEvents; } catch { }
+                try { app.ScreenUpdating = prevScreenUpdating; } catch { }
+            }
         }
 
         private sealed record ExportChoice(string Material, bool LatestOnly, bool HighlightChanges);
@@ -1113,16 +1171,57 @@ namespace QCS
                 .Where(item => item.Date.HasValue && !item.IsCancelled && item.Number < revision)
                 .OrderByDescending(item => item.Number).FirstOrDefault();
 
-        private void LedgerExportClick(object sender, RoutedEventArgs e)
+        private static (HashSet<string> NewCodes, HashSet<string> ChangedCodes) ReadPendingChangeCodes(long revNo, string materialType)
+        {
+            var newCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var changedCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using var conn = DatabaseManager.OpenConnection("msds");
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = @"SELECT TRIM(h.audit_log_graco_code), UPPER(TRIM(h.audit_log_action)), h.audit_log_content
+                FROM audit_log_hist h
+                LEFT JOIN msds_mstr m ON m.msds_msds_id = h.audit_log_msds_id
+                WHERE h.audit_log_rev_no = $rev
+                  AND (m.msds_material_type = $type OR m.msds_material_type IS NULL)";
+            cmd.Parameters.AddWithValue("$rev", revNo);
+            cmd.Parameters.AddWithValue("$type", materialType);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                string code = r.IsDBNull(0) ? "" : r.GetString(0);
+                string action = r.IsDBNull(1) ? "" : r.GetString(1);
+                string content = r.IsDBNull(2) ? "" : r.GetString(2);
+                if (code.Length == 0) continue;
+                if (action == "INSERT")
+                {
+                    string regType = "";
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(content);
+                        if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                            regType = Property(doc.RootElement, "registration_type");
+                    }
+                    catch (JsonException) { }
+                    if (regType.Equals("REV", StringComparison.OrdinalIgnoreCase)) changedCodes.Add(code);
+                    else newCodes.Add(code);
+                }
+                else
+                {
+                    changedCodes.Add(code);
+                }
+            }
+            changedCodes.ExceptWith(newCodes);
+            return (newCodes, changedCodes);
+        }
+
+        private async void LedgerExportClick(object sender, RoutedEventArgs e)
         {
             if (RevisionCombo.SelectedItem is not Revision selected) return;
             try
             {
-                var choice = AskExportMode(Window.GetWindow(this), selected);
-                if (choice == null) return;
+                string material = _materialType;
                 if (selected.Date is DateTime date)
                 {
-                    OpenSavedLedger(selected, date, choice.Material);
+                    OpenSavedLedger(selected, date, material);
                     return;
                 }
                 if (selected.Number != ReadPendingRevision())
@@ -1132,11 +1231,27 @@ namespace QCS
                     return;
                 }
 
-                var lines = ReadInventory(choice.Material, choice.LatestOnly);
-                bool isRm = choice.Material == "RM";
-                bool localTemplate = OpenInventoryWorkbooks(isRm ? lines : null, isRm ? null : lines,
-                    selected.Number, null, FindComparisonRevision(selected.Number), choice.HighlightChanges, CanUseLocalLedgerPaths, out _, out _);
-                SetStatus($"대장 출력 완료: {choice.Material} {lines.Count}행.{(localTemplate ? " (로컬 템플릿 사용)" : "")}");
+                bool allowLocal = CanUseLocalLedgerPaths;
+                LedgerExportButton.IsEnabled = false;
+                SetStatus($"대장 출력 생성 중... ({material} REV {selected.Number:D4})");
+                try
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    var result = await System.Threading.Tasks.Task.Run(() =>
+                    {
+                        var lines = ReadInventory(material, latestOnly: true);
+                        var (newCodes, changedCodes) = ReadPendingChangeCodes(selected.Number, material);
+                        var (templatePath, localTemplate) = TemplatePath(material, allowLocal);
+                        var tuples = lines.Select(l => (l.Cells, l.AnnualQuantity, l.First)).ToList();
+                        QhsFastLedgerWriter.WriteAndOpen(templatePath, material, selected.Number, null, tuples, newCodes, changedCodes);
+                        return (lines.Count, localTemplate);
+                    });
+                    SetStatus($"대장 출력 완료: {material} {result.Count:N0}행 ({sw.Elapsed.TotalSeconds:0.1}초).{(result.localTemplate ? " (로컬 템플릿 사용)" : "")}");
+                }
+                finally
+                {
+                    LedgerExportButton.IsEnabled = RevisionCombo.SelectedItem != null;
+                }
             }
             catch (Exception ex) { ShowError("대장 출력 실패", ex); }
         }
@@ -1361,16 +1476,17 @@ namespace QCS
             return dialog.ShowDialog() == true;
         }
 
-        private static long ReadPendingRevision()
+        private long ReadPendingRevision()
         {
             using var common = new SqliteConnection(DatabaseManager.GetConnectionString("common"));
             common.Open();
             using var cmd = common.CreateCommand();
-            cmd.CommandText = "SELECT zx_code_cmmt FROM zx_code_mstr WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL)";
+            cmd.CommandText = "SELECT zx_code_cmmt FROM zx_code_mstr WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND UPPER(TRIM(COALESCE(zx_code_value,'')))=$type";
+            cmd.Parameters.AddWithValue("$type", _materialType);
             var values = new List<long>();
             using var r = cmd.ExecuteReader();
             while (r.Read()) if (!r.IsDBNull(0) && long.TryParse(r.GetValue(0)?.ToString()?.Trim(), out var parsed)) values.Add(parsed);
-            if (values.Count != 1 || values[0] < 1) throw new InvalidOperationException("진행중 REV 설정을 확인할 수 없습니다.");
+            if (values.Count != 1 || values[0] < 1) throw new InvalidOperationException($"진행중 {MaterialLabel} REV 설정(MSDS_REV_NEXT_NUMBER/{_materialType})을 확인할 수 없습니다.");
             return values[0];
         }
 
@@ -1412,7 +1528,8 @@ namespace QCS
                     using (var verify = db.CreateCommand())
                     {
                         verify.Transaction = tx;
-                        verify.CommandText = "SELECT COUNT(*) FROM common.zx_code_mstr WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL) AND CAST(TRIM(zx_code_cmmt) AS INTEGER)=$rev";
+                        verify.CommandText = "SELECT COUNT(*) FROM common.zx_code_mstr WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND UPPER(TRIM(COALESCE(zx_code_value,'')))=$type AND CAST(TRIM(zx_code_cmmt) AS INTEGER)=$rev";
+                        verify.Parameters.AddWithValue("$type", _materialType);
                         verify.Parameters.AddWithValue("$rev", rev);
                         if (Convert.ToInt64(verify.ExecuteScalar()) != 1)
                             throw new InvalidOperationException("진행중 REV가 변경되어 개정을 중단했습니다.");
@@ -1430,12 +1547,13 @@ namespace QCS
                     using (var update = db.CreateCommand())
                     {
                         update.Transaction = tx;
-                        update.CommandText = "UPDATE common.zx_code_mstr SET zx_code_cmmt=$next WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND (zx_code_value='' OR zx_code_value IS NULL) AND CAST(TRIM(zx_code_cmmt) AS INTEGER)=$rev";
+                        update.CommandText = "UPDATE common.zx_code_mstr SET zx_code_cmmt=$next WHERE zx_code_fldname='MSDS_REV_NEXT_NUMBER' AND UPPER(TRIM(COALESCE(zx_code_value,'')))=$type AND CAST(TRIM(zx_code_cmmt) AS INTEGER)=$rev";
+                        update.Parameters.AddWithValue("$type", _materialType);
                         update.Parameters.AddWithValue("$rev", rev);
                         update.Parameters.AddWithValue("$next", checked(rev + 1).ToString(CultureInfo.InvariantCulture));
                         if (update.ExecuteNonQuery() != 1) throw new InvalidOperationException("다음 REV 갱신에 실패했습니다.");
                     }
-                    QcsAuditLog.RecordChange(this, tx, "대장 개정 관리", "REV_CONFIRM", rev.ToString("D4"), 1,
+                    QcsAuditLog.RecordChange(this, tx, ProgramTitle, "REV_CONFIRM", rev.ToString("D4"), 1,
                         new { changes = new[] { new { field = "상태", old = "진행 중", @new = "확정" } }, date });
                     tx.Commit();
                 }
@@ -1463,7 +1581,8 @@ namespace QCS
             if (to.Number - from.Number > 1000) { SetStatus("개정이력 출력 범위는 최대 1,000개 REV까지 지정해 주세요."); return; }
             try
             {
-                var rows = new List<string[]> { new[] { "개정번호", "개정일자", "신규(Graco Code)", "개정(Graco Code)", "일반 수정(Graco Code)", "상태", "취소일시", "취소자", "취소 사유", "비고" } };
+                var rows = new List<string[]> { new[] { "개정번호", "개정일자", "상태", "신규", "개정", "일반수정", "비고" } };
+                var mergeRanges = new List<(int StartRow, int EndRow)>();
                 using var db = new SqliteConnection(DatabaseManager.GetConnectionString("msds"));
                 db.Open();
                 var dateMap = new Dictionary<long, string>();
@@ -1491,14 +1610,29 @@ namespace QCS
                     var (newCodes, updatedCodes, editedCodes) = ReadRevisionCodes(db, start, rev);
                     var cancelled = cancellations.GetValueOrDefault(rev);
                     string state = cancelled.When != null ? "취소" : dateMap.ContainsKey(rev) ? "확정" : "진행중";
-                    string note = carried.Length == 0 ? "" : string.Join(", ", carried.Select(number => $"REV {number:D4}")) + " 취소 후 변경분 포함";
+                    var remarkParts = new List<string>();
+                    if (!string.IsNullOrWhiteSpace(cancelled.When)) remarkParts.Add($"취소일시: {cancelled.When}");
+                    if (!string.IsNullOrWhiteSpace(cancelled.User)) remarkParts.Add($"취소자: {cancelled.User}");
+                    if (!string.IsNullOrWhiteSpace(cancelled.Reason)) remarkParts.Add($"취소사유: {cancelled.Reason}");
+                    if (carried.Length > 0) remarkParts.Add(string.Join(", ", carried.Select(number => $"REV {number:D4}")) + " 취소 후 변경분 포함");
+                    string remark = string.Join(" / ", remarkParts);
+
                     var ns = newCodes.ToList(); var us = updatedCodes.ToList(); var es = editedCodes.ToList();
                     var count = Math.Max(1, Math.Max(ns.Count, Math.Max(us.Count, es.Count)));
+                    int startRow = rows.Count + 1;
                     for (int i = 0; i < count; i++)
-                        rows.Add(new[] { rev.ToString("D4"), dateMap.GetValueOrDefault(rev, ""), i < ns.Count ? ns[i] : "",
-                            i < us.Count ? us[i] : "", i < es.Count ? es[i] : "", state, cancelled.When ?? "", cancelled.User ?? "", cancelled.Reason ?? "", note });
+                        rows.Add(new[] {
+                            i == 0 ? rev.ToString("D4") : "",
+                            i == 0 ? dateMap.GetValueOrDefault(rev, "") : "",
+                            i == 0 ? state : "",
+                            i < ns.Count ? ns[i] : "",
+                            i < us.Count ? us[i] : "",
+                            i < es.Count ? es[i] : "",
+                            i == 0 ? remark : ""
+                        });
+                    if (count > 1) mergeRanges.Add((startRow, startRow + count - 1));
                 }
-                OpenExcelWorkbook(new() { ("개정이력", rows) });
+                OpenExcelWorkbook(new() { ("개정이력", rows) }, mergeRanges, new[] { 1, 2, 3, 7 });
                 SetStatus("개정이력 Excel을 열었습니다. 저장 여부는 Excel에서 직접 선택해 주세요.");
             }
             catch (Exception ex) { ShowError("개정이력 출력 실패", ex); }
@@ -1539,7 +1673,10 @@ namespace QCS
             return (newCodes, updatedCodes, editedCodes);
         }
 
-        private static void OpenExcelWorkbook(List<(string Name, List<string[]> Rows)> sheets)
+        private static void OpenExcelWorkbook(
+            List<(string Name, List<string[]> Rows)> sheets,
+            List<(int StartRow, int EndRow)>? mergeRanges = null,
+            int[]? mergeColumns = null)
         {
             // Excel COM creates an unsaved workbook in memory; no temporary or output file is written.
             var excelType = Type.GetTypeFromProgID("Excel.Application");
@@ -1553,6 +1690,7 @@ namespace QCS
             {
                 excel.Visible = false;
                 excel.DisplayAlerts = false;
+                excel.ScreenUpdating = false;
                 workbook = excel.Workbooks.Add();
                 for (int i = 0; i < sheets.Count; i++)
                 {
@@ -1571,15 +1709,28 @@ namespace QCS
                         dynamic range = sheet.Range[sheet.Cells[1, 1], sheet.Cells[rows.Count, columns]];
                         range.NumberFormat = "@";
                         range.Value2 = data;
-                        sheet.Rows[1].Font.Bold = true;
+                        range.Borders.LineStyle = 1; // xlContinuous
+                        range.VerticalAlignment = -4108; // xlCenter
+                        dynamic header = sheet.Range[sheet.Cells[1, 1], sheet.Cells[1, columns]];
+                        header.Font.Bold = true;
+                        header.Interior.Color = 0xF5EAE2;
+                        header.HorizontalAlignment = -4108; // xlCenter
+                        if (i == 0 && mergeRanges != null && mergeColumns != null)
+                        {
+                            foreach (var (sRow, eRow) in mergeRanges)
+                            {
+                                foreach (int col in mergeColumns)
+                                    sheet.Range[sheet.Cells[sRow, col], sheet.Cells[eRow, col]].Merge();
+                            }
+                        }
                         sheet.Columns.AutoFit();
                     }
                 }
+                excel.ScreenUpdating = true;
                 excel.DisplayAlerts = true;
-                excel.Visible = true;
+                QhsExcelHelper.ShowMaximizedForeground((object)excel);
                 workbook.Activate();
                 workbook.Worksheets[1].Activate();
-                BringExcelToFront((object)excel);
             }
             catch
             {
