@@ -617,8 +617,15 @@ namespace QCS
             {
                 foreach (var tab in MainTabControl.Items.OfType<TabItem>().ToList())
                     if (tab.Content is UserCodeListView view && !view.CanDiscardChanges()) { SetRunStatus("사용자 전환 취소"); return; }
-                foreach (var tab in MainTabControl.Items.OfType<TabItem>().ToList())
-                    if (tab.Content is UserCodeListView) MainTabControl.Items.Remove(tab);
+                foreach (var tab in MainTabControl.Items.OfType<TabItem>())
+                    if (tab.Content is CodeListView codes && !codes.CanDiscardChanges()) { SetRunStatus("사용자 전환 취소"); return; }
+                foreach (var window in System.Windows.Application.Current.Windows.OfType<Window>().Reverse().ToList())
+                {
+                    if (window == this || !System.Windows.Application.Current.Windows.OfType<Window>().Contains(window)) continue;
+                    window.Close();
+                    if (System.Windows.Application.Current.Windows.OfType<Window>().Contains(window)) { SetRunStatus("사용자 전환 취소"); return; }
+                }
+                MainTabControl.Items.Clear();
                 _switchedUser = authenticated;
                 RefreshCurrentUserStatus();
                 SetRunStatus($"사용자 전환 완료: {authenticated.Name} ({authenticated.WindowsId})");

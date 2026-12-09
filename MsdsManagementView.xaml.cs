@@ -41,7 +41,7 @@ namespace QCS
    command.CommandText = "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='revh_hist')";
    bool hasCancellations = Convert.ToInt64(command.ExecuteScalar()) != 0;
    string active = hasCancellations ? " AND NOT EXISTS (SELECT 1 FROM revh_hist h WHERE h.revh_no=r.rev_no)" : "";
-   string match = hasCancellations ? "(r.rev_no=a.audit_log_rev_no OR (r.rev_no>a.audit_log_rev_no AND EXISTS(SELECT 1 FROM revh_hist c WHERE c.revh_no=a.audit_log_rev_no)))" : "r.rev_no=a.audit_log_rev_no";
+   string match = hasCancellations ? "(r.rev_no=a.audit_log_rev_no OR (r.rev_no>a.audit_log_rev_no AND (CAST(r.rev_no AS INTEGER) / 1000) = (CAST(a.audit_log_rev_no AS INTEGER) / 1000) AND EXISTS(SELECT 1 FROM revh_hist c WHERE c.revh_no=a.audit_log_rev_no)))" : "r.rev_no=a.audit_log_rev_no";
    return $@"SELECT a.audit_log_msds_id, a.audit_log_rev_no,
       (SELECT MIN(r.rev_no) FROM rev_mstr r WHERE {match}{active}) AS confirmed_revision
       FROM audit_log_hist a WHERE a.audit_log_action IN ('INSERT','UPDATE')";

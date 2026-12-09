@@ -544,8 +544,19 @@ namespace QCS
             }
 
             StringBuilder sql = new StringBuilder();
-            sql.AppendLine($"INSERT OR REPLACE INTO {tableName} ({string.Join(", ", columns)})");
-            sql.AppendLine($"VALUES ({string.Join(", ", parameters)});");
+            bool itemImport = tableName == "pt2_mstr";
+            string insert = itemImport ? "INSERT" : "INSERT OR REPLACE";
+            sql.AppendLine($"{insert} INTO {tableName} ({string.Join(", ", columns)})");
+            sql.AppendLine($"VALUES ({string.Join(", ", parameters)})");
+            if (itemImport)
+            {
+                var updates = columns.Where(column =>
+                    !column.Equals("pt2_domain", StringComparison.OrdinalIgnoreCase) &&
+                    !column.Equals("pt2_part", StringComparison.OrdinalIgnoreCase))
+                    .Select(column => $"{column}=excluded.{column}").ToList();
+                sql.Append("ON CONFLICT(pt2_domain, pt2_part) ");
+                sql.Append(updates.Count == 0 ? "DO NOTHING" : "DO UPDATE SET " + string.Join(", ", updates));
+            }
 
             using (var cmd = new SqliteCommand(sql.ToString(), conn, trans))
             {

@@ -35,6 +35,15 @@ namespace QCS
             Directory.CreateDirectory(tempDir);
             string fileName = $"MSDS_Inventory_{materialType}_REV{revision:D4}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsm";
             string outPath = Path.Combine(tempDir, fileName);
+            WriteFile(templatePath, outPath, revision, confirmedOn, lines, newCodes, changedCodes);
+            Process.Start(new ProcessStartInfo(outPath) { UseShellExecute = true });
+            return outPath;
+        }
+
+        internal static void WriteFile(string templatePath, string outPath, long revision, DateTime? confirmedOn,
+            IReadOnlyList<(string[] Cells, decimal? AnnualQuantity, bool First)> lines,
+            HashSet<string>? newCodes = null, HashSet<string>? changedCodes = null)
+        {
             File.Copy(templatePath, outPath, overwrite: true);
 
             bool hasHighlights = (newCodes != null && newCodes.Count > 0) || (changedCodes != null && changedCodes.Count > 0);
@@ -217,8 +226,7 @@ namespace QCS
                 cc?.Delete();
             }
 
-            Process.Start(new ProcessStartInfo(outPath) { UseShellExecute = true });
-            return outPath;
+
         }
 
         private static (string Xml, string NormalStyleIdx, string NewStyleIdx, string ChangedStyleIdx) AppendLedgerStyles(string stXml)

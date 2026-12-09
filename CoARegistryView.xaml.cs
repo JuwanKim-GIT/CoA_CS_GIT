@@ -1114,6 +1114,7 @@ namespace QCS
                 // 🎯 NetOffice 규칙에 맞춰 파일 포맷 번호(51 = xlsx) 지정 및 임시 경로에 먼저 저장
                 // (DB 커밋 성공 후 최종 Output 폴더로 복사해 미등록 파일 잔존을 방지)
                 string tempOutputPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"QCS_CoA_{Guid.NewGuid():N}.xlsx");
+                bool preserveTempOutput = false;
                 wb.SaveAs(tempOutputPath, 51);
                 wb.Close(false);
                 wb.Dispose();
@@ -1225,15 +1226,33 @@ namespace QCS
                     }
 
                     // DB 저장 완료 후 최종 Output 폴더에 파일 복사 및 최대화 상태로 열기
-                    System.IO.File.Copy(tempOutputPath, savePath, true);
-                    if (System.IO.File.Exists(savePath))
+                    try
+                    {
+                        System.IO.File.Copy(tempOutputPath, savePath, true);
+                    }
+                    catch (Exception copyError) when (copyError is System.IO.IOException or UnauthorizedAccessException)
+                    {
+                        preserveTempOutput = true;
+                        string message = $"CoA {coaMasterNo} DB 등록 완료. 지정 폴더에 파일을 저장하지 못했습니다.\n{copyError.Message}\n임시 파일: {tempOutputPath}";
+                        try
+                        {
+                            QhsExcelHelper.OpenFileMaximized(tempOutputPath);
+                            message += $"\nExcel에서 [다른 이름으로 저장]으로 {saveFilename} 파일을 저장해 주세요.";
+                        }
+                        catch (Exception openError)
+                        {
+                            message += $"\n임시 파일 열기 실패: {openError.Message}\n위 경로의 파일을 직접 열어 저장해 주세요.";
+                        }
+                        MessageBox.Show(message, "CoA 발행 파일 저장 안내", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                    if (!preserveTempOutput && System.IO.File.Exists(savePath))
                     {
                         QhsExcelHelper.OpenFileMaximized(savePath);
                     }
                 }
                 finally
                 {
-                    if (System.IO.File.Exists(tempOutputPath))
+                    if (!preserveTempOutput && System.IO.File.Exists(tempOutputPath))
                     {
                         try { System.IO.File.Delete(tempOutputPath); } catch { }
                     }

@@ -652,88 +652,59 @@ namespace QCS
             QcsExportPaths.Template("MSDS_INVENTORY", materialType == "RM"
                 ? "원료 유해위험물질목록.xltm" : "제품 유해위험물질목록.xltm", allowLocal);
 
-        private static bool OpenInventoryWorkbooks(List<InventoryLine>? rm, List<InventoryLine>? fg, long revision, DateTime? confirmedOn, Revision? basis, bool highlightChanges, bool allowLocal, out string? savedDirectory, out bool localOutput, Action? beforeSaveToOutput = null)
+        private static async System.Threading.Tasks.Task<(bool localTemplate, string savedDirectory, bool localOutput)> SaveConfirmedWorkbookAsync(string materialType, List<InventoryLine> lines, long revision, DateTime date,
+            Revision? basis, bool allowLocal, Action confirmRevision, Func<string, System.Threading.Tasks.Task> showStage)
         {
-            savedDirectory = null;
-            localOutput = false;
-            if (rm == null && fg == null) return false;
-            bool localTemplate = false;
+            await showStage("Excel 양식 열기 및 대장 작성");
+            var template = TemplatePath(materialType, allowLocal);
             var excelType = Type.GetTypeFromProgID("Excel.Application")
                 ?? throw new InvalidOperationException("Microsoft Excel이 설치되어 있지 않습니다.");
             dynamic excel = Activator.CreateInstance(excelType)
                 ?? throw new InvalidOperationException("Microsoft Excel을 실행할 수 없습니다.");
-            dynamic? rmBook = null, fgBook = null;
+            dynamic? book = null;
+            string scratch = Path.Combine(Path.GetTempPath(), "QCS-" + Guid.NewGuid().ToString("N"));
+            string source = Path.Combine(scratch, materialType + ".xlsx");
+            string draft = Path.Combine(scratch, materialType + ".xlsm");
             try
             {
                 excel.Visible = false;
                 excel.DisplayAlerts = false;
                 excel.AutomationSecurity = 3;
-                if (rm != null)
+                Directory.CreateDirectory(scratch);
+                await System.Threading.Tasks.Task.Run(() =>
+                    QhsFastLedgerWriter.WriteFile(template.Path, draft, revision, date,
+                        lines.Select(line => (line.Cells, line.AnnualQuantity, line.First)).ToList()));
+                book = excel.Workbooks.Open(draft, UpdateLinks: 0, ReadOnly: true);
+                if (lines.Count > 0)
                 {
-                    var template = TemplatePath("RM", allowLocal);
-                    localTemplate |= template.IsLocal;
-                    rmBook = excel.Workbooks.Add(template.Path);
-                    FillInventorySheet(rmBook, rm, revision, confirmedOn);
-                    ApplyComparison(rmBook, rm, "RM", basis, highlightChanges, confirmedOn != null, allowLocal);
+                    dynamic sheet = book.Worksheets[1];
+                    try { sheet.Range["AA9", "AB" + (8 + lines.Count)].NumberFormat = "0.##########"; }
+                    catch (System.Runtime.InteropServices.COMException ex) when (ex.HResult == unchecked((int)0x800A03EC)) { }
                 }
-                if (fg != null)
-                {
-                    var template = TemplatePath("FG", allowLocal);
-                    localTemplate |= template.IsLocal;
-                    fgBook = excel.Workbooks.Add(template.Path);
-                    FillInventorySheet(fgBook, fg, revision, confirmedOn);
-                    ApplyComparison(fgBook, fg, "FG", basis, highlightChanges, confirmedOn != null, allowLocal);
-                }
-                if (confirmedOn is DateTime date)
-                {
-                    var output = QcsExportPaths.Output("MSDS_INVENTORY");
-                    string scratch = Path.Combine(Path.GetTempPath(), "QCS-" + Guid.NewGuid().ToString("N"));
-                    Directory.CreateDirectory(scratch);
-                    string rmTemp = Path.Combine(scratch, "RM.xlsx");
-                    string fgTemp = Path.Combine(scratch, "FG.xlsx");
-                    try
-                    {
-                        rmBook!.SaveAs(rmTemp, 51);
-                        fgBook!.SaveAs(fgTemp, 51);
-                        rmBook.Close(false);
-                        fgBook.Close(false);
-                        rmBook = fgBook = null;
-                        if (DatabaseManager.ActiveDatabaseMode == 1 && string.IsNullOrWhiteSpace(output.Network))
-                            throw new IOException("[MOD1] 서버 대장 저장 경로(MSDS_INVENTORY_N)가 공통코드에 설정되어 있지 않습니다.");
-                        // DB 개정 확정을 먼저 완료한 뒤 Output 폴더에 최종 저장한다.
-                        beforeSaveToOutput?.Invoke();
-                        if (DatabaseManager.ActiveDatabaseMode == 1)
-                        {
-                            SaveInventoryPair(rmTemp, fgTemp, output.Network!, revision, date);
-                            savedDirectory = output.Network;
-                        }
-                        else
-                        {
-                            SaveInventoryPair(rmTemp, fgTemp, output.Local, revision, date);
-                            savedDirectory = output.Local;
-                            localOutput = true;
-                        }
-                    }
-                    finally
-                    {
-                        DeleteStagedFiles(scratch, rmTemp, fgTemp);
-                    }
-                    excel.Quit();
-                    return localTemplate;
-                }
-                excel.DisplayAlerts = true;
-                QhsExcelHelper.ShowMaximizedForeground((object)excel);
-                dynamic firstBook = rmBook ?? fgBook!;
-                firstBook.Activate();
-                firstBook.Worksheets[1].Activate();
-                return localTemplate;
+                await showStage("직전 확정본 비교 및 변경 표시");
+                ApplyComparison(book, lines, materialType, basis, true, true, allowLocal);
+                await showStage("임시 Excel 파일 저장");
+                Directory.CreateDirectory(scratch);
+                book.SaveAs(source, 51);
+                book.Close(false);
+                book = null;
+                var output = QcsExportPaths.Output("MSDS_INVENTORY");
+                bool localOutput = DatabaseManager.ActiveDatabaseMode != 1;
+                if (!localOutput && string.IsNullOrWhiteSpace(output.Network))
+                    throw new IOException("[MOD1] 서버 대장 저장 경로(MSDS_INVENTORY_N)가 공통코드에 설정되어 있지 않습니다.");
+                string savedDirectory = localOutput ? output.Local : output.Network!;
+                await showStage("DB에 개정 확정 기록");
+                confirmRevision();
+                await showStage("최종 폴더에 확정본 저장");
+                SaveInventoryFile(source, materialType, savedDirectory, revision, date);
+                return (template.IsLocal, savedDirectory, localOutput);
             }
-            catch
+            finally
             {
-                try { if (fgBook != null) fgBook.Close(false); } catch { }
-                try { if (rmBook != null) rmBook.Close(false); } catch { }
+                try { book?.Close(false); } catch { }
                 try { excel.Quit(); } catch { }
-                throw;
+                DeleteStagedFile(scratch, draft);
+                DeleteStagedFile(scratch, source);
             }
         }
 
@@ -899,13 +870,12 @@ namespace QCS
             return result;
         }
 
-        private static void SaveInventoryPair(string rmSource, string fgSource, string directory, long revision, DateTime date)
+        private static void SaveInventoryFile(string source, string materialType, string directory, long revision, DateTime date)
         {
             string suffix = $"REV{revision:D4}_{date:yyyyMMdd}.xlsx";
-            string rmPath = Path.Combine(directory, $"MSDS_Inventory_RM_{suffix}");
-            string fgPath = Path.Combine(directory, $"MSDS_Inventory_FG_{suffix}");
+            string path = Path.Combine(directory, $"MSDS_Inventory_{materialType}_{suffix}");
             bool overwrite = false;
-            if (File.Exists(rmPath) || File.Exists(fgPath))
+            if (File.Exists(path))
             {
                 var confirm = System.Windows.MessageBox.Show(
                     $"REV {revision:D4} 대장 파일이 이미 존재합니다.\n기존 파일을 덮어쓰고 개정을 확정하시겠습니까?\n\n경로: {directory}",
@@ -919,51 +889,23 @@ namespace QCS
 
             string stage = Path.Combine(directory, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(stage);
-            string rmTemp = Path.Combine(stage, "RM.xlsx");
-            string fgTemp = Path.Combine(stage, "FG.xlsx");
-            bool publishedRm = false;
+            string staged = Path.Combine(stage, materialType + ".xlsx");
             try
             {
-                File.Copy(rmSource, rmTemp);
-                File.Copy(fgSource, fgTemp);
-                if (overwrite)
-                {
-                    if (File.Exists(rmPath)) try { File.SetAttributes(rmPath, File.GetAttributes(rmPath) & ~FileAttributes.ReadOnly); } catch { }
-                    if (File.Exists(fgPath)) try { File.SetAttributes(fgPath, File.GetAttributes(fgPath) & ~FileAttributes.ReadOnly); } catch { }
-                }
-                File.Move(rmTemp, rmPath, overwrite);
-                publishedRm = true;
-                File.Move(fgTemp, fgPath, overwrite);
-                // 확정 대장 원본 실수 덮어쓰기 방지를 위해 읽기 전용 속성 부여
-                try { File.SetAttributes(rmPath, File.GetAttributes(rmPath) | FileAttributes.ReadOnly); } catch { }
-                try { File.SetAttributes(fgPath, File.GetAttributes(fgPath) | FileAttributes.ReadOnly); } catch { }
+                File.Copy(source, staged);
+                if (overwrite && File.Exists(path))
+                    File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
+                File.Move(staged, path, overwrite);
+                try { File.SetAttributes(path, File.GetAttributes(path) | FileAttributes.ReadOnly); } catch { }
             }
-            catch (Exception original)
-            {
-                if (publishedRm && !overwrite)
-                {
-                    try { File.Delete(rmPath); }
-                    catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
-                    {
-                        throw new InvalidOperationException($"일부 파일이 남았습니다: {rmPath}", new AggregateException(original, cleanup));
-                    }
-                }
-                if (!overwrite && (File.Exists(rmPath) || File.Exists(fgPath)))
-                    throw new InvalidOperationException($"REV {revision:D4} 파일이 이미 있습니다: {directory}", original);
-                throw;
-            }
-            finally
-            {
-                DeleteStagedFiles(stage, rmTemp, fgTemp);
-            }
+            finally { DeleteStagedFile(stage, staged); }
         }
 
-        private static void DeleteStagedFiles(string directory, string rm, string fg)
+        private static void DeleteStagedFile(string directory, string file)
         {
             try
             {
-                File.Delete(rm);
-                File.Delete(fg);
+                File.Delete(file);
                 Directory.Delete(directory);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
@@ -1277,34 +1219,68 @@ namespace QCS
                 var basis = FindComparisonRevision(selected.Number);
                 if (!ConfirmExportSummaryFast(selected.Number, basis)) return;
 
-                SetStatus($"REV {selected.Number:D4} 대장 생성 및 개정 확정 중...");
+                var durations = new List<string>();
+                var timer = new System.Diagnostics.Stopwatch();
+                string stage = "";
+                string logDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QHS", "Logs");
+                string logPath = Path.Combine(logDirectory, $"Ledger_{_materialType}_REV{selected.Number:D4}_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Environment.ProcessId}.log");
+                string? logError = null;
+                void Log(string message)
+                {
+                    if (logError != null) return;
+                    try
+                    {
+                        Directory.CreateDirectory(logDirectory);
+                        File.AppendAllText(logPath, $"{DateTime.Now:HH:mm:ss.fff}  {message}{Environment.NewLine}");
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        logError = ex.Message;
+                    }
+                }
+                void FinishStage()
+                {
+                    timer.Stop();
+                    string duration = $"{stage} {timer.Elapsed.TotalSeconds:0.000}초";
+                    durations.Add(duration);
+                    Log($"종료  {duration}");
+                }
+                async System.Threading.Tasks.Task ShowStage(string next)
+                {
+                    if (timer.IsRunning) FinishStage();
+                    stage = next;
+                    Log($"시작  {stage}");
+                    timer.Restart();
+                    SetStatus($"REV {selected.Number:D4} · {stage} 중...");
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                }
+
                 IsEnabled = false;
                 Cursor = System.Windows.Input.Cursors.Wait;
-                List<InventoryLine> rm;
-                List<InventoryLine> fg;
                 try
                 {
-                    var loaded = await System.Threading.Tasks.Task.Run(() =>
-                    {
-                        var cas = ReadInventoryCasReferences();
-                        return (rmLines: ReadInventory("RM", true, cas), fgLines: ReadInventory("FG", true, cas));
-                    });
-                    rm = loaded.rmLines;
-                    fg = loaded.fgLines;
+                    await ShowStage("DB에서 대장 데이터 조회");
+                    var lines = await System.Threading.Tasks.Task.Run(() => ReadInventory(_materialType, true, ReadInventoryCasReferences()));
+                    DateTime confirmedOn = DateTime.Today;
+                    var result = await SaveConfirmedWorkbookAsync(_materialType, lines, selected.Number, confirmedOn, basis,
+                        CanUseLocalLedgerPaths, () => ConfirmRevision(selected.Number, confirmedOn, snapshot), ShowStage);
+                    await ShowStage("개정 목록 새로고침");
+                    LoadRevisions();
+                    FinishStage();
+                    SetStatus($"REV {selected.Number:D4} 개정 확정 완료. {MaterialLabel} {lines.Count}행 저장. " +
+                        $"{(result.localTemplate ? " (로컬 템플릿 사용)" : "")}{(result.localOutput ? "로컬 저장: " : "")}{result.savedDirectory}" +
+                        $" | {string.Join(" / ", durations)} | " + (logError == null ? $"로그 {logPath}" : $"로그 기록 실패: {logError}"));
+                }
+                catch (Exception ex)
+                {
+                    Log($"실패  {stage} {timer.Elapsed.TotalSeconds:0.000}초  {ex.Message}");
+                    throw;
                 }
                 finally
                 {
                     IsEnabled = true;
                     Cursor = null;
                 }
-
-                DateTime confirmedOn = DateTime.Today;
-                bool localTemplate = OpenInventoryWorkbooks(rm, fg, selected.Number, confirmedOn, basis,
-                    true, CanUseLocalLedgerPaths, out string? savedDirectory, out bool localOutput,
-                    beforeSaveToOutput: () => ConfirmRevision(selected.Number, confirmedOn, snapshot));
-                LoadRevisions();
-                SetStatus($"REV {selected.Number:D4} 개정 확정 완료. RM {rm.Count}행, FG {fg.Count}행 저장." +
-                    $"{(localTemplate ? " (로컬 템플릿 사용)" : "")} {(localOutput ? "로컬 저장: " : "")}{savedDirectory}");
             }
             catch (Exception ex) { ShowError("개정 확정 실패", new InvalidOperationException(DatabaseManager.FormatDbError(ex), ex)); }
             finally { MsdsLedgerConfirmLock.Release(lockToken); }
@@ -1330,38 +1306,20 @@ namespace QCS
 
         private bool ConfirmExportSummaryFast(long revision, Revision? basis)
         {
-            var rm = new List<InventoryLine>();
-            var fg = new List<InventoryLine>();
-            using (var db = new SqliteConnection(DatabaseManager.GetConnectionString("msds")))
-            {
-                db.Open();
-                using var cmd = db.CreateCommand();
-                cmd.CommandText = @"SELECT DISTINCT UPPER(TRIM(COALESCE(msds_material_type,''))), TRIM(COALESCE(msds_graco_code,''))
-                    FROM msds_mstr WHERE COALESCE(msds_is_deleted,0)=0 AND COALESCE(msds_is_latest,'')='Y'";
-                using var r = cmd.ExecuteReader();
-                while (r.Read())
-                {
-                    string t = r.IsDBNull(0) ? "" : r.GetString(0);
-                    string code = r.IsDBNull(1) ? "" : r.GetString(1);
-                    if (string.IsNullOrEmpty(code)) continue;
-                    var dummy = new InventoryLine(new[] { code }, null, true);
-                    if (t == "RM") rm.Add(dummy);
-                    else if (t == "FG") fg.Add(dummy);
-                }
-            }
-            return ConfirmExportSummary(revision, basis, rm, fg);
-        }
-
-        private bool ConfirmExportSummary(long revision, Revision? basis, List<InventoryLine> rm, List<InventoryLine> fg)
-        {
             using var db = new SqliteConnection(DatabaseManager.GetConnectionString("msds"));
             db.Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = @"SELECT DISTINCT TRIM(msds_graco_code) FROM msds_mstr
+                WHERE COALESCE(msds_is_deleted,0)=0 AND msds_is_latest='Y'
+                AND UPPER(TRIM(msds_material_type))=$type AND TRIM(msds_graco_code)<>''";
+            cmd.Parameters.AddWithValue("$type", _materialType);
+            var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var reader = cmd.ExecuteReader())
+                while (reader.Read()) codes.Add(reader.GetString(0));
             long? firstCancelled = ReadCancellations(db).Keys
-                .Where(number => number > (basis?.Number ?? 0) && number < revision)
+                .Where(number => number >= RevRangeMin && number > (basis?.Number ?? 0) && number < revision)
                 .OrderBy(number => number).Select(number => (long?)number).FirstOrDefault();
             var (newCodes, updatedCodes, _) = ReadRevisionCodes(db, firstCancelled ?? revision, revision);
-            static int Count(List<InventoryLine> lines, SortedSet<string> codes) =>
-                lines.Select(line => line.Cells[0]).Where(codes.Contains).Distinct(StringComparer.OrdinalIgnoreCase).Count();
             var output = QcsExportPaths.Output("MSDS_INVENTORY");
             static System.Windows.Media.SolidColorBrush Color(byte r, byte g, byte b) =>
                 new(System.Windows.Media.Color.FromRgb(r, g, b));
@@ -1408,8 +1366,7 @@ namespace QCS
                 }
             }
             AddCountRow("대장", "신규", "개정", true);
-            AddCountRow("원료 (RM)", $"{Count(rm, newCodes)}건", $"{Count(rm, updatedCodes)}건");
-            AddCountRow("제품 (FG)", $"{Count(fg, newCodes)}건", $"{Count(fg, updatedCodes)}건");
+            AddCountRow($"{MaterialLabel} ({_materialType})", $"{newCodes.Count(codes.Contains)}건", $"{updatedCodes.Count(codes.Contains)}건");
             content.Children.Add(new Border { BorderBrush = line, BorderThickness = new Thickness(1), Child = counts });
 
             if (newCodes.Count + updatedCodes.Count == 0)
