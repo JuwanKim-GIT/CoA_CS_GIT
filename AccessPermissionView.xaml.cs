@@ -72,7 +72,7 @@ namespace QCS
             catch (Exception ex)
             {
                 Report("권한 관리 조회 실패: " + ex.Message);
-                MessageBox.Show(ex.Message, "접근 권한 관리", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show(ex.Message, "접근 권한 관리", screen: "접근권한관리");
             }
         }
 
@@ -243,7 +243,7 @@ SELECT 'QHS_APPLICATIONS',$file,$menu,$desc,'','N',$type WHERE NOT EXISTS
         {
             if (!CanManage) return;
             try { SyncPrograms(true, recordAudit: true); Report("프로그램 목록 동기화 완료"); }
-            catch (Exception ex) { Report("동기화 실패: " + ex.Message); MessageBox.Show(ex.Message, "동기화 오류", MessageBoxButton.OK, MessageBoxImage.Error); }
+            catch (Exception ex) { Report("동기화 실패: " + ex.Message); QhsErrorDialog.Show(ex.Message, "동기화 오류", screen: "접근권한관리"); }
         }
         private void Save_Click(object sender, RoutedEventArgs e)
         {
@@ -283,7 +283,7 @@ AND EXISTS (SELECT 1 FROM zx_code_mstr WHERE zx_code_fldname='QHS_USERS' AND zx_
                 SyncPrograms(false);
                 Report($"{_selected?.MenuName}: 접근 권한 저장 완료");
             }
-            catch (Exception ex) { Report("권한 저장 실패: " + ex.Message); MessageBox.Show(ex.Message, "권한 저장 오류", MessageBoxButton.OK, MessageBoxImage.Error); }
+            catch (Exception ex) { Report("권한 저장 실패: " + ex.Message); QhsErrorDialog.Show(ex.Message, "권한 저장 오류", screen: "접근권한관리"); }
         }
     }
 }

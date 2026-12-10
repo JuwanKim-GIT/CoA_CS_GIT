@@ -241,7 +241,7 @@ namespace QCS
             var targets = FilesGrid.SelectedItems.Cast<PdfItem>().Where(v => v.Unified.Confirmed).ToList();
             if (targets.Count == 0)
             {
-                System.Windows.MessageBox.Show("선택한 PDF 중 DB에 저장할 확인완료 항목이 없습니다.", "DB 저장");
+                System.Windows.MessageBox.Show("선택한 PDF 중 DB에 저장할 확인완료 항목이 없습니다.", "DB 저장", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             if (System.Windows.MessageBox.Show($"확인완료 {targets.Count}건을 DB에 저장하시겠습니까?", "DB 저장 확인",
@@ -1016,7 +1016,7 @@ namespace QCS
             if (dialog.ShowDialog() != true) return;
             try { AddPaths(Directory.EnumerateFiles(dialog.FolderName, "*", SearchOption.TopDirectoryOnly)
                 .Where(p => string.Equals(Path.GetExtension(p), ".pdf", StringComparison.OrdinalIgnoreCase))); }
-            catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "폴더 읽기 오류"); }
+            catch (Exception ex) { QhsErrorDialog.Show(ex.Message, "폴더 읽기 오류", screen: "MSDS 등록"); }
         }
 
         private void AddPaths(System.Collections.Generic.IEnumerable<string> paths)
@@ -1038,8 +1038,8 @@ namespace QCS
                 try { kind = MsdsDbRegistration.GetRegistrationStatus(materialType, gracoCode); }
                 catch (Exception ex)
                 {
-                    System.Windows.MessageBox.Show("MSDS 등록 상태 조회에 실패했습니다.\n" + ex.Message,
-                        "DB 조회 오류", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    QhsErrorDialog.Show("MSDS 등록 상태 조회에 실패했습니다.\n" + ex.Message,
+                        "DB 조회 오류", screen: "MSDS 등록");
                     return;
                 }
                 _files.Add(new PdfItem { Index = _files.Count + 1, FileName = name,
@@ -1419,7 +1419,7 @@ namespace QCS
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show("MSDS 분석 설정 조회 오류: " + ex.Message, "분석 중단");
+                QhsErrorDialog.Show("MSDS 분석 설정 조회 오류: " + ex.Message, "분석 중단", screen: "MSDS 등록");
                 return;
             }
 
@@ -1435,7 +1435,7 @@ namespace QCS
                 }
                 catch (Exception ex)
                 {
-                    System.Windows.MessageBox.Show("AI 설정 조회 오류: " + ex.Message, "분석 중단");
+                    QhsErrorDialog.Show("AI 설정 조회 오류: " + ex.Message, "분석 중단", screen: "MSDS 등록");
                     return;
                 }
 
@@ -1528,7 +1528,7 @@ namespace QCS
                 }
                 catch (Exception ex)
                 {
-                    System.Windows.MessageBox.Show("AI 설정 조회 오류: " + ex.Message, "분석 중단");
+                    QhsErrorDialog.Show("AI 설정 조회 오류: " + ex.Message, "분석 중단", screen: "MSDS 등록");
                     return;
                 }
 
@@ -1620,7 +1620,7 @@ namespace QCS
             try { rules = MsdsRuleLoader.Load(); }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show("파싱 규칙 오류: " + ex.Message, "JSON 규칙 확인");
+                QhsErrorDialog.Show("파싱 규칙 오류: " + ex.Message, "JSON 규칙 확인", screen: "MSDS 등록");
                 return;
             }
             if (!PrepareNewAnalysis()) return;
@@ -2201,7 +2201,7 @@ namespace QCS
             catch (Exception ex)
             {
                 PublishStatus("분석결과 출력 실패: " + ex.Message);
-                System.Windows.MessageBox.Show(ex.Message, "분석결과 출력", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show(ex.Message, "분석결과 출력", screen: "MSDS 등록");
             }
         }
 

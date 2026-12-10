@@ -729,7 +729,7 @@ namespace QCS
                 _applied = null;
                 ClearResults();
                 _status.Text = (completion == null ? "" : completion + " · ") + "목록 조회 실패: " + DatabaseManager.FormatDbError(ex);
-                MessageBox.Show(this, _status.Text, "조회 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show(this, _status.Text, "조회 오류", screen: "TestResult 관리 → 보관·복원");
             }
             finally
             {
@@ -773,13 +773,13 @@ namespace QCS
                 _applied = null;
                 _snapshot = null;
                 _status.Text = ex.Message;
-                MessageBox.Show(this, ex.Message, $"Archive {action}", MessageBoxButton.OK, MessageBoxImage.Warning);
+                QhsErrorDialog.Show(this, ex.Message, $"Archive {action}", screen: "TestResult 관리 → 보관·복원");
                 return;
             }
             catch (Exception ex)
             {
                 _status.Text = $"{action} 실패: {DatabaseManager.FormatDbError(ex)}";
-                MessageBox.Show(this, _status.Text, "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show(this, _status.Text, "오류", screen: "TestResult 관리 → 보관·복원");
                 return;
             }
             finally

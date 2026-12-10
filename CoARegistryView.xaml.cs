@@ -166,7 +166,7 @@ namespace QCS
             catch (Exception ex)
             {
                 // UI 잠금 기능인 `this.IsEnabled = false;`를 완전히 제거하여 그리드 오작동을 원천 차단!
-                MessageBox.Show($"초기 설정 검사 중 오류가 발생했습니다:\n{ex.Message}", "시스템 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show($"초기 설정 검사 중 오류가 발생했습니다:\n{ex.Message}", "시스템 오류", screen: "CoA 발행");
             }
         }
         /// <summary>
@@ -256,7 +256,7 @@ namespace QCS
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"CoA 번호 예약 실패: {ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                    QhsErrorDialog.Show($"CoA 번호 예약 실패: {ex.Message}", "오류", screen: "CoA 발행");
                     return;
                 }
             }
@@ -857,7 +857,7 @@ namespace QCS
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "CoA template", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show(ex.Message, "CoA template", screen: "CoA 발행");
                 return;
             }
 
@@ -868,7 +868,7 @@ namespace QCS
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "CoA 저장 경로", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show(ex.Message, "CoA 저장 경로", screen: "CoA 발행");
                 return;
             }
 
@@ -1243,7 +1243,7 @@ namespace QCS
                         {
                             message += $"\n임시 파일 열기 실패: {openError.Message}\n위 경로의 파일을 직접 열어 저장해 주세요.";
                         }
-                        MessageBox.Show(message, "CoA 발행 파일 저장 안내", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        QhsErrorDialog.Show(message, "CoA 발행 파일 저장 안내", screen: "CoA 발행");
                     }
                     if (!preserveTempOutput && System.IO.File.Exists(savePath))
                     {
@@ -1261,12 +1261,9 @@ namespace QCS
             catch (Exception ex)
             {
                 if (!DbFailureDialog.TryShow(Window.GetWindow(this), "CoA 발행", ex, "coa"))
-                MessageBox.Show(
+                QhsErrorDialog.Show(
                     DatabaseManager.FormatDbError(ex),
-                    "CoA 발행 오류",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error
-                );
+                    "CoA 발행 오류", screen: "CoA 발행");
 
                 return;
             }

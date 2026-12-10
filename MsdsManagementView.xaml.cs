@@ -495,7 +495,7 @@ namespace QCS
     PublishStatus($"MSDS 조회 완료: {CountText.Text}");
    }
    catch(FormatException ex) { PublishStatus("MSDS 검색식 오류: " + ex.Message); MessageBox.Show(ex.Message,"검색식 오류",MessageBoxButton.OK,MessageBoxImage.Warning); }
-   catch(Exception ex) { StatusText.Text="DB 조회 실패: "+ex.Message; PublishStatus("MSDS 조회 실패: " + ex.Message); MessageBox.Show(ex.Message,"MSDS DB 조회 오류",MessageBoxButton.OK,MessageBoxImage.Error); }
+   catch(Exception ex) { StatusText.Text="DB 조회 실패: "+ex.Message; PublishStatus("MSDS 조회 실패: " + ex.Message); QhsErrorDialog.Show(ex.Message,"MSDS DB 조회 오류", screen: "MSDS 관리"); }
   }
    private void ClearDetails()
   {
@@ -1058,14 +1058,14 @@ namespace QCS
        if(matching!=null) MasterGrid.SelectedItem=matching;
        PublishStatus($"MSDS ID {id}: 수정 저장 완료");
      }
-     catch(Exception ex) { PublishStatus("MSDS 수정 저장 실패: "+ex.Message); MessageBox.Show(ex.Message,"MSDS 저장 오류",MessageBoxButton.OK,MessageBoxImage.Error); }
+     catch(Exception ex) { PublishStatus("MSDS 수정 저장 실패: "+ex.Message); QhsErrorDialog.Show(ex.Message,"MSDS 저장 오류", screen: "MSDS 관리"); }
    }
 
   private void OpenPdf_Click(object sender,RoutedEventArgs e)
   {
-   if(string.IsNullOrWhiteSpace(_selectedPdfPath)||!File.Exists(_selectedPdfPath)) { MessageBox.Show("원본 PDF 파일을 찾을 수 없습니다.","PDF 열기",MessageBoxButton.OK,MessageBoxImage.Warning); return; }
+   if(string.IsNullOrWhiteSpace(_selectedPdfPath)||!File.Exists(_selectedPdfPath)) { QhsErrorDialog.Show("원본 PDF 파일을 찾을 수 없습니다.","PDF 열기", screen: "MSDS 관리"); return; }
    try { Process.Start(new ProcessStartInfo { FileName=_selectedPdfPath,UseShellExecute=true }); }
-   catch(Exception ex) { MessageBox.Show(ex.Message,"PDF 열기 실패",MessageBoxButton.OK,MessageBoxImage.Error); }
+   catch(Exception ex) { QhsErrorDialog.Show(ex.Message,"PDF 열기 실패", screen: "MSDS 관리"); }
   }
    private void DeleteSelected_Click(object sender, RoutedEventArgs e)
    {
@@ -1131,7 +1131,7 @@ namespace QCS
     {
      StatusText.Text = "DB 레코드 삭제 실패: " + ex.Message;
      PublishStatus("MSDS 삭제 실패: " + ex.Message);
-     MessageBox.Show(ex.Message, "MSDS DB 삭제 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+     QhsErrorDialog.Show(ex.Message, "MSDS DB 삭제 오류", screen: "MSDS 관리");
     }
    }
  }

@@ -108,7 +108,7 @@ namespace QCS
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(this, ex.Message, "사용자 등록 실패", MessageBoxButton.OK, MessageBoxImage.Error);
+                    QhsErrorDialog.Show(this, ex.Message, "사용자 등록 실패", screen: "초기 사용자 등록");
                 }
             };
             buttons.Children.Add(cancel);

@@ -19,5 +19,5 @@ namespace QCS { public partial class DatabaseSchemaView : UserControl {
  for(int i=0;i<reader.FieldCount;i++) data.Columns.Add(reader.GetName(i),typeof(string));
  while(reader.Read()) { var row=data.NewRow(); for(int i=0;i<reader.FieldCount;i++) row[i]=reader.IsDBNull(i)?"":Convert.ToString(reader.GetValue(i))??""; data.Rows.Add(row); }
  ResultsGrid.ItemsSource=data.DefaultView; StatusText.Text=$"조회 {data.Rows.Count}건 | {DateTime.Now:yyyy-MM-dd HH:mm:ss}";
- } catch(Exception ex) { StatusText.Text="조회 실패: "+ex.Message; MessageBox.Show(ex.Message,"DB 조회 오류",MessageBoxButton.OK,MessageBoxImage.Error); } }
+ } catch(Exception ex) { StatusText.Text="조회 실패: "+ex.Message; QhsErrorDialog.Show(ex.Message,"DB 조회 오류", screen: "DB 스키마 조회"); } }
  } }

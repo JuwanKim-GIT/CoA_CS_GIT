@@ -331,7 +331,7 @@ public sealed class MsdsNaturalInstructionView : UserControl
             try { System.Windows.Clipboard.SetText(testedText); }
             catch (System.Runtime.InteropServices.ExternalException)
             {
-                MessageBox.Show("클립보드에 복사하지 못했습니다. 다시 시도하세요.");
+                QhsErrorDialog.Show("클립보드에 복사하지 못했습니다. 다시 시도하세요.", screen: "AI 교정학습 관리 → 자연어 지침");
             }
         };
         var ruleLabels = _versions.ToDictionary(rule => rule.Id, rule => (rule.Name, rule.Condition));
@@ -476,7 +476,7 @@ public sealed class MsdsNaturalInstructionView : UserControl
             bool selectedOnly = mode.SelectedIndex == 1;
             if (string.IsNullOrWhiteSpace(trialInstruction.Text))
             {
-                MessageBox.Show(window, "시험할 자연어 지침을 입력하세요.");
+                MessageBox.Show(window, "시험할 자연어 지침을 입력하세요.", "안내", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             var trialRule = draft with { Text = trialInstruction.Text };
@@ -641,7 +641,7 @@ public sealed class MsdsNaturalInstructionView : UserControl
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(owner, $"등록 MSDS 목록을 불러오지 못했습니다.\n{ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+            QhsErrorDialog.Show(owner, $"등록 MSDS 목록을 불러오지 못했습니다.\n{ex.Message}", "오류", screen: "AI 교정학습 관리 → 자연어 지침");
             return null;
         }
 

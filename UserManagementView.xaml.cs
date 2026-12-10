@@ -92,7 +92,7 @@ namespace QCS
                 InactiveCount.Text = $"{rows.Count(x => x.Level == 0)} 명";
                 ApplyFilter();
             }
-            catch (Exception ex) { StatusText.Text = "조회 실패"; MessageBox.Show(ex.Message, "사용자 조회 오류", MessageBoxButton.OK, MessageBoxImage.Error); }
+            catch (Exception ex) { StatusText.Text = "조회 실패"; QhsErrorDialog.Show(ex.Message, "사용자 조회 오류", screen: "사용자 관리"); }
         }
 
         // Recursive descent: AND has higher precedence than OR; adjacent terms imply AND.
@@ -200,7 +200,7 @@ namespace QCS
 
         private void Edit_Click(object sender, RoutedEventArgs e)
         {
-            if (SelectedRows().Count != 1) { PublishStatus("사용자 정보 수정 취소: 한 명을 선택해 주세요."); MessageBox.Show("수정할 사용자 한 명을 선택해 주세요."); return; }
+            if (SelectedRows().Count != 1) { PublishStatus("사용자 정보 수정 취소: 한 명을 선택해 주세요."); MessageBox.Show("수정할 사용자 한 명을 선택해 주세요.", "안내", MessageBoxButton.OK, MessageBoxImage.Information); return; }
             var row = Selected()!;
             try
             {
@@ -211,7 +211,7 @@ namespace QCS
                     return;
                 }
             }
-            catch (Exception ex) { PublishStatus("사용자 정보 수정 실패"); MessageBox.Show(ex.Message, "권한 오류"); return; }
+            catch (Exception ex) { PublishStatus("사용자 정보 수정 실패"); QhsErrorDialog.Show(ex.Message, "권한 오류", screen: "사용자 관리"); return; }
             var dialog = new Window { Title = "사용자 정보 수정 - " + row.WindowsId, Width = 460,
                 SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = Window.GetWindow(this),
@@ -238,7 +238,7 @@ namespace QCS
             save.Click += (_, _) =>
             {
                 if (string.IsNullOrWhiteSpace(name.Text) || string.IsNullOrWhiteSpace(dept.Text))
-                { PublishStatus("사용자 정보 수정 제한: 이름과 부서는 필수입니다."); MessageBox.Show(dialog, "이름과 부서는 필수입니다."); return; }
+                { PublishStatus("사용자 정보 수정 제한: 이름과 부서는 필수입니다."); MessageBox.Show(dialog, "이름과 부서는 필수입니다.", "안내", MessageBoxButton.OK, MessageBoxImage.Information); return; }
                 try
                 {
                     if (!RefreshIdentity())
@@ -263,7 +263,7 @@ namespace QCS
                     tx.Commit();
                     dialog.DialogResult = true;
                 }
-                catch (Exception ex) { PublishStatus("사용자 정보 수정 실패"); MessageBox.Show(dialog, ex.Message, "수정 오류", MessageBoxButton.OK, MessageBoxImage.Error); }
+                catch (Exception ex) { PublishStatus("사용자 정보 수정 실패"); QhsErrorDialog.Show(dialog, ex.Message, "수정 오류", screen: "사용자 관리"); }
             };
             buttons.Children.Add(cancel); buttons.Children.Add(save); panel.Children.Add(buttons);
             if (QcsModal.Show(dialog, Window.GetWindow(this)) == true)
@@ -424,7 +424,7 @@ ON CONFLICT(zx_code_fldname,zx_code_value) DO UPDATE SET zx_code_cmmt=excluded.z
             catch (Exception ex)
             {
                 PublishStatus("사용자 상태 변경 실패");
-                MessageBox.Show(ex.Message, "상태 변경 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show(ex.Message, "상태 변경 오류", screen: "사용자 관리");
             }
         }
 

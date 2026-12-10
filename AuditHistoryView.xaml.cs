@@ -182,7 +182,7 @@ namespace QCS
             if (path == null || !File.Exists(path))
             {
                 SetStatus($"서버 미보관: {name}");
-                MessageBox.Show($"확정된 대장 원본 파일을 찾을 수 없습니다.\n파일명: {name}", "대장 출력", MessageBoxButton.OK, MessageBoxImage.Warning);
+                QhsErrorDialog.Show($"확정된 대장 원본 파일을 찾을 수 없습니다.\n파일명: {name}", "대장 출력", screen: "대장개정관리");
                 return;
             }
             if (revision.IsCancelled)
@@ -1776,7 +1776,7 @@ namespace QCS
         {
             if (Window.GetWindow(this) is MainWindow main) main.SetRunStatus($"{title}: {ex.Message}");
             if (DbFailureDialog.TryShow(Window.GetWindow(this), title, ex, "msds")) return;
-            MessageBox.Show($"{title}\n{ex.Message}", "QCS", MessageBoxButton.OK, MessageBoxImage.Error);
+            QhsErrorDialog.Show($"{title}\n{ex.Message}", "QCS", screen: "대장개정관리");
         }
     }
 }

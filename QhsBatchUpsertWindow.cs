@@ -303,7 +303,7 @@ namespace QCS
             }
             catch (Exception ex)
             {
-                MessageBox.Show("파일 불러오기 실패:\n" + ex.Message, "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show("파일 불러오기 실패:\n" + ex.Message, "오류", screen: "일괄등록");
             }
         }
 
@@ -349,8 +349,8 @@ namespace QCS
             }
             catch (Exception ex)
             {
-                MessageBox.Show("DB 저장 중 오류가 발생했습니다:\n" + DatabaseManager.FormatDbError(ex),
-                    "저장 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show("DB 저장 중 오류가 발생했습니다:\n" + DatabaseManager.FormatDbError(ex),
+                    "저장 오류", screen: "일괄등록");
             }
         }
 

@@ -175,7 +175,7 @@ namespace QCS
                 var rows = ParseClipboard(); if (rows.Count == 0) return;
                 LoadRows(rows);
             }
-            catch (Exception ex) { MessageBox.Show("붙여넣기 오류: " + ex.Message); }
+            catch (Exception ex) { QhsErrorDialog.Show("붙여넣기 오류: " + ex.Message, screen: "TestResult 관리 → 일괄등록"); }
         }
         private void ImportFile()
         {
@@ -199,7 +199,7 @@ namespace QCS
             }
             catch (Exception ex)
             {
-                MessageBox.Show("파일 불러오기 오류: " + ex.Message, "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show("파일 불러오기 오류: " + ex.Message, "오류", screen: "TestResult 관리 → 일괄등록");
             }
         }
         private static bool IsHeaderRow(string[] row)
@@ -440,7 +440,7 @@ namespace QCS
                 foreach (var a in copies) pending.Rows.Add(a);
                 UpdateSummary(); inputGrid.Items.Refresh();
             }
-            catch (Exception ex) { MessageBox.Show("일괄 저장 실패: " + DatabaseManager.FormatDbError(ex),"DB 오류",MessageBoxButton.OK,MessageBoxImage.Error); }
+            catch (Exception ex) { QhsErrorDialog.Show("일괄 저장 실패: " + DatabaseManager.FormatDbError(ex),"DB 오류", screen: "TestResult 관리 → 일괄등록"); }
         }
 
         private void OpenTemplate()
@@ -460,7 +460,7 @@ namespace QCS
 
             if (string.IsNullOrWhiteSpace(templatePath) || !System.IO.File.Exists(templatePath))
             {
-                MessageBox.Show($"템플릿 파일을 찾을 수 없습니다.\n({fileName})", "알림", MessageBoxButton.OK, MessageBoxImage.Warning);
+                QhsErrorDialog.Show($"템플릿 파일을 찾을 수 없습니다.\n({fileName})", "알림", screen: "TestResult 관리 → 일괄등록");
                 return;
             }
 
@@ -474,7 +474,7 @@ namespace QCS
             }
             catch (Exception ex)
             {
-                MessageBox.Show("템플릿 열기 실패: " + ex.Message, "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show("템플릿 열기 실패: " + ex.Message, "오류", screen: "TestResult 관리 → 일괄등록");
             }
         }
     }

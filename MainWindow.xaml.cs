@@ -301,7 +301,7 @@ namespace QCS
                 catch (Exception ex)
                 {
                     if (!DbFailureDialog.TryShow(this, "Data Import", ex, null))
-                    MessageBox.Show($"임포트 중 오류 발생:\n{DatabaseManager.FormatDbError(ex)}", "에러", MessageBoxButton.OK, MessageBoxImage.Error);
+                    QhsErrorDialog.Show($"임포트 중 오류 발생:\n{DatabaseManager.FormatDbError(ex)}", "에러", screen: "QHS 메인");
                 }
             }
         }
@@ -606,7 +606,7 @@ namespace QCS
                 {
                     hint.Text = "인증 처리 중 오류가 발생했습니다.";
                     SetRunStatus("사용자 전환 실패: DB 인증 오류");
-                    MessageBox.Show(dialog, ex.Message, "사용자 인증 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                    QhsErrorDialog.Show(dialog, ex.Message, "사용자 인증 오류", screen: "QHS 메인");
                 }
             };
             buttons.Children.Add(cancel);

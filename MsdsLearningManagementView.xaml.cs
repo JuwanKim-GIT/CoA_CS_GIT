@@ -73,7 +73,7 @@ public partial class MsdsLearningManagementView : UserControl
     private static string T(SqliteDataReader r,int i) => r.IsDBNull(i) ? "" : Convert.ToString(r.GetValue(i)) ?? "";
     private bool Allowed() => QcsAuthorizationService.CanAccessProgram(Owner?.GetCurrentUser(), ProgramId);
     private void Status(string s) => Owner?.SetRunStatus(s);
-    private void Error(string text, Exception ex) { Status(text + ": " + ex.Message); MessageBox.Show(text + "\n" + ex.Message,"오류",MessageBoxButton.OK,MessageBoxImage.Error); }
+    private void Error(string text, Exception ex) { Status(text + ": " + ex.Message); QhsErrorDialog.Show(text + "\n" + ex.Message,"오류", screen: "AI 교정학습 관리"); }
     private void Options(ComboBox c, IEnumerable<Option> values) { var old=c.SelectedValue as string; var list=new[]{new Option("","전체")}.Concat(values).ToList(); c.ItemsSource=list; c.SelectedValue=list.Any(x=>x.Key==old) ? old : ""; }
     private void Reload()
     {

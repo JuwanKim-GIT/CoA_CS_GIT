@@ -71,7 +71,7 @@ namespace QCS
             catch (Exception ex)
             {
                 StatusText.Text = "조회 오류: " + ex.Message;
-                MessageBox.Show(ex.Message, "RM Inventory 조회 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show(ex.Message, "RM Inventory 조회 오류", screen: "원료 대장 출력");
             }
         }
 

@@ -278,7 +278,7 @@ namespace QCS
             {
                 string msg = DatabaseManager.FormatDbError(ex);
                 Notify("참조자료 등록 실패: " + msg);
-                MessageBox.Show("등록되지 않았습니다. 기존 데이터는 유지됩니다.\n" + msg, "참조자료 등록 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show("등록되지 않았습니다. 기존 데이터는 유지됩니다.\n" + msg, "참조자료 등록 오류", screen: "참조자료 관리");
             }
             finally { UpdatePendingFiles(); }
         }
@@ -482,7 +482,7 @@ namespace QCS
             catch (Exception ex)
             {
                 Notify("참조자료 저장 실패: " + ex.Message);
-                MessageBox.Show(ex.Message, "참조자료 저장 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show(ex.Message, "참조자료 저장 오류", screen: "참조자료 관리");
             }
         }
         private static void BindEditRow(SqliteCommand cmd, DataRow row, string typeVal, string casVal, string stamp, string user)
@@ -544,7 +544,7 @@ namespace QCS
             catch (Exception ex)
             {
                 Notify("참조자료 전체 삭제 실패: " + ex.Message);
-                MessageBox.Show(ex.Message, "참조자료 삭제 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show(ex.Message, "참조자료 삭제 오류", screen: "참조자료 관리");
             }
         }
         private void ResultsGrid_AutoGeneratingColumn(object sender, DataGridAutoGeneratingColumnEventArgs e)
@@ -641,8 +641,8 @@ namespace QCS
             catch (Exception ex)
             {
                 Notify("Excel 실행 실패: " + ex.Message);
-                MessageBox.Show("Excel에 조회 결과를 표시할 수 없습니다.\n" + ex.Message,
-                    "Excel 실행 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show("Excel에 조회 결과를 표시할 수 없습니다.\n" + ex.Message,
+                    "Excel 실행 오류", screen: "참조자료 관리");
             }
         }
     }

@@ -495,13 +495,11 @@ namespace QCS
                 string allPossibleFields = string.Join(", ",
                     tableRequiredFields.Values.SelectMany(v => v).Distinct());
 
-                System.Windows.MessageBox.Show(
+                QhsErrorDialog.Show(
                     $"CSV 헤더에서 인식 가능한 필드를 찾을 수 없습니다.\n\n" +
                     $"CSV 헤더: {string.Join(", ", headers)}\n\n" +
                     $"인식 가능한 전체 필수 필드: {allPossibleFields}",
-                    "데이터 임포트 오류",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                    "데이터 임포트 오류", screen: "DB 초기 설정");
 
                 throw new InvalidOperationException("CSV 헤더 필드 인식 실패");
             }
@@ -510,14 +508,12 @@ namespace QCS
             string allRequired = string.Join(", ", bestGuessRequired);
             string missingList = string.Join(", ", missingFromBest);
 
-            System.Windows.MessageBox.Show(
+            QhsErrorDialog.Show(
                 $"CSV 헤더에 필수 필드가 누락되었습니다.\n\n" +
                 $"대상 테이블: {bestGuessTable}\n" +
                 $"전체 필수 필드: {allRequired}\n" +
                 $"누락된 필드: {missingList}",
-                "데이터 임포트 오류",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+                "데이터 임포트 오류", screen: "DB 초기 설정");
 
             throw new InvalidOperationException("필수 필드 누락");
         }

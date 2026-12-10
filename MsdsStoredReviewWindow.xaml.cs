@@ -315,7 +315,7 @@ public partial class MsdsStoredReviewWindow : Window
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, "항목값 검색 실패: " + ex.Message, "항목값 검색", MessageBoxButton.OK, MessageBoxImage.Warning);
+            QhsErrorDialog.Show(this, "항목값 검색 실패: " + ex.Message, "항목값 검색", screen: "MSDS 관리 → 분석결과");
         }
     }
 }

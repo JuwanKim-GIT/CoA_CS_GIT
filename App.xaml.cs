@@ -61,15 +61,15 @@ namespace QCS
                     args.Exception.InnerException is Microsoft.Data.Sqlite.SqliteException)
                 {
                     try { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); } catch { }
-                    MessageBox.Show(
+                    QhsErrorDialog.Show(
                         "네트워크 DB 연결이 일시적으로 끊겼거나 잠금이 발생했습니다.\n연결 풀을 초기화했으니 방금 작업을 다시 시도해 주세요.\n\n상세: " + args.Exception.Message,
-                        "QHS DB 연결 복구", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        "QHS DB 연결 복구", screen: "QHS");
                     args.Handled = true;
                     return;
                 }
-                MessageBox.Show(
+                QhsErrorDialog.Show(
                     "작업 중 예기치 않은 오류가 발생했습니다.\n\n" + args.Exception.Message,
-                    "QHS 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                    "QHS 오류", screen: "QHS");
                 args.Handled = true;
             };
             DataGridPersonalization.Install();
@@ -104,8 +104,8 @@ namespace QCS
 
                 if (dbStates["common"] != "정상")
                 {
-                    MessageBox.Show("사용자 정보를 저장하는 common DB에 연결할 수 없습니다.\n" + dbStates["common"],
-                        "QHS 시작 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                    QhsErrorDialog.Show("사용자 정보를 저장하는 common DB에 연결할 수 없습니다.\n" + dbStates["common"],
+                        "QHS 시작 오류", screen: "QHS");
                     Shutdown(1); return;
                 }
 
@@ -138,8 +138,8 @@ namespace QCS
             }
             catch (Exception ex)
             {
-                MessageBox.Show("프로그램 시작 중 오류가 발생했습니다.\n" + ex.Message,
-                    "QHS 시작 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                QhsErrorDialog.Show("프로그램 시작 중 오류가 발생했습니다.\n" + ex.Message,
+                    "QHS 시작 오류", screen: "QHS");
                 Shutdown(1);
             }
         }

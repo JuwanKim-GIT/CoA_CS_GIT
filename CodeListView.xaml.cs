@@ -301,7 +301,7 @@ namespace QCS
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"데이터 조회 중 에러 발생:\n{ex.Message}", "조회 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                    QhsErrorDialog.Show($"데이터 조회 중 에러 발생:\n{ex.Message}", "조회 오류", screen: "공통코드 관리");
                 }
             };
 
@@ -404,7 +404,7 @@ namespace QCS
                 catch (Exception ex)
                 {
                     if (!DbFailureDialog.TryShow(Window.GetWindow(this), "공통코드 저장", ex, "common"))
-                    MessageBox.Show($"데이터 저장 중 오류가 발생했습니다:\n{DatabaseManager.FormatDbError(ex)}", "저장 오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                    QhsErrorDialog.Show($"데이터 저장 중 오류가 발생했습니다:\n{DatabaseManager.FormatDbError(ex)}", "저장 오류", screen: "공통코드 관리");
                 }
             };
 
@@ -462,7 +462,7 @@ namespace QCS
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"엑셀을 화면에 띄우는 중 오류가 발생했습니다:\n{ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error);
+                    QhsErrorDialog.Show($"엑셀을 화면에 띄우는 중 오류가 발생했습니다:\n{ex.Message}", "오류", screen: "공통코드 관리");
                     if (wb != null) { wb.Dispose(); wb = null; }
                     if (excelApp != null) { excelApp.Quit(); excelApp.Dispose(); excelApp = null; }
                 }
