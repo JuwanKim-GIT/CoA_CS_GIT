@@ -42,6 +42,22 @@ namespace QCS
             return true;
         }
 
+        internal static void Renew(string token)
+        {
+            using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("common"));
+            conn.Open();
+            using var tx = conn.BeginTransaction();
+            var now = DateTimeOffset.UtcNow;
+            string? current = ReadRaw(conn, tx);
+            if (!TryParseActive(current, now, out _, out _, out string owner, out _) || owner != token)
+                throw new InvalidOperationException("개정 확정 잠금이 만료되었습니다. 최신 상태를 확인한 후 다시 진행해 주세요.");
+
+            var parts = current!.Split('|');
+            parts[1] = now.AddMinutes(3).ToString("O", CultureInfo.InvariantCulture);
+            WriteRaw(conn, tx, string.Join("|", parts));
+            tx.Commit();
+        }
+
         internal static void Release(string? token)
         {
             if (string.IsNullOrWhiteSpace(token)) return;

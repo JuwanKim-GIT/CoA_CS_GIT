@@ -513,6 +513,7 @@ namespace QCS
                     Cursor = null;
                     updatePagerUi();
                     ReportLoadStatus("TestResult: 조회 실패 - " + ex.Message);
+                    if (!DbFailureDialog.TryShow(Window.GetWindow(this), "TestResult 처리", ex, "quality"))
                     MessageBox.Show($"데이터 조회 중 에러 발생:\n{DatabaseManager.FormatDbError(ex)}", "조회 오류", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             };
@@ -733,6 +734,7 @@ namespace QCS
                 }
                 catch (Exception ex)
                 {
+                    if (!DbFailureDialog.TryShow(Window.GetWindow(this), "TestResult 처리", ex, "quality"))
                     MessageBox.Show($"데이터 저장 중 오류가 발생했습니다:\n{DatabaseManager.FormatDbError(ex)}", "저장 오류", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             };

@@ -30,7 +30,7 @@ namespace QCS
             public bool Pooling { get; set; } = true;
         }
 
-        private static readonly string[] RequiredModules =
+        internal static readonly string[] RequiredModules =
             { "msds", "coa", "quality", "reference", "common", "message" };
 
         private static readonly Lazy<DatabaseSettings> Settings = new(LoadSettings);

@@ -1260,6 +1260,7 @@ namespace QCS
             }
             catch (Exception ex)
             {
+                if (!DbFailureDialog.TryShow(Window.GetWindow(this), "CoA 발행", ex, "coa"))
                 MessageBox.Show(
                     DatabaseManager.FormatDbError(ex),
                     "CoA 발행 오류",

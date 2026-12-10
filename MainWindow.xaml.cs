@@ -300,6 +300,7 @@ namespace QCS
                 }
                 catch (Exception ex)
                 {
+                    if (!DbFailureDialog.TryShow(this, "Data Import", ex, null))
                     MessageBox.Show($"임포트 중 오류 발생:\n{DatabaseManager.FormatDbError(ex)}", "에러", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }

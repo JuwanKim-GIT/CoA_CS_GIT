@@ -663,8 +663,9 @@ namespace QCS
                 ?? throw new InvalidOperationException("Microsoft Excel을 실행할 수 없습니다.");
             dynamic? book = null;
             string scratch = Path.Combine(Path.GetTempPath(), "QCS-" + Guid.NewGuid().ToString("N"));
-            string source = Path.Combine(scratch, materialType + ".xlsx");
+            string source = Path.Combine(scratch, $"MSDS_Inventory_{materialType}_REV{revision:D4}_{date:yyyyMMdd}.xlsx");
             string draft = Path.Combine(scratch, materialType + ".xlsm");
+            bool preserveSource = false;
             try
             {
                 excel.Visible = false;
@@ -696,7 +697,15 @@ namespace QCS
                 await showStage("DB에 개정 확정 기록");
                 confirmRevision();
                 await showStage("최종 폴더에 확정본 저장");
-                SaveInventoryFile(source, materialType, savedDirectory, revision, date);
+                try
+                {
+                    SaveInventoryFile(source, materialType, savedDirectory, revision, date);
+                }
+                catch (Exception ex)
+                {
+                    preserveSource = true;
+                    throw new IOException($"REV {revision:D4}의 DB 확정은 완료됐으나 최종 폴더 저장에 실패했습니다. 아래 Excel을 최종 폴더에 복사해 주세요.\n보존 파일: {source}\n최종 폴더: {savedDirectory}\n{ex.Message}", ex);
+                }
                 return (template.IsLocal, savedDirectory, localOutput);
             }
             finally
@@ -704,7 +713,7 @@ namespace QCS
                 try { book?.Close(false); } catch { }
                 try { excel.Quit(); } catch { }
                 DeleteStagedFile(scratch, draft);
-                DeleteStagedFile(scratch, source);
+                if (!preserveSource) DeleteStagedFile(scratch, source);
             }
         }
 
@@ -1218,6 +1227,15 @@ namespace QCS
                 string snapshot = ReadMsdsSnapshot();
                 var basis = FindComparisonRevision(selected.Number);
                 if (!ConfirmExportSummaryFast(selected.Number, basis)) return;
+                MsdsLedgerConfirmLock.Renew(lockToken);
+                using var renewalStop = new System.Threading.CancellationTokenSource();
+                var renewal = System.Threading.Tasks.Task.Run(async () =>
+                {
+                    using var tick = new PeriodicTimer(TimeSpan.FromSeconds(30));
+                    while (await tick.WaitForNextTickAsync(renewalStop.Token))
+                        MsdsLedgerConfirmLock.Renew(lockToken);
+                });
+
 
                 var durations = new List<string>();
                 var timer = new System.Diagnostics.Stopwatch();
@@ -1263,7 +1281,12 @@ namespace QCS
                     var lines = await System.Threading.Tasks.Task.Run(() => ReadInventory(_materialType, true, ReadInventoryCasReferences()));
                     DateTime confirmedOn = DateTime.Today;
                     var result = await SaveConfirmedWorkbookAsync(_materialType, lines, selected.Number, confirmedOn, basis,
-                        CanUseLocalLedgerPaths, () => ConfirmRevision(selected.Number, confirmedOn, snapshot), ShowStage);
+                        CanUseLocalLedgerPaths, () =>
+                        {
+                            if (renewal.IsFaulted) renewal.GetAwaiter().GetResult();
+                            MsdsLedgerConfirmLock.Renew(lockToken);
+                            ConfirmRevision(selected.Number, confirmedOn, snapshot);
+                        }, ShowStage);
                     await ShowStage("개정 목록 새로고침");
                     LoadRevisions();
                     FinishStage();
@@ -1278,6 +1301,10 @@ namespace QCS
                 }
                 finally
                 {
+                    renewalStop.Cancel();
+                    try { await renewal; }
+                    catch (OperationCanceledException) when (renewalStop.IsCancellationRequested) { }
+                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
                     IsEnabled = true;
                     Cursor = null;
                 }
@@ -1748,6 +1775,7 @@ namespace QCS
         private void ShowError(string title, Exception ex)
         {
             if (Window.GetWindow(this) is MainWindow main) main.SetRunStatus($"{title}: {ex.Message}");
+            if (DbFailureDialog.TryShow(Window.GetWindow(this), title, ex, "msds")) return;
             MessageBox.Show($"{title}\n{ex.Message}", "QCS", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
