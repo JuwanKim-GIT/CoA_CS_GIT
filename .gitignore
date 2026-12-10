@@ -378,12 +378,12 @@ FodyWeavers.xsd
 !CoA_Docs/**/*.xlsm
 ~$*
 *.xltm
+!QHS_xltm/*.xltm
 
 CoA_csv/
 CoA_db/
 CoA_xltm/
 /QHS_DB/*
-QHS_xltm/
 PDFS/
 PDF_FILES/
 /OUTPUT/*
