@@ -4,7 +4,6 @@ using System.Data;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.Data.Sqlite;
 using Button = System.Windows.Controls.Button;
 using TextBox = System.Windows.Controls.TextBox;
 using ComboBox = System.Windows.Controls.ComboBox;
@@ -33,6 +32,7 @@ internal sealed class MsdsAnalysisReviewWindow : Window
         e.Key == System.Windows.Input.Key.S &&
         System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control;
     private bool _hasData;
+    private bool _loading;
     private string _gracoCode = "";
     private readonly string _placementPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QCS", "analysis-review-window.json");
     private sealed record Placement(double Left,double Top,double Width,double Height,bool Maximized);
@@ -47,12 +47,20 @@ internal sealed class MsdsAnalysisReviewWindow : Window
     }
     private void SavePlacement() { try { var r=RestoreBounds; if(r.IsEmpty) return; System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(_placementPath)!); System.IO.File.WriteAllText(_placementPath,System.Text.Json.JsonSerializer.Serialize(new Placement(r.Left,r.Top,r.Width,r.Height,WindowState==WindowState.Maximized))); } catch { } }
     internal void SetData(MsdsUnifiedMemory? memory,string title="",string materialType="",string analysisTime="",string gracoCode="",string notice="") {
+        _loading = false;
         _gracoCode = gracoCode; _hasData=memory!=null; _memory=memory??new MsdsUnifiedMemory(); _heading.Text=_hasData?title:"분석결과 없음"; _info.Children.Clear();
         void Info(string label,string? value) { var panel=new StackPanel { Margin=new Thickness(0,0,18,6) }; panel.Children.Add(new TextBlock { Text=label,Foreground=Paint(71,85,105) }); panel.Children.Add(new TextBlock { Text=Show(value),FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,MaxWidth=340 }); _info.Children.Add(panel); }
         if(_hasData) { Info("GracoCode",gracoCode); Info("제품명",_memory.Basic("ProductNameBox")?.FinalValue); Info("구분",materialType=="RM"?"원료 (RM)":materialType=="FG"?"제품 (FG)":materialType); Info("분석일시",analysisTime); Info("공급업체",_memory.Basic("SupplierNameBox")?.FinalValue); }
         _notice.Text=!_hasData?(notice.Length>0?notice:"분석 완료된 MSDS를 선택하세요."):"";
         _notice.Visibility=string.IsNullOrEmpty(_notice.Text)?Visibility.Collapsed:Visibility.Visible;
         if(_export!=null) _export.IsEnabled=_hasData; Refresh();
+    }
+    internal void ShowLoading()
+    {
+        if (_loading) return;
+        SetData(null, notice: "직전 MSDS와 참조자료를 불러오는 중입니다.");
+        _loading = true;
+        _heading.Text = "분석결과 조회";
     }
     private readonly DataGrid _values = MakeGrid(), _steps = MakeGrid();
     private readonly TextBox _instruction = new() { IsReadOnly=true, TextWrapping=TextWrapping.Wrap, VerticalScrollBarVisibility=ScrollBarVisibility.Auto };
@@ -61,16 +69,12 @@ internal sealed class MsdsAnalysisReviewWindow : Window
     private readonly Dictionary<(int?, string), (MsdsUnifiedMemory.Row Row, string Value)> _draft = new();
     private readonly Dictionary<object, Dictionary<(int?, string), (MsdsUnifiedMemory.Row Row, string Value)>> _draftsByDocument = new();
     private readonly HashSet<string> _collapsed = new();
-    private readonly Dictionary<string, IReadOnlyDictionary<string, string>> _references = new();
+    internal sealed record Comparison(MsdsUnifiedMemory? Prior, Dictionary<(string, int), string> RuleNames,
+        Dictionary<string, Dictionary<string, List<string>>> References, string ReferenceWarning);
+    private Comparison? _comparison;
     internal Func<IReadOnlyList<(MsdsUnifiedMemory.Row Row, string Value)>, bool>? ApplyDraft { get; set; }
     internal Func<MsdsUnifiedMemory.Row, string, System.Threading.Tasks.Task<string?>>? SearchValue { get; set; }
-    private IReadOnlyDictionary<string, string> ReadReferences(string cas)
-    {
-        try { return MsdsRegistrationView.ReadCasReferences(cas).ToDictionary(pair => pair.Key, pair => string.Join(Environment.NewLine, pair.Value)); }
-        catch (SqliteException ex) { _status.Text = "참조자료 조회 실패: " + ex.Message; return new Dictionary<string, string>(); }
-    }
-
-    internal void SetComparison(object? document, MsdsUnifiedMemory? prior)
+    internal void SetComparison(object? document, Comparison? comparison)
     {
         if (!ReferenceEquals(_document, document))
         {
@@ -80,17 +84,18 @@ internal sealed class MsdsAnalysisReviewWindow : Window
             if (document != null && _draftsByDocument.Remove(document, out var saved))
                 foreach (var pair in saved) _draft.Add(pair.Key, pair.Value);
             _collapsed.Clear();
-            _references.Clear();
         }
         _document = document;
-        _prior = prior;
-        string? revision = prior?.Basic("RevisionNumberBox")?.FinalValue;
+        if (!ReferenceEquals(_comparison, comparison))
+            _status.Text = comparison?.ReferenceWarning ?? "";
+        _comparison = comparison;
+        _prior = comparison?.Prior;
+        string? revision = _prior?.Basic("RevisionNumberBox")?.FinalValue;
         _values.Columns[1].Header = string.IsNullOrWhiteSpace(revision)
             ? "직전 MSDS 최종값" : $"직전 MSDS 최종값 ({revision})";
     }
     private readonly ComboBox _filter = new() { Width=150 };
     private readonly TextBlock _total = new(), _corrected = new(), _modified = new();
-    private readonly Dictionary<(string,int),string> _ruleNames = new();
     private static SolidColorBrush Paint(byte r,byte g,byte b)=>new(Color.FromRgb(r,g,b));
     private static string Show(string? value)=>string.IsNullOrWhiteSpace(value)?"—":value;
     private readonly TextBlock _status = new();
@@ -168,9 +173,9 @@ internal sealed class MsdsAnalysisReviewWindow : Window
         };
     }
     private Button Action(string name, Action action) { var b=new Button { Content=name, MinWidth=100, Height=34, Margin=new Thickness(4), Style=TryFindResource("QcsPrimaryButton") as Style }; b.Click+=(_,_)=>action(); return b; }
-    internal MsdsAnalysisReviewWindow(MsdsUnifiedMemory memory,string title,List<string[]>? logs,Action<bool, bool>? exportAnalysis=null,string materialType="",string analysisTime="",string gracoCode="")
+    internal MsdsAnalysisReviewWindow(Action<bool, bool> exportAnalysis)
     {
-        LoadRuleNames(); Title="QHS - MSDS 분석결과 조회"; Width=1250; Height=820; MinWidth=850; MinHeight=550; WindowStartupLocation=WindowStartupLocation.CenterOwner;
+        Title="QHS - MSDS 분석결과 조회"; Width=1250; Height=820; MinWidth=850; MinHeight=550; WindowStartupLocation=WindowStartupLocation.CenterOwner;
         RestorePlacement();
         PreviewKeyDown += (_, e) =>
         {
@@ -242,9 +247,11 @@ internal sealed class MsdsAnalysisReviewWindow : Window
                 body.RowDefinitions[2].MinHeight = root.ActualHeight < 650 ? 110 : 150;
         };
         _steps.SelectionChanged+=(_,_)=>_instruction.Text=(_steps.SelectedItem as StepRow)?.Instruction ?? "적용 이력 없음";
-        _filter.SelectionChanged+=(_,_)=>Refresh(); _filter.SelectedIndex=0; SetData(memory,title,materialType,analysisTime,gracoCode);
+        _filter.SelectedIndex = 0;
+        _filter.SelectionChanged += (_, _) => Refresh();
+        ShowLoading();
     }
-    private IEnumerable<StepRow> Steps(MsdsUnifiedMemory.Row r)=>_memory.NaturalHistory.Where(s=>ReferenceEquals(s.Target,r)).Select(s=>new StepRow(s.Sequence,_ruleNames.TryGetValue((s.RuleId,s.Version),out var name)?name:s.RuleId,s.Version,s.Kind,s.Before,s.After,ResultLabel(s),s.Instruction));
+    private IEnumerable<StepRow> Steps(MsdsUnifiedMemory.Row r)=>_memory.NaturalHistory.Where(s=>ReferenceEquals(s.Target,r)).Select(s=>new StepRow(s.Sequence,_comparison?.RuleNames.GetValueOrDefault((s.RuleId, s.Version)) ?? s.RuleId,s.Version,s.Kind,s.Before,s.After,ResultLabel(s),s.Instruction));
     private static string Normalize(string value)
     {
         var text = System.Text.RegularExpressions.Regex.Replace(value.Trim(), @"\s+", " ");
@@ -500,6 +507,8 @@ internal sealed class MsdsAnalysisReviewWindow : Window
         var priorRows = _prior?.Rows ?? new List<MsdsUnifiedMemory.Row>();
         var priorGroups = priorRows.Where(r => r.Order.HasValue).GroupBy(r => r.Order).ToList();
         var groups = rows.Where(r => r.Order.HasValue).GroupBy(r => r.Order).ToList();
+        var priorByIdentity = priorGroups.ToLookup(g => Identity(g.First()));
+        var currentByIdentity = groups.ToLookup(g => Identity(g.First()));
 
         void Add(MsdsUnifiedMemory.Row row, MsdsUnifiedMemory.Row? old, bool missing = false)
         {
@@ -535,8 +544,8 @@ internal sealed class MsdsAnalysisReviewWindow : Window
         {
             var first = group.First();
             var identity = Identity(first);
-            var matches = priorGroups.Where(g => Identity(g.First()) == identity).ToList();
-            var old = matches.Count == 1 && groups.Count(g => Identity(g.First()) == identity) == 1 ? matches[0] : null;
+            var matches = priorByIdentity[identity];
+            var old = matches.Count() == 1 && currentByIdentity[identity].Count() == 1 ? matches.First() : null;
             string groupKey = "current:" + group.Key;
             bool collapsed = _collapsed.Contains(groupKey);
             int beforeCount = items.Count;
@@ -556,21 +565,17 @@ internal sealed class MsdsAnalysisReviewWindow : Window
             }
             if (isAllFilter)
             {
-                if (!_references.TryGetValue(first.CasNumber, out var refs))
-                {
-                    refs = ReadReferences(first.CasNumber);
-                    _references[first.CasNumber] = refs;
-                }
+                var refs = _comparison?.References.GetValueOrDefault(MsdsStoredAnalysisReader.CasKey(first.CasNumber));
                 foreach (var type in new[] { "인체", "사고", "제한", "중점", "잔류", "배출량" })
                 {
                     string label = $"    {type}";
-                    items.Add(new DisplayRow { Item = refs.TryGetValue(type, out var value) && !string.IsNullOrEmpty(value)
-                        ? $"{label}   {value}" : label });
+                    items.Add(new DisplayRow { Item = refs != null && refs.TryGetValue(type, out var entries)
+                        ? $"{label}   {string.Join(Environment.NewLine, entries)}" : label });
                 }
             }
         }
 
-        foreach (var group in priorGroups.Where(old => !groups.Any(g => Identity(g.First()) == Identity(old.First()))))
+        foreach (var group in priorGroups.Where(old => !currentByIdentity.Contains(Identity(old.First()))))
         {
             var first = group.First();
             string groupKey = "previous:" + group.Key;
@@ -602,13 +607,6 @@ internal sealed class MsdsAnalysisReviewWindow : Window
         "FAILED" => "교정 실패",
         _ => step.Status
     };
-    private void LoadRuleNames() {
-        try {
-            using var db=new SqliteConnection(DatabaseManager.GetConnectionString("msds")); db.Open();
-            using var cmd=db.CreateCommand(); cmd.CommandText="SELECT ai_learning_id,ai_learning_version,ai_learning_name FROM ai_learning_mstr";
-            using var reader=cmd.ExecuteReader(); while(reader.Read()) if(!reader.IsDBNull(2)&&!string.IsNullOrWhiteSpace(reader.GetString(2))) _ruleNames[(reader.GetString(0),Convert.ToInt32(reader.GetValue(1)))]=reader.GetString(2);
-        } catch(SqliteException) { /* Keep historical rule ID if name lookup is unavailable. */ }
-    }
     internal static string ExportCode(string code)
     {
         string safe = string.Concat(code.Where(c => char.IsLetterOrDigit(c) || c is '-' or '_'));

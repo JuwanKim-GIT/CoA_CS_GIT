@@ -79,11 +79,11 @@ internal sealed class StoredAnalysisItem : INotifyPropertyChanged
 
 public partial class MsdsStoredReviewWindow : Window
 {
-    private sealed record HistoryGroup(string Record, string Field, string Label)
+    internal sealed record HistoryGroup(string Record, string Field, string Label)
     {
         public override string ToString() => Label;
     }
-    private sealed record HistoryRow(HistoryGroup Group, string When, string User, string Operation, string Before, string After, bool Edited);
+    internal sealed record HistoryRow(HistoryGroup Group, string When, string User, string Operation, string Before, string After, bool Edited);
     private List<StoredAnalysisItem> _items = new();
     private List<MsdsUnifiedMemory.NaturalStep> _steps = new();
     private List<(string Record, string Field, HistoryRow Row)> _history = new();
@@ -103,18 +103,36 @@ public partial class MsdsStoredReviewWindow : Window
         Title = editMode ? "MSDS 분석결과 · 변경이력 (수정 모드)" : "MSDS 분석결과 · 변경이력";
     }
 
-    internal void SetData(string heading, List<StoredAnalysisItem> items,
-        List<MsdsUnifiedMemory.NaturalStep> steps, IReadOnlyList<MsdsAuditReader.Entry> events)
+    private string? _lastHeading;
+    private bool _loading;
+
+    internal void ShowLoading()
     {
-        if (Heading.Text != heading) AllFields.IsChecked = false;
+        if (_loading) return;
+        _loading = true;
+        Heading.Text = "분석결과를 불러오는 중입니다.";
+        Filter.IsEnabled = AllFields.IsEnabled = AnalysisGrid.IsEnabled = false;
+        AnalysisGrid.Visibility = Visibility.Hidden;
+        HistoryGrid.ItemsSource = null;
+        CorrectionGrid.ItemsSource = null;
+    }
+
+    internal void SetData(string heading, List<StoredAnalysisItem> items,
+        List<MsdsUnifiedMemory.NaturalStep> steps, List<(string Record, string Field, HistoryRow Row)> history)
+    {
         Heading.Text = heading;
         _items = items;
         _steps = steps;
-        _history = BuildHistory(items, events);
+        _history = history;
+        if (_lastHeading != heading) AllFields.IsChecked = false;
+        _lastHeading = heading;
+        _loading = false;
+        Filter.IsEnabled = AllFields.IsEnabled = AnalysisGrid.IsEnabled = true;
+        AnalysisGrid.Visibility = Visibility.Visible;
         ApplyFilter();
     }
 
-    private static List<(string Record, string Field, HistoryRow Row)> BuildHistory(
+    internal static List<(string Record, string Field, HistoryRow Row)> BuildHistory(
         List<StoredAnalysisItem> items, IReadOnlyList<MsdsAuditReader.Entry> events)
     {
         var result = new List<(string, string, HistoryRow)>();
@@ -159,7 +177,7 @@ public partial class MsdsStoredReviewWindow : Window
 
     private void ApplyFilter()
     {
-        if (AnalysisGrid == null) return;
+        if (AnalysisGrid == null || _loading) return;
         var selected = AnalysisGrid.SelectedItem as StoredAnalysisItem;
         var filtered = _items.Where(item => Filter.SelectedIndex switch
         {
@@ -198,14 +216,16 @@ public partial class MsdsStoredReviewWindow : Window
 
     private void RefreshDetails()
     {
-        if (HistoryGrid == null || CorrectionGrid == null) return;
+        if (HistoryGrid == null || CorrectionGrid == null || _loading) return;
         var selected = AnalysisGrid.SelectedItem as StoredAnalysisItem;
         if (selected?.IsGroupHeader == true) selected = null;
         CorrectionGrid.ItemsSource = selected == null
             ? new List<MsdsUnifiedMemory.NaturalStep>()
             : _steps.Where(step => ReferenceEquals(step.Target, selected.Source)).ToList();
-        var edited = _history.Where(entry => entry.Row.Edited).Select(entry => (entry.Record, entry.Field)).ToHashSet();
-        var rows = _history.Where(entry => AllFields.IsChecked == true
+        var edited = AllFields.IsChecked == true
+            ? _history.Where(entry => entry.Row.Edited).Select(entry => (entry.Record, entry.Field)).ToHashSet()
+            : null;
+        var rows = _history.Where(entry => edited != null
                 ? edited.Contains((entry.Record, entry.Field))
                 : selected != null && entry.Record == selected.Record && entry.Field == selected.Field)
             .Select(entry => entry.Row).ToList();
@@ -307,7 +327,7 @@ public partial class MsdsStoredReviewWindow : Window
         {
             string current = item.HasOverride ? item.RawModified : item.Source.FinalValue;
             string? value = await SearchValue(item, current);
-            if (value != null)
+            if (value != null && _editMode && !_loading && _items.Contains(item))
             {
                 item.SetOverride(value);
                 ApplyFieldValue?.Invoke(item, value);

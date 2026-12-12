@@ -33,6 +33,7 @@ namespace QCS
  {
   private MsdsStoredReviewWindow? _analysisReview;
   private bool _reviewRefreshPending;
+  private int _reviewVersion;
 
   private static string LedgerStatusSql(SqliteConnection db, SqliteTransaction? transaction = null)
   {
@@ -88,58 +89,71 @@ namespace QCS
    => e.Row.Header = e.Row.GetIndex() + 1;
 
   internal void CloseAnalysisReview() => _analysisReview?.Close();
-  private void QueueAnalysisReviewRefresh() {
-   if(_analysisReview==null||_reviewRefreshPending) return; _reviewRefreshPending=true;
-   Dispatcher.BeginInvoke(new Action(()=>{_reviewRefreshPending=false;RefreshAnalysisReview();}),System.Windows.Threading.DispatcherPriority.Background);
+  private void QueueAnalysisReviewRefresh()
+  {
+   if (_analysisReview == null || _reviewRefreshPending) return;
+   _reviewRefreshPending = true;
+   _reviewVersion++;
+   Dispatcher.BeginInvoke(new Action(() =>
+   {
+    _reviewRefreshPending = false;
+    RefreshAnalysisReview();
+   }), System.Windows.Threading.DispatcherPriority.Background);
   }
 
-  private void RefreshAnalysisReview()
+  private async void RefreshAnalysisReview()
   {
-   if (_analysisReview == null) return;
-   if (MasterGrid.SelectedItems.Count != 1 || MasterGrid.SelectedItem is not DataRowView master || !_detailId.HasValue)
+   var window = _analysisReview;
+   if (window == null) return;
+   int request = _reviewVersion;
+   if (MasterGrid.SelectedItems.Count != 1 || MasterGrid.SelectedItem is not DataRowView master ||
+       _detailId is not long id || !long.TryParse(Value(master, "msds_msds_id"), out long selectedId) || id != selectedId)
    {
-    _analysisReview.SetData("조회할 MSDS 한 건을 선택하세요.", new(), new(), Array.Empty<MsdsAuditReader.Entry>());
+    window.SetData("조회할 MSDS 한 건을 선택하세요.", new(), new(), new());
     return;
    }
+
+   bool Current() => request == _reviewVersion && ReferenceEquals(window, _analysisReview)
+    && _detailId == id && MasterGrid.SelectedItem is DataRowView selected && ReferenceEquals(selected.Row, master.Row);
    try
    {
-    using var db = OpenReadOnly();
-    long id = _detailId.Value;
-    var memory = MsdsStoredAnalysisReader.ReadStored(db, id, master.Row, _detailTable);
-    string code = Value(master, "msds_graco_code");
+    // Snapshot only the selected MSDS. Bound tables stay on the UI thread.
+    var header = master.Row.Table.Clone();
+    header.ImportRow(master.Row);
+    var details = _detailTable?.Copy();
+    string code = Value(master, "msds_graco_code"), type = Value(master, "msds_material_type");
     string revision = Value(master, "msds_revision_no");
-    using var priorQuery = db.CreateCommand();
-    priorQuery.CommandText = @"SELECT * FROM msds_mstr WHERE msds_msds_id<$id
-      AND msds_graco_code=$code AND msds_material_type=$type
-      AND COALESCE(msds_is_deleted,0)=0 ORDER BY msds_msds_id DESC LIMIT 1";
-    priorQuery.Parameters.AddWithValue("$id", id);
-    priorQuery.Parameters.AddWithValue("$code", code);
-    priorQuery.Parameters.AddWithValue("$type", Value(master, "msds_material_type"));
-    var priorMaster = new DataTable();
-    using (var reader = priorQuery.ExecuteReader()) priorMaster.Load(reader);
-    MsdsUnifiedMemory? prior = null;
-    if (priorMaster.Rows.Count > 0)
+    string heading = $"Graco Code  {code}    ·    MSDS 개정번호  {revision}    ·    {Value(master, "msds_product_name")}";
+    window.ShowLoading();
+    var result = await System.Threading.Tasks.Task.Run(() =>
     {
-     long priorId = Convert.ToInt64(priorMaster.Rows[0]["msds_msds_id"]);
-     var priorDetails = ReadTable(db, "SELECT * FROM msds_comp_dtl WHERE msds_comp_parent_msds_id=$id ORDER BY msds_comp_sort_order", priorId);
-     prior = MsdsStoredAnalysisReader.ReadStored(db, priorId, priorMaster.Rows[0], priorDetails, includeHistory: false);
-    }
-    var items = memory.Rows.Select(row =>
-    {
-     bool component = row.Order.HasValue;
-     string label = component ? $"{row.IngredientName} (CAS {row.CasNumber}) · {row.FieldName}" : row.FieldName;
-     var candidates = prior?.Rows.Where(old => old.FieldCode == row.FieldCode && old.Order.HasValue == component &&
-      (!component || (old.CasNumber == row.CasNumber && old.IngredientName == row.IngredientName))).ToArray();
-     bool differs = candidates != null && (candidates.Length == 0 ||
-      (candidates.Length == 1 && candidates[0].FinalValue != row.FinalValue));
-     return new StoredAnalysisItem(row, row.AuditRecord, row.DbField, label, differs);
-    }).ToList();
-    _analysisReview.SetData($"Graco Code  {code}    ·    MSDS 개정번호  {revision}    ·    {Value(master, "msds_product_name")}",
-     items, memory.NaturalHistory, MsdsAuditReader.Read(db, id));
+     var timer = Stopwatch.StartNew();
+     using var db = OpenReadOnly();
+     var memory = MsdsStoredAnalysisReader.ReadStored(db, id, header.Rows[0], details);
+     long currentMs = timer.ElapsedMilliseconds;
+     var prior = MsdsStoredAnalysisReader.ReadPrior(db, type, code, id);
+     static (string, bool, string, string) Key(MsdsUnifiedMemory.Row row) =>
+      row.Order.HasValue ? (row.FieldCode, true, row.CasNumber, row.IngredientName) : (row.FieldCode, false, "", "");
+     var previous = prior?.Rows.ToLookup(Key);
+     var items = memory.Rows.Select(row =>
+     {
+      string label = row.Order.HasValue ? $"{row.IngredientName} (CAS {row.CasNumber}) · {row.FieldName}" : row.FieldName;
+      var matches = previous?[Key(row)];
+      bool differs = matches != null && (!matches.Any() ||
+       (matches.Count() == 1 && matches.First().FinalValue != row.FinalValue));
+      return new StoredAnalysisItem(row, row.AuditRecord, row.DbField, label, differs);
+     }).ToList();
+     long compareMs = timer.ElapsedMilliseconds;
+     var history = MsdsStoredReviewWindow.BuildHistory(items, MsdsAuditReader.Read(db, id));
+     Debug.WriteLine($"[MSDS 관리 분석결과] 교정 {currentMs}ms, 직전 자료 비교 {compareMs - currentMs}ms, 변경이력 {timer.ElapsedMilliseconds - compareMs}ms");
+     return (items, memory.NaturalHistory, history);
+    });
+    if (Current()) window.SetData(heading, result.items, result.NaturalHistory, result.history);
    }
    catch (Exception ex)
    {
-    _analysisReview.SetData("분석결과 조회 실패: " + ex.Message, new(), new(), Array.Empty<MsdsAuditReader.Entry>());
+    if (!Current()) return;
+    window.SetData("분석결과 조회 실패: " + ex.Message, new(), new(), new());
     PublishStatus("분석결과 조회 실패: " + ex.Message);
    }
   }
@@ -149,7 +163,7 @@ namespace QCS
    if (_analysisReview != null)
    {
     _analysisReview.SetEditMode(_editing && !_readOnly);
-    RefreshAnalysisReview();
+    QueueAnalysisReviewRefresh();
     if (_analysisReview.WindowState == WindowState.Minimized) _analysisReview.WindowState = WindowState.Normal;
     _analysisReview.Activate();
     return;
@@ -164,9 +178,10 @@ namespace QCS
    window.ApplyFieldValue = ApplyStoredReviewEdit;
    window.SearchValue = SearchStoredReviewValueAsync;
    _analysisReview = window;
-   window.Closed += (_, _) => _analysisReview = null;
-   RefreshAnalysisReview();
+   window.Closed += (_, _) => { _analysisReview = null; _reviewVersion++; };
+   window.ShowLoading();
    window.Show();
+   QueueAnalysisReviewRefresh();
   }
 
   private void ApplyStoredReviewEdit(StoredAnalysisItem item, string value)

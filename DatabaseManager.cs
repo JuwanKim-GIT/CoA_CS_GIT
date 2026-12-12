@@ -363,6 +363,7 @@ namespace QCS
                 return;
 
             var (tableName, _) = DetectTableFromHeaders(cleanedHeaders);
+            int itemPartColumn = PrepareItemImport(tableName, cleanedHeaders, allRows);
 
             using (var conn = new SqliteConnection(GetConnectionString(ModuleForTable(tableName))))
             {
@@ -371,6 +372,7 @@ namespace QCS
                 {
                     foreach (var fields in allRows)
                     {
+                        ResolveExistingItemCode(conn, transaction, cleanedHeaders, fields, itemPartColumn);
                         ExecuteInsertOrReplace(conn, transaction, tableName, cleanedHeaders, fields);
                     }
                     QcsAuditLog.RecordCompletedChange(transaction, actor, MainWindow.AuditProgram("Data Import"),
@@ -442,6 +444,7 @@ namespace QCS
             if (allRows.Count == 0)
                 return;
 
+            int itemPartColumn = PrepareItemImport(tableName, cleanedHeaders, allRows);
             using (var conn = new SqliteConnection(GetConnectionString(ModuleForTable(tableName))))
             {
                 conn.Open();
@@ -449,6 +452,7 @@ namespace QCS
                 {
                     foreach (var fields in allRows)
                     {
+                        ResolveExistingItemCode(conn, transaction, cleanedHeaders, fields, itemPartColumn);
                         ExecuteInsertOrReplace(conn, transaction, tableName, cleanedHeaders, fields);
                     }
                     QcsAuditLog.RecordCompletedChange(transaction, actor, MainWindow.AuditProgram("Data Import"),
@@ -456,6 +460,77 @@ namespace QCS
                     transaction.Commit();
                 }
             }
+        }
+
+        private static int PrepareItemImport(string tableName, string[] headers, List<string[]> rows)
+        {
+            if (tableName != "pt2_mstr")
+                return -1;
+
+            int domain = Array.FindIndex(headers, h => h.Equals("pt2_domain", StringComparison.OrdinalIgnoreCase));
+            int part = Array.FindIndex(headers, h => h.Equals("pt2_part", StringComparison.OrdinalIgnoreCase));
+            var valueColumns = Enumerable.Range(0, headers.Length)
+                .Where(i => i != domain && i != part && !string.IsNullOrWhiteSpace(headers[i]))
+                .ToArray();
+
+            var groups = new Dictionary<(string Domain, string Part), List<(string Code, string[] Fields)>>();
+            foreach (var row in rows)
+            {
+                if (row.Length <= Math.Max(domain, part) ||
+                    string.IsNullOrWhiteSpace(row[domain]) || string.IsNullOrWhiteSpace(row[part]))
+                    throw new InvalidOperationException("Item 가져오기에는 도메인과 품목코드가 필요합니다.");
+
+                string original = row[part];
+                if (original.All(char.IsAsciiDigit))
+                    row[part] = original.TrimStart('0').PadLeft(1, '0');
+                var key = (row[domain], row[part]);
+                if (!groups.TryGetValue(key, out var group))
+                    groups[key] = group = new();
+                group.Add((original, row));
+            }
+
+            foreach (var (key, group) in groups)
+            {
+                var first = group[0];
+                if (!group.Any(row => row.Code != first.Code))
+                    continue;
+                if (group.Any(row => valueColumns.Any(i =>
+                    row.Fields.ElementAtOrDefault(i) != first.Fields.ElementAtOrDefault(i))))
+                    throw new InvalidOperationException(
+                        $"품목 {key.Domain}/{key.Part}의 서로 다른 코드 표기에 입력값이 다릅니다. 한 행으로 정리한 후 다시 가져오세요.");
+            }
+            return part;
+        }
+
+        private static void ResolveExistingItemCode(
+            SqliteConnection connection, SqliteTransaction transaction, string[] headers, string[] fields, int part)
+        {
+            if (part < 0 || !fields[part].All(char.IsAsciiDigit))
+                return;
+
+            int domain = Array.FindIndex(headers, h => h.Equals("pt2_domain", StringComparison.OrdinalIgnoreCase));
+            string code = fields[part];
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """
+                SELECT pt2_part FROM pt2_mstr
+                WHERE pt2_domain = @domain AND LTRIM(pt2_part, '0') = @trimmed
+                  AND pt2_part <> '' AND pt2_part NOT GLOB '*[^0-9]*'
+                ORDER BY pt2_part = @code DESC
+                LIMIT 2
+                """;
+            command.Parameters.AddWithValue("@domain", fields[domain]);
+            command.Parameters.AddWithValue("@trimmed", code == "0" ? "" : code);
+            command.Parameters.AddWithValue("@code", code);
+            using var reader = command.ExecuteReader();
+            if (!reader.Read())
+                return;
+
+            string existing = reader.GetString(0);
+            if (existing != code && reader.Read())
+                throw new InvalidOperationException(
+                    $"품목 {fields[domain]}/{code}에 해당하는 기존 코드가 여러 개입니다. 품목코드를 확인한 후 다시 가져오세요.");
+            fields[part] = existing;
         }
 
         private static (string tableName, string[] requiredKeys) DetectTableFromHeaders(string[] headers)

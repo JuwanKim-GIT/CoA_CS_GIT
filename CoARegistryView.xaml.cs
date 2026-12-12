@@ -292,20 +292,16 @@ namespace QCS
                     msgVal = "Wrong QTY";
                 }
 
-                // 앞자리 0을 제거한 청정 품목코드 생성
-                string itemCode = (inputItem.BaseItemCode ?? "").Trim();
-                string cleanItemCode = itemCode.TrimStart('0');
+                // 입력 그리드는 그대로 두고 조회·미리보기·저장·발행에 같은 품목코드를 사용한다.
+                string cleanItemCode = NormalizeItemCode(inputItem.BaseItemCode);
 
                 // [단계 2] pt2_mstr 대조 진행
                 if (statusVal == "O" && !string.IsNullOrEmpty(cleanItemCode))
                 {
                     {
                         var conn = validationConn;
-                        string query = "SELECT pt2_desc1, pt2_desc2, pt2_shelf, pt2_conv1, pt2_color_code FROM pt2_mstr WHERE LTRIM(pt2_part, '0') = @ItemCode LIMIT 1;";
-
-                        using (var cmd = new SqliteCommand(query, conn))
+                        using (var cmd = ItemLookup(conn, cleanItemCode))
                         {
-                            cmd.Parameters.AddWithValue("@ItemCode", cleanItemCode);
                             using (var reader = cmd.ExecuteReader())
                             {
                                 if (reader.Read())
@@ -508,10 +504,7 @@ namespace QCS
                         // [단계 4-2] 파이썬 엔진 품질 연동 스펙 검증 (Wrong FINI 시리즈 완벽 보정)
                         if (statusVal == "O")
                         {
-                            // 1. 알파벳과 숫자만 남기고 특수문자 제거
-                            string actualQmirItem = System.Text.RegularExpressions.Regex.Replace(rawQmirItem, @"[^a-zA-Z0-9]", "");
-                            // 2. 왼쪽의 '0'을 완벽하게 제거
-                            string cleanQmirItem = actualQmirItem.TrimStart('0');
+                            string cleanQmirItem = NormalizeItemCode(rawQmirItem);
 
                             bool isQmirPtValid = false;
                             string mfgPartVal = "";
@@ -520,10 +513,8 @@ namespace QCS
                             {
                                 {
                                     var conn = validationConn;
-                                    string finiQuery = "SELECT pt2_mfg_part FROM pt2_mstr WHERE LTRIM(pt2_part, '0') = @QmirItem LIMIT 1;";
-                                    using (var finiCmd = new SqliteCommand(finiQuery, conn))
+                                    using (var finiCmd = ItemLookup(conn, cleanQmirItem))
                                     {
-                                        finiCmd.Parameters.AddWithValue("@QmirItem", cleanQmirItem);
                                         using (var finiReader = finiCmd.ExecuteReader())
                                         {
                                             if (finiReader.Read())
@@ -587,7 +578,7 @@ namespace QCS
                 {
                     Valid = statusVal,
                     ErrorMsg = msgVal,
-                    BaseItemCode = inputItem.BaseItemCode ?? "",
+                    BaseItemCode = cleanItemCode,
                     Desc = finalDesc,
                     BatchNumber = inputItem.BatchNumber ?? "",
                     ChsCode = inputItem.ChsCode ?? "",
@@ -741,6 +732,32 @@ namespace QCS
                     System.Diagnostics.Debug.WriteLine($"3층 상세 조회 에러 ({perf.ElapsedMilliseconds}ms): {ex}");
                 }
             }
+        }
+
+        internal static string NormalizeItemCode(string? input)
+        {
+            string code = input?.Trim() ?? "";
+            return code.Length != 0 && code.All(char.IsAsciiDigit)
+                ? code.TrimStart('0').PadLeft(1, '0') : code;
+        }
+
+        private static SqliteCommand ItemLookup(SqliteConnection connection, string code)
+        {
+            // 숫자만 기존 18자리 표기도 허용한다. 두 표기가 공존하면 표준 코드를 우선한다.
+            const string select = "SELECT pt2_desc1, pt2_desc2, pt2_shelf, pt2_conv1, pt2_color_code, pt2_mfg_part FROM pt2_mstr ";
+            var cmd = connection.CreateCommand();
+            cmd.Parameters.AddWithValue("@code", code);
+            if (code.Length != 0 && code.All(char.IsAsciiDigit))
+            {
+                cmd.CommandText = select + "WHERE LTRIM(pt2_part, '0') = @digits AND pt2_part <> '' " +
+                    "ORDER BY pt2_part = @code DESC LIMIT 1";
+                cmd.Parameters.AddWithValue("@digits", code == "0" ? "" : code);
+            }
+            else
+            {
+                cmd.CommandText = select + "WHERE pt2_part = @code LIMIT 1";
+            }
+            return cmd;
         }
 
         private static bool _pt2LtrimIndexChecked;
@@ -947,7 +964,7 @@ namespace QCS
                     // ===================================================================
                     // [4단계] 엑셀 템플릿 데이터 칼매핑 및 파일 저장
                     // ===================================================================
-                    string rawItemCode = "";
+                    string issuedItemCode = "";
                     string combinedDesc = "";
                     string batchStr = "";
                     string colorRaw = "";
@@ -959,7 +976,7 @@ namespace QCS
 
                     if (rowData is PreviewItem pi)
                     {
-                        rawItemCode = pi.BaseItemCode ?? "";
+                        issuedItemCode = pi.BaseItemCode ?? "";
                         combinedDesc = pi.Desc ?? "";
                         batchStr = pi.BatchNumber ?? "";
                         colorRaw = pi.ColorCode ?? "";
@@ -1023,7 +1040,9 @@ namespace QCS
                         ((Excel.Range)ws.Range("D13")).Value = "";
                     }
 
-                    ((Excel.Range)ws.Range("D5")).Value = rawItemCode;
+                    var itemCell = (Excel.Range)ws.Range("D5");
+                    itemCell.NumberFormat = "@";
+                    itemCell.Value = issuedItemCode;
                     ((Excel.Range)ws.Range("D6")).Value = combinedDesc;
                     ((Excel.Range)ws.Range("D8")).Value = batchStr;
                     ((Excel.Range)ws.Range("D9")).Value = formattedMfDate;
@@ -1176,7 +1195,7 @@ namespace QCS
                                     if (statusVal != "O") continue;
                                     detLineSeq++; // 1부터 시작하는 라인 순번 (coad_line)
 
-                                    string rawItemCode = dynamicRow.BaseItemCode ?? "";
+                                    string issuedItemCode = dynamicRow.BaseItemCode ?? "";
                                     string combinedDesc = dynamicRow.Desc ?? "";
                                     string batchStr = dynamicRow.BatchNumber ?? "";
                                     string colorRaw = dynamicRow.ColorCode ?? "";
@@ -1200,7 +1219,7 @@ namespace QCS
                                     {
                                         detCmd.Parameters.AddWithValue("@CoadNo", coaMasterNo); // 마스터키와 매싱
                                         detCmd.Parameters.AddWithValue("@CoadLine", detLineSeq);
-                                        detCmd.Parameters.AddWithValue("@CoadPart", rawItemCode);
+                                        detCmd.Parameters.AddWithValue("@CoadPart", issuedItemCode);
                                         detCmd.Parameters.AddWithValue("@CoadDesc1", combinedDesc);
                                         detCmd.Parameters.AddWithValue("@CoadBatch", batchStr);
                                         detCmd.Parameters.AddWithValue("@CoadColorCode", colorRaw);

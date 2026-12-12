@@ -154,33 +154,21 @@ namespace QCS
             }
         }
 
-        internal static Dictionary<string, List<string>> ReadCasReferences(string casNumber)
+        private static Dictionary<string, List<string>> ReadCasReferences(string casNumber)
         {
-            if (string.IsNullOrWhiteSpace(casNumber)) return new Dictionary<string, List<string>>(StringComparer.Ordinal);
-                var path = DatabaseManager.GetDbPath("reference");
-                var builder = new SqliteConnectionStringBuilder
-                {
-                    DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false
-                };
-                using var conn = new SqliteConnection(builder.ToString());
-                conn.Open();
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = @"SELECT casref_type, casref_value FROM casref_mstr
-                    WHERE REPLACE(TRIM(casref_cas_no), ' ', '') = $cas
-                    AND casref_type IN ('인체','사고','제한','중점','잔류','배출량')
-                    ORDER BY casref_id";
-                cmd.Parameters.AddWithValue("$cas", casNumber.Trim().Replace(" ", ""));
-                var found = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-                using var reader = cmd.ExecuteReader();
-                while (reader.Read())
-                {
-                    string type = reader.IsDBNull(0) ? "" : reader.GetString(0);
-                    string value = reader.IsDBNull(1) ? "" : reader.GetString(1);
-                    if (string.IsNullOrWhiteSpace(value)) continue;
-                    if (!found.TryGetValue(type, out var entries)) found[type] = entries = new List<string>();
-                    if (!entries.Contains(value)) entries.Add(value);
-                }
-            return found;
+            var key = MsdsStoredAnalysisReader.CasKey(casNumber);
+            return ReadCasReferences(new[] { key }).GetValueOrDefault(key) ?? new();
+        }
+
+        private static Dictionary<string, Dictionary<string, List<string>>> ReadCasReferences(string[] numbers)
+        {
+            if (numbers.Length == 0) return new();
+            using var db = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = DatabaseManager.GetDbPath("reference"), Mode = SqliteOpenMode.ReadOnly, Pooling = false
+            }.ToString());
+            db.Open();
+            return MsdsStoredAnalysisReader.ReadReferences(db, numbers);
         }
 
         private void IngredientsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1953,8 +1941,9 @@ namespace QCS
 
         private MsdsAnalysisReviewWindow? _analysisReview;
         private bool _reviewRefreshPending;
-        private string? _priorReviewCacheKey;
-        private MsdsUnifiedMemory? _priorReviewCacheValue;
+        private int _reviewVersion;
+        private (PdfItem Item, string Type, string Code, string CasNumbers) _reviewKey;
+        private Task<MsdsAnalysisReviewWindow.Comparison>? _reviewLookup;
         internal void CloseAnalysisReview()
         {
             _analysisReview?.Close();
@@ -1964,58 +1953,83 @@ namespace QCS
         {
             if (_analysisReview == null || _reviewRefreshPending) return;
             _reviewRefreshPending = true;
+            _reviewVersion++;
             Dispatcher.BeginInvoke(new Action(() => { _reviewRefreshPending=false; RefreshAnalysisReview(); }), System.Windows.Threading.DispatcherPriority.Background);
         }
-        private void RefreshAnalysisReview()
+        private async void RefreshAnalysisReview()
         {
-            if (_analysisReview == null) return;
-            var item=_displayedItem;
-            if (_isAnalyzing || item?.Parsed == null) { _analysisReview.SetComparison(null, null); _analysisReview.SetData(null,notice:_isAnalyzing?"분석 진행 중입니다.":"분석 완료된 PDF를 선택하세요."); return; }
-            var snapshot=item.Unified.CopyForReview();
-            foreach(var field in CaptureFields()) snapshot.SaveBasic(field.Key,field.Value);
-            UpdateUnifiedIngredients(snapshot,item.GracoCode,CaptureIngredients());
-            string cacheKey = $"{item.MaterialType}|{item.GracoCode}|{item.FileName}";
-            MsdsUnifiedMemory? prior;
-            if (string.Equals(_priorReviewCacheKey, cacheKey, StringComparison.Ordinal))
+            var window = _analysisReview;
+            if (window == null) return;
+            int request = ++_reviewVersion;
+            var item = _displayedItem;
+            if (_isAnalyzing || item?.Parsed == null)
             {
-                prior = _priorReviewCacheValue;
+                window.SetComparison(null, null);
+                window.SetData(null, notice: _isAnalyzing ? "분석 진행 중입니다." : "분석 완료된 PDF를 선택하세요.");
+                return;
             }
-            else
+
+            bool Current() => request == _reviewVersion && ReferenceEquals(window, _analysisReview)
+                && ReferenceEquals(item, _displayedItem) && !_isAnalyzing;
+            try
             {
-                try
+                // Read WPF controls only on the dispatcher. Edits may arrive while the lookup is in flight.
+                var snapshot = item.Unified.CopyForReview();
+                foreach (var field in CaptureFields()) snapshot.SaveBasic(field.Key, field.Value);
+                string code = item.GracoCode, type = item.MaterialType;
+                UpdateUnifiedIngredients(snapshot, code, CaptureIngredients());
+                var numbers = snapshot.Rows.Where(r => r.Order.HasValue)
+                    .Select(r => MsdsStoredAnalysisReader.CasKey(r.CasNumber))
+                    .Where(n => n.Length != 0).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToArray();
+                var key = (item, type, code, string.Join("\u001f", numbers));
+                if (_reviewLookup == null || _reviewKey != key)
                 {
-                    prior = ReadPriorReview(item);
-                    _priorReviewCacheKey = cacheKey;
-                    _priorReviewCacheValue = prior;
+                    _reviewKey = key;
+                    window.SetComparison(item, null);
+                    window.ShowLoading();
+                    _reviewLookup = Task.Run(() => ReadReviewComparison(type, code, numbers));
                 }
-                catch (Exception ex) { _analysisReview.SetData(null,notice:"직전 MSDS 조회 실패: " + ex.Message); return; }
+
+                var comparison = await _reviewLookup;
+                if (!Current()) return;
+                window.SetComparison(item, comparison);
+                window.ApplyDraft = edits => ApplyReviewDraft(item, edits);
+                window.SearchValue = (row, value) => SearchReviewValueAsync(item, row, value);
+                window.SetData(snapshot, code + " / " + item.FileName, materialType: type,
+                    analysisTime: item.AnalysisFinished?.ToString("yyyy-MM-dd HH:mm:ss") ?? "", gracoCode: code);
             }
-            _analysisReview.SetComparison(item, prior);
-            _analysisReview.ApplyDraft = edits => ApplyReviewDraft(item, edits);
-            _analysisReview.SearchValue = (row, value) => SearchReviewValueAsync(item, row, value);
-            _analysisReview.SetData(snapshot,item.GracoCode+" / "+item.FileName,materialType:item.MaterialType,analysisTime:item.AnalysisFinished?.ToString("yyyy-MM-dd HH:mm:ss")??"",gracoCode:item.GracoCode);
+            catch (Exception ex)
+            {
+                if (!Current()) return;
+                _reviewLookup = null;
+                window.SetComparison(item, null);
+                window.SetData(null, notice: "분석결과 조회 실패: " + ex.Message);
+            }
         }
-        private static MsdsUnifiedMemory? ReadPriorReview(PdfItem item)
+
+        private static MsdsAnalysisReviewWindow.Comparison ReadReviewComparison(string type, string code, string[] numbers)
         {
-            using var db = DatabaseManager.OpenConnection("msds");
-            using var master = db.CreateCommand();
-            master.CommandText = """
-                SELECT * FROM msds_mstr WHERE msds_material_type=$type AND msds_graco_code=$code
-                  AND msds_is_latest='Y' AND COALESCE(msds_is_deleted,0)=0
-                ORDER BY msds_msds_id DESC LIMIT 1
-                """;
-            master.Parameters.AddWithValue("$type", item.MaterialType);
-            master.Parameters.AddWithValue("$code", item.GracoCode);
-            var header = new System.Data.DataTable();
-            using (var reader = master.ExecuteReader()) header.Load(reader);
-            if (header.Rows.Count == 0) return null;
-            long id = Convert.ToInt64(header.Rows[0]["msds_msds_id"]);
-            using var detail = db.CreateCommand();
-            detail.CommandText = "SELECT * FROM msds_comp_dtl WHERE msds_comp_parent_msds_id=$id ORDER BY msds_comp_sort_order";
-            detail.Parameters.AddWithValue("$id", id);
-            var details = new System.Data.DataTable();
-            using (var reader = detail.ExecuteReader()) details.Load(reader);
-            return MsdsStoredAnalysisReader.ReadStored(db, id, header.Rows[0], details, includeHistory: false);
+            // The previous MSDS and rule names belong to the same module. Do not attach the other five DBs.
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            var (prior, names) = DatabaseManager.ExecuteWithRetry(() =>
+            {
+                var settings = new SqliteConnectionStringBuilder(DatabaseManager.GetConnectionString("msds"))
+                    { Mode = SqliteOpenMode.ReadOnly };
+                using var db = new SqliteConnection(settings.ToString());
+                db.Open();
+                return (MsdsStoredAnalysisReader.ReadPrior(db, type, code), MsdsStoredAnalysisReader.ReadRuleNames(db));
+            });
+            long msdsMs = timer.ElapsedMilliseconds;
+            Dictionary<string, Dictionary<string, List<string>>> references;
+            string warning = "";
+            try { references = ReadCasReferences(numbers); }
+            catch (SqliteException ex)
+            {
+                references = new();
+                warning = "참조자료 조회 실패: " + ex.Message;
+            }
+            System.Diagnostics.Debug.WriteLine($"[MSDS 등록 분석결과] 직전 자료·지침 {msdsMs}ms, CAS {numbers.Length}건 {timer.ElapsedMilliseconds - msdsMs}ms");
+            return new(prior, names, references, warning);
         }
 
         private bool ApplyReviewDraft(PdfItem item, IReadOnlyList<(MsdsUnifiedMemory.Row Row, string Value)> edits)
@@ -2099,12 +2113,32 @@ namespace QCS
 
         private void ExportAnalysis_Click(object sender, RoutedEventArgs e)
         {
-            if (_analysisReview != null) { RefreshAnalysisReview(); if(_analysisReview.WindowState==WindowState.Minimized) _analysisReview.WindowState=WindowState.Normal; _analysisReview.Activate(); return; }
+            if (_analysisReview != null)
+            {
+                if (_analysisReview.WindowState == WindowState.Minimized) _analysisReview.WindowState = WindowState.Normal;
+                _analysisReview.Activate();
+                // A second explicit request can retry a failed reference lookup.
+                if (_reviewLookup is { IsCompletedSuccessfully: true } && _reviewLookup.Result.ReferenceWarning.Length > 0)
+                    _reviewLookup = null;
+                QueueAnalysisReviewRefresh();
+                return;
+            }
             if (_isAnalyzing || _displayedItem?.Parsed == null) { PublishStatus("분석 완료된 PDF를 선택하세요."); return; }
-            var window=new MsdsAnalysisReviewWindow(new MsdsUnifiedMemory(),"",null,ExportReviewAnalysis) { Owner=Window.GetWindow(this) };
-            _analysisReview=window; window.BeforeExport=RefreshAnalysisReview;
-            window.SaveCurrent = () => SaveCurrentButton.IsEnabled && SaveDisplayed(); window.Closed+=(_,_)=>{if(ReferenceEquals(_analysisReview,window)) _analysisReview=null;};
-            RefreshAnalysisReview(); window.Show();
+            var window = new MsdsAnalysisReviewWindow(ExportReviewAnalysis)
+                { Owner = Window.GetWindow(this) };
+            _analysisReview = window;
+            window.BeforeExport = RefreshAnalysisReview;
+            window.SaveCurrent = () => SaveCurrentButton.IsEnabled && SaveDisplayed();
+            window.Closed += (_, _) =>
+            {
+                if (!ReferenceEquals(_analysisReview, window)) return;
+                _analysisReview = null;
+                _reviewVersion++;
+                _reviewLookup = null;
+                _reviewKey = default;
+            };
+            window.Show();
+            QueueAnalysisReviewRefresh();
         }
 
         private void ExportReviewAnalysis(bool all, bool jsonOutput)

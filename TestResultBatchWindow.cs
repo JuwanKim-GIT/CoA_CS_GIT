@@ -275,22 +275,28 @@ namespace QCS
         private static bool EqualValue(string name, object? before, string? after)
         {
             if (name == "part") return NormalizePart(Convert.ToString(before)) == NormalizePart(after);
-            if (new[] { "First Value", "Last Value", "Lower Limit", "Upper Limit" }.Contains(name))
+            if (name is "First Value" or "Last Value" or "Lower Limit" or "Upper Limit")
             {
-                return double.TryParse(Convert.ToString(before), NumberStyles.Float, CultureInfo.InvariantCulture, out var a)
-                    && double.TryParse(after, NumberStyles.Float, CultureInfo.InvariantCulture, out var b) && a == b;
+                return TryParseTestValue(Convert.ToString(before, CultureInfo.InvariantCulture), out var a)
+                    && TryParseTestValue(after, out var b) && a.Equals(b);
             }
             return string.Equals(Convert.ToString(before) ?? "", after ?? "", StringComparison.Ordinal);
         }
-        private static bool TryNumber(string text, out double value)
+        private static bool TryParseTestValue(string? text, out object value)
         {
-            return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)
-                || double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value);
-        }
-        private static double ParseNumber(string s)
-        {
-            if (TryNumber(s,out var d)) return d;
-            throw new FormatException("숫자 형식 오류: " + s);
+            // Keep the literal "?" distinct from both SQL NULL and numeric zero.
+            value = DBNull.Value;
+            if (string.IsNullOrWhiteSpace(text)) return true;
+            if (text == "?")
+            {
+                value = text;
+                return true;
+            }
+            if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+                && !double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out number))
+                return false;
+            value = number;
+            return true;
         }
         private static string Key(DataRow row) => Convert.ToString(row["batch no"]) + "\u001f" + Convert.ToString(row["no"]);
         private static bool ExistsInDatabase(SqliteConnection conn, SqliteTransaction tx, DataRow row)
@@ -326,6 +332,7 @@ namespace QCS
                 {
                     conn.Open();
                     using var tx = conn.BeginTransaction();
+                    var actor = QcsAuditLog.RequireActor(this);
                     bool hasArchiveTable = ArchiveTableExists(conn, tx);
                     foreach (var group in groups)
                     {
@@ -337,7 +344,7 @@ namespace QCS
                             else if (string.IsNullOrWhiteSpace(Convert.ToString(r["no"]))) error = "No 필수";
                             else if (string.IsNullOrWhiteSpace(Convert.ToString(r["part"]))) error = "part 필수";
                             else foreach (int i in new[]{3,4,5,6})
-                                if (!string.IsNullOrWhiteSpace(Convert.ToString(r[i])) && !TryNumber(Convert.ToString(r[i]) ?? "",out _)) { error = Names[i] + " 숫자 오류"; break; }
+                                if (!TryParseTestValue(Convert.ToString(r[i]), out _)) { error = Names[i] + " 숫자 오류"; break; }
                             if (error.Length == 0 && hasArchiveTable && ExistsInArchive(conn, tx, r))
                                 error = "Archive에 이미 존재하는 Batch/No";
                             if (error.Length == 0 && (overwriteMf.IsChecked == true || !ExistsInDatabase(conn, tx, r)))
@@ -369,43 +376,7 @@ namespace QCS
                                 var groupDone = new List<(DataRow row,string status)>();
                                 foreach (var r in group)
                                 {
-                                    using var check = new SqliteCommand("SELECT qmir_charac,qmir_first_value,qmir_last_value,qmir_ltol,qmir_utol,qmir_uom,qmir_part,qmir_mf_date FROM qmir_det WHERE qmir_batch=@b AND qmir_no=@n",conn,tx);
-                                    check.Parameters.AddWithValue("@b",r["batch no"]); check.Parameters.AddWithValue("@n",r["no"]);
-                                    bool exists; bool changed = false;
-                                    using (var reader = check.ExecuteReader())
-                                    {
-                                        exists = reader.Read();
-                                        if (exists) for (int i=2;i<Names.Length;i++)
-                                        {
-                                            var before = reader.GetValue(i-2);
-                                            if (i==9 && overwriteMf.IsChecked!=true) continue;
-                                            if (!EqualValue(Names[i],before,Convert.ToString(r[i]))) { changed=true; break; }
-                                        }
-                                    }
-                                    string status = !exists ? "신규" : changed ? "수정" : "변경 없음";
-                                    if (true) // Explicit DB save always refreshes upd_date, even without other changes.
-                                    {
-                                        var sql = exists
-                                            ? "UPDATE qmir_det SET " + string.Join(",",DbNames.Skip(2).Where(n=>overwriteMf.IsChecked==true || n!="qmir_mf_date").Select(n=>n+"=@v"+Array.IndexOf(DbNames,n))) + ",qmir_upd_date=@today WHERE qmir_batch=@v0 AND qmir_no=@v1"
-                                            : "INSERT INTO qmir_det ("+string.Join(",",DbNames)+",qmir_reg_date,qmir_upd_date) VALUES ("+string.Join(",",Enumerable.Range(0,10).Select(i=>"@v"+i))+",@today,@today)";
-                                        using var cmd = new SqliteCommand(sql,conn,tx);
-                                        cmd.Parameters.AddWithValue("@today", DateTime.Today.ToString("yy/MM/dd"));
-                                        for (int i=0;i<10;i++)
-                                        {
-                                            object val = r[i];
-                                            if (i>=3 && i<=6) val = string.IsNullOrWhiteSpace(Convert.ToString(r[i])) ? DBNull.Value : (object)ParseNumber(Convert.ToString(r[i])!);
-                                            if (i==8 && exists)
-                                            {
-                                                // Preserve existing zero padding for semantically equal part numbers.
-                                                using var oldPart = new SqliteCommand("SELECT qmir_part FROM qmir_det WHERE qmir_batch=@b AND qmir_no=@n",conn,tx);
-                                                oldPart.Parameters.AddWithValue("@b",r[0]); oldPart.Parameters.AddWithValue("@n",r[1]);
-                                                var existingPart = Convert.ToString(oldPart.ExecuteScalar());
-                                                if (NormalizePart(existingPart) == NormalizePart(Convert.ToString(val))) val = existingPart ?? "";
-                                            }
-                                            cmd.Parameters.AddWithValue("@v"+i,val);
-                                        }
-                                        cmd.ExecuteNonQuery();
-                                    }
+                                    string status = SaveRow(conn, tx, r, overwriteMf.IsChecked == true, actor.WindowsId);
                                     groupDone.Add((r,status));
                                 }
                                 tx.Release("test_result_batch");
@@ -419,8 +390,10 @@ namespace QCS
                             }
                         }
                     }
-                    QcsAuditLog.RecordChange(this, tx, "TestResult 관리", "TEST_BULK_SAVE", "qmir_det", completed.Count,
-                        new { rows = completed.Select(item => new { batch = item.row["batch no"], number = item.row["no"], item.status }).ToArray() });
+                    if (completed.Count > 0)
+                        QcsAuditLog.RecordCompletedChange(tx, actor, MainWindow.AuditProgram("TestResult 관리"),
+                            "TEST_BULK_SAVE", "qmir_det", completed.Count,
+                            new { rows = completed.Select(item => new { batch = item.row["batch no"], number = item.row["no"], item.status }).ToArray() });
                     tx.Commit();
                 }
                 foreach (var item in completed)
@@ -441,6 +414,64 @@ namespace QCS
                 UpdateSummary(); inputGrid.Items.Refresh();
             }
             catch (Exception ex) { QhsErrorDialog.Show("일괄 저장 실패: " + DatabaseManager.FormatDbError(ex),"DB 오류", screen: "TestResult 관리 → 일괄등록"); }
+        }
+
+        private static string SaveRow(SqliteConnection conn, SqliteTransaction tx, DataRow row,
+            bool overwriteDate, string userId)
+        {
+            const string where = " WHERE qmir_batch=@v0 AND qmir_no=@v1";
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.Parameters.AddWithValue("@v0", row[0]);
+            cmd.Parameters.AddWithValue("@v1", row[1]);
+            cmd.CommandText = "SELECT " + string.Join(",", DbNames.Skip(2)) + " FROM qmir_det" + where;
+            bool exists, changed = false;
+            object? existingPart = null;
+            using (var reader = cmd.ExecuteReader())
+            {
+                exists = reader.Read();
+                if (exists)
+                {
+                    existingPart = reader["qmir_part"];
+                    for (int i = 2; i < Names.Length; i++)
+                    {
+                        if (i == 9 && !overwriteDate) continue;
+                        if (EqualValue(Names[i], reader.GetValue(i - 2), Convert.ToString(row[i]))) continue;
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+
+            cmd.Parameters.AddWithValue("@today", DateTime.Today.ToString("yy/MM/dd"));
+            if (exists && !changed)
+            {
+                // 기존 명시적 재저장 규칙에 따라 날짜만 갱신하고 작업자와 시험값은 유지한다.
+                cmd.CommandText = "UPDATE qmir_det SET qmir_upd_date=@today" + where;
+                cmd.ExecuteNonQuery();
+                return "변경 없음";
+            }
+
+            cmd.Parameters.AddWithValue("@actor", userId);
+            var sets = new List<string>();
+            for (int i = 2; i < DbNames.Length; i++)
+            {
+                if (exists && i == 9 && !overwriteDate) continue;
+                object value = row[i];
+                if (i >= 3 && i <= 6 && !TryParseTestValue(Convert.ToString(value), out value))
+                    throw new FormatException(Names[i] + " 숫자 오류");
+                // Preserve existing zero padding for semantically equal part numbers.
+                if (i == 8 && existingPart != null && EqualValue(Names[i], existingPart, Convert.ToString(value)))
+                    value = existingPart;
+                cmd.Parameters.AddWithValue("@v" + i, value);
+                if (exists) sets.Add(DbNames[i] + "=@v" + i);
+            }
+            cmd.CommandText = exists
+                ? "UPDATE qmir_det SET " + string.Join(",", sets) + ",qmir_upd_date=@today,qmir_upd_psn=@actor" + where
+                : "INSERT INTO qmir_det (" + string.Join(",", DbNames) + ",qmir_reg_date,qmir_upd_date,qmir_reg_psn,qmir_upd_psn)" +
+                  " VALUES (" + string.Join(",", Enumerable.Range(0, DbNames.Length).Select(i => "@v" + i)) + ",@today,@today,@actor,@actor)";
+            cmd.ExecuteNonQuery();
+            return exists ? "수정" : "신규";
         }
 
         private void OpenTemplate()

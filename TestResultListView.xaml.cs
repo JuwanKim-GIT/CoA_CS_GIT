@@ -564,6 +564,7 @@ namespace QCS
                 _dataGrid.CommitEdit(DataGridEditingUnit.Cell, true);
                 _dataGrid.CommitEdit(DataGridEditingUnit.Row, true);
 
+                NormalizeRevertedRows();
                 int updateCount = 0;
                 int insertCount = 0;
                 int deleteCount = 0;
@@ -620,6 +621,7 @@ namespace QCS
                                 "Batch 일괄 수정 확인", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                                 return;
                         }
+                        var actor = QcsAuditLog.RequireActor(this);
                         using (var tx = conn.BeginTransaction())
                         {
                             foreach (DataRow row in _dtSource.Rows)
@@ -646,7 +648,7 @@ namespace QCS
                                             qmir_uom = @Uom,
                                             qmir_part = @Part,
                                             qmir_mf_date = @MfDate,
-                                            qmir_upd_date = @Today
+                                            qmir_upd_date = @Today, qmir_upd_psn = @Actor
                                         WHERE qmir_batch = @BatchKey AND qmir_no = @NoKey;";
 
                                     using (var cmd = new SqliteCommand(updateQuery, conn, tx))
@@ -660,6 +662,7 @@ namespace QCS
                                         cmd.Parameters.AddWithValue("@Part", row["part"] ?? DBNull.Value);
                                         cmd.Parameters.AddWithValue("@MfDate", row["mfdate"] ?? DBNull.Value);
                                         cmd.Parameters.AddWithValue("@Today", DateTime.Today.ToString("yy/MM/dd"));
+                                        cmd.Parameters.AddWithValue("@Actor", actor.WindowsId);
 
                                         cmd.Parameters.AddWithValue("@BatchKey", row["batch no", DataRowVersion.Original]);
                                         cmd.Parameters.AddWithValue("@NoKey", row["no", DataRowVersion.Original]);
@@ -675,11 +678,11 @@ namespace QCS
                                         INSERT INTO qmir_det (
                                             qmir_batch, qmir_no, qmir_charac, qmir_first_value, 
                                             qmir_last_value, qmir_ltol, qmir_utol, qmir_uom, 
-                                            qmir_part, qmir_mf_date, qmir_reg_date, qmir_upd_date
+                                            qmir_part, qmir_mf_date, qmir_reg_date, qmir_upd_date, qmir_reg_psn, qmir_upd_psn
                                         ) VALUES (
                                             @Batch, @No, @Charac, @FirstVal, 
                                             @LastVal, @Ltol, @Utol, @Uom, 
-                                            @Part, @MfDate, @Today, @Today
+                                            @Part, @MfDate, @Today, @Today, @Actor, @Actor
                                         );";
 
                                     using (var cmd = new SqliteCommand(insertQuery, conn, tx))
@@ -695,6 +698,7 @@ namespace QCS
                                         cmd.Parameters.AddWithValue("@Part", row["part"] ?? DBNull.Value);
                                         cmd.Parameters.AddWithValue("@MfDate", row["mfdate"] ?? DBNull.Value);
                                         cmd.Parameters.AddWithValue("@Today", DateTime.Today.ToString("yy/MM/dd"));
+                                        cmd.Parameters.AddWithValue("@Actor", actor.WindowsId);
                                         insertCount += cmd.ExecuteNonQuery();
                                     }
                                 }
@@ -706,17 +710,25 @@ namespace QCS
                                 if (entry.Value.ContainsKey("part")) sets.Add("qmir_part = @part");
                                 if (entry.Value.ContainsKey("mfdate")) sets.Add("qmir_mf_date = @mfdate");
                                 sets.Add("qmir_upd_date = @today");
+                                // Already matching rows in the same batch keep their last editor.
+                                string changed = string.Join(" OR ", entry.Value.Keys.Select(
+                                    key => key == "part" ? "qmir_part IS NOT @part" : "qmir_mf_date IS NOT @mfdate"));
+                                sets.Add($"qmir_upd_psn = CASE WHEN {changed} THEN @actor ELSE qmir_upd_psn END");
                                 using (var cmd = new SqliteCommand("UPDATE qmir_det SET " + string.Join(", ", sets) + " WHERE qmir_batch = @batch", conn, tx))
                                 {
                                     cmd.Parameters.AddWithValue("@batch", entry.Key);
+                                    cmd.Parameters.AddWithValue("@actor", actor.WindowsId);
                                     cmd.Parameters.AddWithValue("@today", DateTime.Today.ToString("yy/MM/dd"));
                                     if (entry.Value.TryGetValue("part", out var part)) cmd.Parameters.AddWithValue("@part", part ?? DBNull.Value);
                                     if (entry.Value.TryGetValue("mfdate", out var mfdate)) cmd.Parameters.AddWithValue("@mfdate", mfdate ?? DBNull.Value);
                                     propagated += cmd.ExecuteNonQuery();
                                 }
                             }
-                            QcsAuditLog.RecordChange(this, tx, "TestResult 관리", "TABLE_SAVE", "qmir_det",
-                                Math.Max(insertCount + updateCount + deleteCount, propagated), new { insertCount, updateCount, deleteCount, batchChanges, changes = QcsAuditLog.DescribeRows(_dtSource, true, "batch no", "no") });
+                            int affected = Math.Max(insertCount + updateCount + deleteCount, propagated);
+                            if (affected > 0)
+                                QcsAuditLog.RecordCompletedChange(tx, actor, MainWindow.AuditProgram("TestResult 관리"),
+                                    "TABLE_SAVE", "qmir_det", affected, new { insertCount, updateCount, deleteCount,
+                                        batchChanges, changes = QcsAuditLog.DescribeRows(_dtSource, true, "batch no", "no") });
                             tx.Commit();
                         }
                     }
