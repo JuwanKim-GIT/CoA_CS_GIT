@@ -47,6 +47,54 @@ namespace QCS
                 if (!SameValue(r[col, DataRowVersion.Original], r[col], col.ColumnName)) return true;
             return false;
         }
+
+        private static object ToDbDouble(object value)
+        {
+            if (value == DBNull.Value || value == null) return DBNull.Value;
+            return double.TryParse(value.ToString(), out double number) ? number : DBNull.Value;
+        }
+
+        // The grid formats values to five places. Never write a formatted copy of an untouched field.
+        internal const string DisplayValuesSql = """
+            CASE WHEN qmir_first_value IS NULL OR qmir_first_value = '?' THEN '' ELSE printf('%.5f', qmir_first_value) END AS [First Value],
+            CASE WHEN qmir_last_value IS NULL OR qmir_last_value = '?' THEN '' ELSE printf('%.5f', qmir_last_value) END AS [Last Value],
+            CASE WHEN qmir_ltol IS NULL OR qmir_ltol = '?' THEN '' ELSE printf('%.5f', qmir_ltol) END AS [Lower Limit],
+            CASE WHEN qmir_utol IS NULL OR qmir_utol = '?' THEN '' ELSE printf('%.5f', qmir_utol) END AS [Upper Limit]
+            """;
+
+        internal static int UpdateChangedFields(SqliteConnection conn, SqliteTransaction tx, DataRow row, string actor)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            var sets = new List<string>();
+            void Add(string field, string column, bool numeric = false)
+            {
+                object current = row[field];
+                if (SameValue(row[field, DataRowVersion.Original], current, field)) return;
+                sets.Add($"{column} = @{column}");
+                cmd.Parameters.AddWithValue("@" + column, numeric ? ToDbDouble(current) : current);
+            }
+
+            Add("Characteristic", "qmir_charac");
+            Add("First Value", "qmir_first_value", true);
+            Add("Last Value", "qmir_last_value", true);
+            Add("Lower Limit", "qmir_ltol", true);
+            Add("Upper Limit", "qmir_utol", true);
+            Add("UoM", "qmir_uom");
+            Add("part", "qmir_part");
+            Add("mfdate", "qmir_mf_date");
+            if (sets.Count == 0) return 0;
+
+            cmd.CommandText = $@"UPDATE qmir_det SET {string.Join(", ", sets)},
+                qmir_upd_date = @Today, qmir_upd_psn = @Actor
+                WHERE qmir_batch = @BatchKey AND qmir_no = @NoKey";
+            cmd.Parameters.AddWithValue("@Today", DateTime.Today.ToString("yy/MM/dd"));
+            cmd.Parameters.AddWithValue("@Actor", actor);
+            cmd.Parameters.AddWithValue("@BatchKey", row["batch no", DataRowVersion.Original]);
+            cmd.Parameters.AddWithValue("@NoKey", row["no", DataRowVersion.Original]);
+            return cmd.ExecuteNonQuery();
+        }
+
         private void NormalizeRevertedRows()
         {
             foreach (DataRow r in _dtSource.Rows)
@@ -451,10 +499,7 @@ namespace QCS
                             sql.AppendLine("    qmir_batch AS [batch no], ");
                             sql.AppendLine("    qmir_no AS [no], ");
                             sql.AppendLine("    qmir_charac AS [Characteristic], ");
-                            sql.AppendLine("    printf('%.5f', qmir_first_value) AS [First Value], ");
-                            sql.AppendLine("    printf('%.5f', qmir_last_value) AS [Last Value], ");
-                            sql.AppendLine("    printf('%.5f', qmir_ltol) AS [Lower Limit], ");
-                            sql.AppendLine("    printf('%.5f', qmir_utol) AS [Upper Limit], ");
+                            sql.AppendLine(DisplayValuesSql + ",");
                             sql.AppendLine("    qmir_uom AS [UoM], ");
                             sql.AppendLine("    qmir_part AS [part], ");
                             sql.AppendLine("    qmir_mf_date AS [mfdate], ");
@@ -569,13 +614,6 @@ namespace QCS
                 int insertCount = 0;
                 int deleteCount = 0;
 
-                object ToDbDouble(object value)
-                {
-                    if (value == DBNull.Value || value == null) return DBNull.Value;
-                    if (double.TryParse(value.ToString(), out double res)) return res;
-                    return DBNull.Value;
-                }
-
                 // Track only explicitly changed batch-wide fields, including edits made by Excel paste.
                 var batchChanges = new Dictionary<string, Dictionary<string, object>>(StringComparer.Ordinal);
                 foreach (DataRow row in _dtSource.Rows)
@@ -587,7 +625,7 @@ namespace QCS
                     {
                         object before = row[field, DataRowVersion.Original];
                         object after = row[field, DataRowVersion.Current];
-                        if (Equals(before, after)) continue;
+                        if (SameValue(before, after, field)) continue;
                         if (!batchChanges.TryGetValue(batch, out var changes))
                             batchChanges[batch] = changes = new Dictionary<string, object>();
                         if (changes.TryGetValue(field, out var existing) && !Equals(existing, after))
@@ -638,36 +676,7 @@ namespace QCS
                                 }
                                 else if (row.RowState == DataRowState.Modified)
                                 {
-                                    string updateQuery = @"
-                                        UPDATE qmir_det 
-                                        SET qmir_charac = @Charac,
-                                            qmir_first_value = @FirstVal,
-                                            qmir_last_value = @LastVal,
-                                            qmir_ltol = @Ltol,
-                                            qmir_utol = @Utol,
-                                            qmir_uom = @Uom,
-                                            qmir_part = @Part,
-                                            qmir_mf_date = @MfDate,
-                                            qmir_upd_date = @Today, qmir_upd_psn = @Actor
-                                        WHERE qmir_batch = @BatchKey AND qmir_no = @NoKey;";
-
-                                    using (var cmd = new SqliteCommand(updateQuery, conn, tx))
-                                    {
-                                        cmd.Parameters.AddWithValue("@Charac", row["Characteristic"] ?? DBNull.Value);
-                                        cmd.Parameters.AddWithValue("@FirstVal", ToDbDouble(row["First Value"]));
-                                        cmd.Parameters.AddWithValue("@LastVal", ToDbDouble(row["Last Value"]));
-                                        cmd.Parameters.AddWithValue("@Ltol", ToDbDouble(row["Lower Limit"]));
-                                        cmd.Parameters.AddWithValue("@Utol", ToDbDouble(row["Upper Limit"]));
-                                        cmd.Parameters.AddWithValue("@Uom", row["UoM"] ?? DBNull.Value);
-                                        cmd.Parameters.AddWithValue("@Part", row["part"] ?? DBNull.Value);
-                                        cmd.Parameters.AddWithValue("@MfDate", row["mfdate"] ?? DBNull.Value);
-                                        cmd.Parameters.AddWithValue("@Today", DateTime.Today.ToString("yy/MM/dd"));
-                                        cmd.Parameters.AddWithValue("@Actor", actor.WindowsId);
-
-                                        cmd.Parameters.AddWithValue("@BatchKey", row["batch no", DataRowVersion.Original]);
-                                        cmd.Parameters.AddWithValue("@NoKey", row["no", DataRowVersion.Original]);
-                                        updateCount += cmd.ExecuteNonQuery();
-                                    }
+                                    updateCount += UpdateChangedFields(conn, tx, row, actor.WindowsId);
                                 }
                                 else if (row.RowState == DataRowState.Added)
                                 {
@@ -921,14 +930,13 @@ namespace QCS
             };
 
             // 메인 윈도우에 연결된 뒤 초기 조회하여 공통 상태표시줄을 사용할 수 있게 합니다.
-            System.Windows.RoutedEventHandler initialSearch = null;
-            initialSearch = (sender, args) =>
+            void InitialSearch(object sender, System.Windows.RoutedEventArgs args)
             {
-                Loaded -= initialSearch;
+                Loaded -= InitialSearch;
                 ReportLoadStatus("TestResult: 초기 조회 준비 중...");
                 ActionSearch();
-            };
-            Loaded += initialSearch;
+            }
+            Loaded += InitialSearch;
 
             btnSearch.Click += (s, e) => { currentPage = 1; ActionSearch(); };
             btnAll.Click += (s, e) =>

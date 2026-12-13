@@ -64,6 +64,36 @@ function confirmed() {
     `).all();
 }
 
+function documentSequence() {
+    const rows = db.prepare("SELECT seq, typeof(seq) AS kind FROM msds.sqlite_sequence WHERE name='msds_mstr'").all();
+    if (rows.length !== 1 || rows[0].kind !== 'integer' || !Number.isSafeInteger(rows[0].seq)) throw new Error('MSDS 문서 ID 발급 기준 확인 실패');
+    return rows[0].seq;
+}
+
+// Only the initial GO-LIVE cleanup may lower the counter, inside its existing transaction.
+function alignDocumentIds(previous) {
+    const last = count('SELECT MAX(msds_msds_id) AS n FROM msds.msds_mstr');
+    if (!Number.isSafeInteger(last) || last <= 0 || previous < last ||
+        last !== count('SELECT MAX(id) AS n FROM keep_msds') ||
+        count('SELECT COUNT(*) AS n FROM msds.msds_mstr') !== count('SELECT COUNT(*) AS n FROM keep_msds')) {
+        throw new Error('보존할 MSDS 문서와 발급 기준 확인 필요');
+    }
+    const links = [
+        ['audit_log_hist', 'audit_log_msds_id'], ['ai_apply_mstr', 'ai_apply_msds_id'],
+        ['ai_applyh_hist', 'ai_applyh_msds_id'], ['ai_correctionh_hist', 'ai_correctionh_msds_id'],
+        ['msds_comp_dtl', 'msds_comp_parent_msds_id'], ['msds_oper_dtl', 'msds_oper_parent_msds_id'],
+        ['extract_result_dtl', 'extract_result_msds_id'], ['reg_result_dtl', 'reg_result_msds_id']
+    ];
+    for (const [table, field] of links) {
+        if (db.prepare('SELECT 1 FROM msds.' + quote(table) + ' WHERE ' + quote(field) + ' > ? LIMIT 1').get(last)) {
+            throw new Error('초기 확정본의 최대 ID보다 큰 문서 참조가 남았습니다. ' + table + '.' + field);
+        }
+    }
+    db.prepare("UPDATE msds.sqlite_sequence SET seq=CAST(? AS INTEGER) WHERE name='msds_mstr'").run(last);
+    if (documentSequence() !== last) throw new Error('MSDS 문서 ID 조정 실패');
+    lines.push('MSDS ID | 조정 전 ' + previous + ' | 조정 후 ' + last + ' | 다음 ID ' + (last + 1));
+}
+
 function run() {
     for (const file of Object.values(files)) {
         if (!fs.existsSync(file) || !fs.lstatSync(file).isFile()) throw new Error('DB 파일 확인 실패. ' + file);
@@ -80,6 +110,12 @@ function run() {
     }
 
     db.exec('BEGIN IMMEDIATE');
+    phase = 'MSDS 문서 ID 구조 확인';
+    const schema = db.prepare("SELECT sql FROM msds.sqlite_schema WHERE type='table' AND name='msds_mstr'").get();
+    if (!/\bmsds_msds_id\s+INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b/i.test(schema?.sql ?? '')) {
+        throw new Error('01-01 MSDS 문서 ID 전환을 먼저 실행하세요.');
+    }
+    const previousSequence = documentSequence();
     phase = '초기 확정본 확인';
     const foreignKeys = () => scopes.map(name => db.prepare('PRAGMA ' + name + '.foreign_key_check').all());
     const beforeForeignKeys = foreignKeys();
@@ -163,6 +199,8 @@ function run() {
         }
         lines.push(table + ' | ' + oldCount + '건 일치');
     }
+    phase = '초기 확정본 MSDS 문서 ID 조정';
+    alignDocumentIds(previousSequence);
     phase = '확정본 및 외래키 검증';
     if (!same(beforeConfirmed, confirmed()) || !same(beforeForeignKeys, foreignKeys())) {
         throw new Error('확정본 또는 기존 외래키 상태가 변경되었습니다.');

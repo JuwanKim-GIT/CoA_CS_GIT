@@ -147,6 +147,18 @@ namespace QCS
         // zx_code_cmmt stores the last confirmed ledger revision for reference.
         private const string NextRevisionField = "MSDS_REV_NEXT_NUMBER";
 
+        // Schema changes are performed offline, never during a user save.
+        internal static void RequireDocumentIdSequence(SqliteConnection db, SqliteTransaction tx)
+        {
+            using var cmd = db.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "SELECT sql FROM main.sqlite_master WHERE type='table' AND name='msds_mstr'";
+            var ddl = Convert.ToString(cmd.ExecuteScalar()) ?? "";
+            if (!Regex.IsMatch(ddl, @"\bmsds_msds_id\s+INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                throw new InvalidOperationException("MSDS 문서 ID 재사용 방지 설정이 필요합니다. 관리자가 01-01 MSDS 문서 ID 전환을 먼저 적용해 주세요.");
+        }
+
         // Audit schema is managed separately in the DB-first migration procedure.
         private static void RequireAuditSchema(SqliteConnection db)
         {
@@ -340,6 +352,7 @@ namespace QCS
                 var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(doc.FilePath)));
                 MsdsLedgerConfirmLock.ThrowIfLocked();
                 using var tx = db.BeginTransaction();
+                RequireDocumentIdSequence(db, tx);
                 RequireMatchingMaterialType(db, tx, doc.MaterialType, gracoCode);
                 var pendingRevision = GetPendingRevision(db, tx, doc.MaterialType);
                 bool hasExisting = false;

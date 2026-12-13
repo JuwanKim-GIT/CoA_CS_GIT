@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
-using System.IO;
 using System.Linq;
-using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -26,7 +24,8 @@ namespace QCS
     /// <summary>ItemListView / CodeListView 공통 일괄 등록/수정 창 (TestResultBatchWindow 동일 상하 2단 구조)</summary>
     internal sealed class QhsBatchUpsertWindow : Window
     {
-        private readonly string[] _columns;
+        private readonly QhsBatchData _batch;
+        private string[] _columns => _batch.Columns;
         private readonly DataTable _pending;
         private readonly DataTable _results;
         private readonly DataGrid _inputGrid = new DataGrid();
@@ -40,14 +39,13 @@ namespace QCS
 
         public QhsBatchUpsertWindow(
             string title,
-            string guideText,
-            string[] columns,
+            QhsBatchData batch,
             Func<List<DataRow>, List<QhsBatchRowOutcome>> onSave)
         {
-            _columns = columns;
+            _batch = batch;
             _onSave = onSave;
-            _pending = CreateTable(columns);
-            _results = CreateTable(columns);
+            _pending = CreateTable(_columns);
+            _results = CreateTable(_columns);
 
             Title = title;
             var wa = SystemParameters.WorkArea;
@@ -125,7 +123,6 @@ namespace QCS
             var label = new StackPanel { Orientation = Orientation.Vertical };
             label.Children.Add(new TextBlock { Text = "상단 · 저장 전 데이터", FontSize = 15, FontWeight = FontWeights.SemiBold });
             _inputCount.Foreground = Brushes.DimGray;
-            _inputCount.Text = guideText;
             label.Children.Add(_inputCount);
             upperBar.Children.Add(label);
 
@@ -213,30 +210,21 @@ namespace QCS
         private void PasteText(string? clip)
         {
             if (string.IsNullOrWhiteSpace(clip)) return;
+            try
+            {
+                AppendRows(QhsBatchData.ReadText(clip, clip.Contains('\t') ? "\t" : ","));
+            }
+            catch (Exception ex)
+            {
+                QhsErrorDialog.Show("붙여넣기 실패:\n" + ex.Message, "오류", screen: "일괄등록");
+            }
+        }
+
+        private void AppendRows(List<string[]> rows)
+        {
             _inputGrid.CommitEdit(DataGridEditingUnit.Cell, true);
             _inputGrid.CommitEdit(DataGridEditingUnit.Row, true);
-
-            string[] lines = clip.Replace("\r\n", "\n").Replace("\r", "\n")
-                .Split('\n', StringSplitOptions.RemoveEmptyEntries);
-            if (lines.Length == 0) return;
-
-            int startIdx = 0;
-            // 첫 줄이 헤더명과 같으면 자동 스킵
-            string[] firstCells = lines[0].Split('\t');
-            if (firstCells.Length > 0 && string.Equals(firstCells[0].Trim(), _columns[0], StringComparison.OrdinalIgnoreCase))
-                startIdx = 1;
-
-            for (int i = startIdx; i < lines.Length; i++)
-            {
-                string[] cells = lines[i].Split('\t');
-                if (cells.All(string.IsNullOrWhiteSpace)) continue;
-                DataRow row = _pending.NewRow();
-                for (int c = 0; c < _columns.Length; c++)
-                    row[c] = c < cells.Length ? cells[c].Trim() : "";
-                row["처리"] = "";
-                row["오류 사유"] = "";
-                _pending.Rows.Add(row);
-            }
+            _batch.Append(_pending, rows);
             UpdateSummary();
         }
 
@@ -250,56 +238,7 @@ namespace QCS
             if (dlg.ShowDialog(this) != true) return;
             try
             {
-                string ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
-                if (ext == ".xlsx" || ext == ".xls")
-                {
-                    Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-                    var rows = new List<string[]>();
-                    using (var stream = File.Open(dlg.FileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                    using (var reader = ExcelDataReader.ExcelReaderFactory.CreateReader(stream))
-                    {
-                        while (reader.Read())
-                        {
-                            int colCount = Math.Min(reader.FieldCount, _columns.Length);
-                            var cells = new string[colCount];
-                            bool any = false;
-                            for (int i = 0; i < colCount; i++)
-                            {
-                                object? val = reader.GetValue(i);
-                                string text = val is DateTime dt
-                                    ? dt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
-                                    : Convert.ToString(val, System.Globalization.CultureInfo.InvariantCulture) ?? "";
-                                cells[i] = text.Trim();
-                                if (!string.IsNullOrWhiteSpace(cells[i])) any = true;
-                            }
-                            if (any) rows.Add(cells);
-                        }
-                    }
-
-                    int startIdx = 0;
-                    if (rows.Count > 0 && rows[0].Length > 0 &&
-                        string.Equals(rows[0][0], _columns[0], StringComparison.OrdinalIgnoreCase))
-                        startIdx = 1;
-
-                    for (int i = startIdx; i < rows.Count; i++)
-                    {
-                        DataRow row = _pending.NewRow();
-                        for (int c = 0; c < _columns.Length; c++)
-                            row[c] = c < rows[i].Length ? rows[i][c] : "";
-                        row["처리"] = "";
-                        row["오류 사유"] = "";
-                        _pending.Rows.Add(row);
-                    }
-                    UpdateSummary();
-                }
-                else
-                {
-                    Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-                    string content = File.ReadAllText(dlg.FileName, Encoding.UTF8);
-                    if (content.Contains('\uFFFD')) content = File.ReadAllText(dlg.FileName, Encoding.GetEncoding(949));
-                    if (ext == ".csv") content = content.Replace(',', '\t');
-                    PasteText(content);
-                }
+                AppendRows(QhsBatchData.ReadFile(dlg.FileName));
             }
             catch (Exception ex)
             {
@@ -358,7 +297,7 @@ namespace QCS
         {
             int pendingCount = _pending.Rows.Count;
             int errCount = _pending.Rows.Cast<DataRow>().Count(r => !string.IsNullOrEmpty(Convert.ToString(r["오류 사유"])));
-            _inputCount.Text = $"대기 {pendingCount:N0}건 (오류 {errCount:N0}건) · Excel 복사 후 Ctrl+V 또는 [파일 불러오기]";
+            _inputCount.Text = $"대기 {pendingCount:N0}건 (오류 {errCount:N0}건) · Ctrl+V 또는 파일 불러오기 · 열을 생략할 때는 머리글 포함";
             _summary.Text = $"하단 · 처리 결과  (신규 {_inserted:N0}건 / 수정 {_updated:N0}건 / 변경없음 {_unchanged:N0}건)";
         }
     }

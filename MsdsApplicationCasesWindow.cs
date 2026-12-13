@@ -77,7 +77,7 @@ internal sealed class MsdsApplicationCasesWindow : Window
     private static Style CellText(string path) { var style=new Style(typeof(TextBlock),System.Windows.Application.Current.TryFindResource("QcsGridText") as Style); style.Setters.Add(new System.Windows.Setter(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis)); style.Setters.Add(new System.Windows.Setter(System.Windows.FrameworkElement.ToolTipProperty,new Binding(path))); return style; }
     private static SqliteConnection Open() { var db=new SqliteConnection(DatabaseManager.GetConnectionString("msds")); db.Open(); return db; }
     private static string Read(SqliteDataReader r,int i) => r.IsDBNull(i)?"":Convert.ToString(r.GetValue(i))??"";
-    private static void Top(DockPanel p, UIElement e) { DockPanel.SetDock(e,Dock.Top); p.Children.Add(e); }
+    private static void AddTop(DockPanel p, UIElement e) { DockPanel.SetDock(e,Dock.Top); p.Children.Add(e); }
     public MsdsApplicationCasesWindow(string rule)
     {
         _rule=rule; Title="AI 교정학습 적용사례"; WindowState=System.Windows.WindowState.Maximized;
@@ -91,7 +91,7 @@ internal sealed class MsdsApplicationCasesWindow : Window
         grid.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height=new GridLength(1,GridUnitType.Star) });
         var left=new DockPanel { Margin=new Thickness(0,0,8,6) }; grid.Children.Add(left);
-        Top(left,new TextBlock { Text="통합검색 (공백 = AND)", FontWeight=System.Windows.FontWeights.SemiBold }); _search.Height=30; left.Children.Add(_search);
+        AddTop(left,new TextBlock { Text="통합검색 (공백 = AND)", FontWeight=System.Windows.FontWeights.SemiBold }); _search.Height=30; left.Children.Add(_search);
         var middle=new Grid { Margin=new Thickness(0,0,8,0) }; Grid.SetRow(middle,1); grid.Children.Add(middle);
         middle.RowDefinitions.Add(new RowDefinition { Height=new GridLength(4,GridUnitType.Star), MinHeight=80 }); middle.RowDefinitions.Add(new RowDefinition { Height=new GridLength(5) }); middle.RowDefinitions.Add(new RowDefinition { Height=new GridLength(1,GridUnitType.Star), MinHeight=70 });
         var splitter=new System.Windows.Controls.GridSplitter { Height=5, HorizontalAlignment=System.Windows.HorizontalAlignment.Stretch, VerticalAlignment=System.Windows.VerticalAlignment.Center, Background=Brushes.LightGray, ResizeDirection=System.Windows.Controls.GridResizeDirection.Rows, ResizeBehavior=System.Windows.Controls.GridResizeBehavior.PreviousAndNext }; Grid.SetRow(splitter,1); middle.Children.Add(splitter);
@@ -144,7 +144,20 @@ internal sealed class MsdsApplicationCasesWindow : Window
             int page=int.TryParse(d.Page,out int n)&&n>0?n:1; string path=c.Path; bool marked=false; double scrollY=0;
             string evidence=string.IsNullOrWhiteSpace(d.Evidence)?d.Before:d.Evidence;
             if(!string.IsNullOrWhiteSpace(c.Hash)) { string temp=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"QCS_"+Guid.NewGuid().ToString("N")+".pdf"); _temps.Add(temp); using(var f=File.OpenRead(c.Path)) if(string.Equals(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(f)),c.Hash,StringComparison.OrdinalIgnoreCase)) try { using var parsed=UglyToad.PdfPig.PdfDocument.Open(c.Path); if(MsdsPdfHighlightPreview.IsIngredientField(d.Field) && !string.IsNullOrWhiteSpace(d.Ingredient+d.Cas)) { marked=MsdsPdfHighlightPreview.TryIngredient(c.Path,temp,d.Field,d.Cas,d.Ingredient,d.Before,out int found,out double y0); if(found>0)page=found; if(marked)scrollY=y0; } else { var hits=new List<int>(); var candidates=new[]{evidence.Trim()}.Where(x=>Compact(x).Length>=6); foreach(var candidate in candidates) { hits.Clear(); string target=Compact(candidate); for(int i=1;i<=parsed.NumberOfPages;i++) if(Compact(string.Concat(parsed.GetPage(i).Letters.Select(l=>l.Value))).Contains(target,StringComparison.Ordinal)) hits.Add(i); if(hits.Count==1 && MsdsPdfHighlightPreview.TryCreate(c.Path,temp,hits[0],candidate,out double y)) { page=hits[0]; marked=true; scrollY=y; break; } } } }catch{marked=false;} if(marked)path=temp; }
-            await _pdf.EnsureCoreWebView2Async(); if(_closed||request!=_request)return; var full=System.IO.Path.GetFullPath(path); var uri=new Uri(full); string address=uri.AbsoluteUri; if(!uri.IsUnc) { _pdf.CoreWebView2.SetVirtualHostNameToFolderMapping("qcs-case-preview.local",System.IO.Path.GetDirectoryName(full)!,Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind.Deny); address="https://qcs-case-preview.local/"+Uri.EscapeDataString(System.IO.Path.GetFileName(full)); } _pdf.CoreWebView2.Navigate(address+"#page="+page+(marked?"&zoom=100,0,"+Math.Max(0,(int)(scrollY-60)):"")); _status.Text=marked?"원문 근거 강조":"원문 표시 (강조 가능한 근거 없음)";
+            await _pdf.EnsureCoreWebView2Async();
+            if (_closed || request != _request) return;
+            var browser = _pdf.CoreWebView2 ?? throw new InvalidOperationException("PDF 미리보기를 초기화할 수 없습니다.");
+            var full = System.IO.Path.GetFullPath(path);
+            var uri = new Uri(full);
+            string address = uri.AbsoluteUri;
+            if (!uri.IsUnc)
+            {
+                browser.SetVirtualHostNameToFolderMapping("qcs-case-preview.local", System.IO.Path.GetDirectoryName(full)!,
+                    Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind.Deny);
+                address = "https://qcs-case-preview.local/" + Uri.EscapeDataString(System.IO.Path.GetFileName(full));
+            }
+            browser.Navigate(address + "#page=" + page + (marked ? "&zoom=100,0," + Math.Max(0, (int)(scrollY - 60)) : ""));
+            _status.Text = marked ? "원문 근거 강조" : "원문 표시 (강조 가능한 근거 없음)";
         }catch(Exception ex){if(!_closed&&request==_request)_status.Text="PDF 조회 실패: "+ex.Message;}
     }
 }

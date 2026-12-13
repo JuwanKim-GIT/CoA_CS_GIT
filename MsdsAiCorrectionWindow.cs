@@ -218,7 +218,7 @@ namespace QCS
         };
         private string IngredientGroup(string cas)
         {
-            var name = _analysis.Ingredients.FirstOrDefault(x => x.CasNumber?.Trim() == cas)?.Name;
+            var name = _analysis?.Ingredients.FirstOrDefault(x => x.CasNumber?.Trim() == cas)?.Name;
             return string.IsNullOrWhiteSpace(name) ? $"구성성분 ({cas})" : $"{name} ({cas})";
         }
         private sealed class GroupExpandConverter : IValueConverter

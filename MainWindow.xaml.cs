@@ -25,7 +25,7 @@ namespace QCS
 {
     public partial class MainWindow : Window
     {
-        private QcsUser? _switchedUser;
+        private string? _switchedUserId;
         private bool _isMsdsDbSaving;
         private readonly List<MsdsAiCorrectionWindow> _lockedSearchWindows = new();
         private System.Drawing.Icon? _taskbarBigIcon;
@@ -201,7 +201,7 @@ namespace QCS
         {
             try
             {
-                var current = _switchedUser ?? StartupUserService.FindCurrentUser();
+                var current = GetCurrentUser();
                 SetCurrentUser(current?.WindowsId ?? windowsId, current?.Name ?? name, current?.UserLevel ?? 0);
             }
             catch
@@ -224,11 +224,11 @@ namespace QCS
 
         internal QcsUser? GetCurrentUser()
         {
-            if (_switchedUser != null) return _switchedUser;
+            string activeId = _switchedUserId ?? Environment.UserName;
             if (_cachedCurrentUser != null) return _cachedCurrentUser;
             try
             {
-                _cachedCurrentUser = StartupUserService.FindCurrentUser();
+                _cachedCurrentUser = StartupUserService.FindByWindowsId(activeId);
                 return _cachedCurrentUser;
             }
             catch (Microsoft.Data.Sqlite.SqliteException)
@@ -236,7 +236,7 @@ namespace QCS
                 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
                 try
                 {
-                    _cachedCurrentUser = StartupUserService.FindCurrentUser();
+                    _cachedCurrentUser = StartupUserService.FindByWindowsId(activeId);
                     return _cachedCurrentUser;
                 }
                 catch
@@ -251,6 +251,7 @@ namespace QCS
             _cachedCurrentUser = null;
             var current = GetCurrentUser();
             if (current != null) SetCurrentUser(current.WindowsId, current.Name, current.UserLevel);
+            else SetCurrentUser(_switchedUserId ?? Environment.UserName, "사용자 확인 불가", 0);
         }
 
         private bool RequireProgramAccess(string tabHeader)
@@ -627,7 +628,7 @@ namespace QCS
                     if (System.Windows.Application.Current.Windows.OfType<Window>().Contains(window)) { SetRunStatus("사용자 전환 취소"); return; }
                 }
                 MainTabControl.Items.Clear();
-                _switchedUser = authenticated;
+                _switchedUserId = authenticated.WindowsId;
                 RefreshCurrentUserStatus();
                 SetRunStatus($"사용자 전환 완료: {authenticated.Name} ({authenticated.WindowsId})");
             }

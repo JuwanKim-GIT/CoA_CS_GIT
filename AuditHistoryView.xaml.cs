@@ -248,10 +248,11 @@ namespace QCS
                 cmd.Parameters.AddWithValue("$minRev", RevRangeMin);
                 cmd.Parameters.AddWithValue("$maxRev", RevRangeMax);
                 cmd.Parameters.AddWithValue("$date", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
-                cmd.Parameters.AddWithValue("$user", (Window.GetWindow(this) as MainWindow)?.GetCurrentUser()?.WindowsId ?? Environment.UserName);
+                var actor = QcsAuditLog.RequireActor(this);
+                cmd.Parameters.AddWithValue("$user", actor.WindowsId);
                 cmd.Parameters.AddWithValue("$reason", reason.Text.Trim());
                 if (cmd.ExecuteNonQuery() != 1) throw new InvalidOperationException("현재 취소 가능한 최신 확정 REV를 다시 확인해 주세요.");
-                QcsAuditLog.RecordChange(this, tx, ProgramTitle, "REV_CANCEL", revision.Number.ToString("D4"), 1,
+                QcsAuditLog.RecordCompletedChange(tx, actor, MainWindow.AuditProgram(ProgramTitle), "REV_CANCEL", revision.Number.ToString("D4"), 1,
                     new { changes = new[] { new { field = "상태", old = "확정", @new = "확정취소" } }, reason = reason.Text.Trim() });
                 tx.Commit();
                 LoadRevisions();
@@ -531,8 +532,6 @@ namespace QCS
         // first casref_id for each CAS/type, using casref_value.
         private static Dictionary<string, string[]> ReadInventoryCasReferences()
         {
-            var values = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-            var types = new[] { "인체", "사고", "제한", "중점", "잔류", "배출량" };
             var builder = new SqliteConnectionStringBuilder
             {
                 DataSource = DatabaseManager.GetDbPath("reference"),
@@ -541,28 +540,10 @@ namespace QCS
             };
             using var db = new SqliteConnection(builder.ToString());
             db.Open();
-            using var cmd = db.CreateCommand();
-            cmd.CommandText = @"SELECT casref_cas_no, casref_type, casref_value FROM casref_mstr
-                WHERE casref_type IN ('인체','사고','제한','중점','잔류','배출량')
-                ORDER BY casref_id";
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                string cas = reader.IsDBNull(0) ? "" : (reader.GetString(0) ?? "").Trim().Replace(" ", "");
-                string type = reader.IsDBNull(1) ? "" : (reader.GetString(1) ?? "").Trim();
-                if (cas.Length == 0) continue;
-                int index = Array.IndexOf(types, type);
-                if (index < 0) continue;
-                if (!values.TryGetValue(cas, out var entries))
-                {
-                    entries = new string[6];
-                    values.Add(cas, entries);
-                }
-                // Match the management view's first-row selection, even if its value is blank.
-                if (entries[index] == null)
-                    entries[index] = reader.IsDBNull(2) ? "" : reader.GetString(2);
-            }
-            return values;
+            return CasReferenceLookup.Read(db).ToDictionary(
+                pair => pair.Key,
+                pair => CasReferenceLookup.Types.Select(type => pair.Value.GetValueOrDefault(type, "")).ToArray(),
+                StringComparer.OrdinalIgnoreCase);
         }
 
         private static List<InventoryLine> ReadInventory(string materialType, bool latestOnly, Dictionary<string, string[]>? preloadedCas = null)
@@ -639,7 +620,7 @@ namespace QCS
                 cells[22] = V("msds_comp_oral_ld50"); // W: 경구 LD50
                 cells[23] = V("msds_comp_dermal_ld50"); // X: 경피 LD50
                 cells[24] = V("msds_comp_inhalation_lc50"); // Y: 흡입 LC50
-                string cas = V("msds_comp_cas_no").Trim().Replace(" ", "");
+                string cas = CasReferenceLookup.Key(V("msds_comp_cas_no"));
                 if (casReferences.TryGetValue(cas, out var referenceValues))
                     for (int i = 0; i < 6; i++) cells[30 + i] = referenceValues[i] ?? ""; // AE:AJ
                 decimal? quantity = first ? SumMatchedAnnualQuantity(quantities, cells[0]) : null;
@@ -1218,7 +1199,8 @@ namespace QCS
                     SetStatus("진행 중인 REV가 변경되었습니다. 다시 선택해 주세요.");
                     return;
                 }
-                string actorName = (Window.GetWindow(this) as MainWindow)?.GetCurrentUser()?.Name ?? Environment.UserName;
+                var actor = QcsAuditLog.RequireActor(this);
+                string actorName = string.IsNullOrWhiteSpace(actor.Name) ? actor.WindowsId : actor.Name;
                 while (!MsdsLedgerConfirmLock.TryAcquire(actorName, selected.Number, TimeSpan.FromMinutes(3), out lockToken, out string busyMsg))
                 {
                     if (!MsdsLedgerConfirmLock.ShowRetryCancelDialog(busyMsg)) return;

@@ -58,16 +58,18 @@ namespace QCS
             _ => 0 // Legacy O/X or unexpected values require explicit DB migration.
         };
 
-        internal static QcsUser? FindCurrentUser()
+        internal static QcsUser? FindCurrentUser() => FindByWindowsId(Environment.UserName);
+
+        internal static QcsUser? FindByWindowsId(string windowsId)
         {
             using var conn = OpenCommon();
             ValidateColumns(conn);
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT zx_code_desc1, zx_code_desc2, zx_code_cmmt, zx_code_char1, zx_code_char2 FROM zx_code_mstr WHERE zx_code_fldname = 'QHS_USERS' AND zx_code_value = $id LIMIT 1";
-            cmd.Parameters.AddWithValue("$id", Environment.UserName);
+            cmd.Parameters.AddWithValue("$id", windowsId);
             using var reader = cmd.ExecuteReader();
             if (!reader.Read()) return null;
-            return new QcsUser(Environment.UserName, reader.IsDBNull(0) ? "" : reader.GetString(0),
+            return new QcsUser(windowsId, reader.IsDBNull(0) ? "" : reader.GetString(0),
                 reader.IsDBNull(1) ? "" : reader.GetString(1),
                 ParseLevel(reader.IsDBNull(2) ? "" : reader.GetValue(2).ToString()),
                 reader.IsDBNull(3) ? "" : reader.GetString(3), reader.IsDBNull(4) ? "" : reader.GetString(4));

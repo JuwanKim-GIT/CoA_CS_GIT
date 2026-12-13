@@ -1430,10 +1430,11 @@ VALUES ($id,$field,$kind,$description,$scope,$supplier,$product,'PENDING',$versi
 ai_learning_approved_by=CASE WHEN $state='APPROVED' THEN $by ELSE NULL END,
 ai_learning_approved_at=CASE WHEN $state='APPROVED' THEN $now ELSE NULL END,
 ai_learning_updated_at=$now WHERE ai_learning_id=$id";
-            q.Parameters.AddWithValue("$state", state); q.Parameters.AddWithValue("$by", Owner?.GetCurrentUser()?.WindowsId ?? "");
+            var actor = QcsAuditLog.RequireActor(this);
+            q.Parameters.AddWithValue("$state", state); q.Parameters.AddWithValue("$by", actor.WindowsId);
             q.Parameters.AddWithValue("$now", DateTimeOffset.Now.ToString("O")); q.Parameters.AddWithValue("$id", id);
             int count = q.ExecuteNonQuery();
-            QcsAuditLog.RecordChange(this, tx, "AI 교정학습 관리", "INSTRUCTION_STATE", id, 1,
+            QcsAuditLog.RecordCompletedChange(tx, actor, MainWindow.AuditProgram("AI 교정학습 관리"), "INSTRUCTION_STATE", id, 1,
                 new { changes = new[] { new { field = "상태", old = row.Status, @new = state } } });
             tx.Commit();
             db.Close();

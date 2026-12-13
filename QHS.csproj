@@ -18,6 +18,7 @@
 
 	<!-- Keep standalone test projects out of the WPF application compilation. -->
 	<ItemGroup>
+	  <InternalsVisibleTo Include="QHS.Regression" />
 	  <Compile Remove="Tests\**\*.cs" />
 	  <EmbeddedResource Remove="Tests\**\*" />
 	  <None Remove="Tests\**\*" />

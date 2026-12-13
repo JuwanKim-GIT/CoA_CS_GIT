@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import sqlite3
 import sys
@@ -242,6 +243,31 @@ def learning(r, before, after):
         preserved(r, before, after, table, where)
 
 
+def document_ids(r, before, after):
+    """Check the ID baseline without inserting any test documents."""
+    seq_sql = "SELECT seq FROM sqlite_sequence WHERE name='msds_mstr'"
+    sequences = []
+    for db in (before, after):
+        ddl = scalar(db, "SELECT sql FROM sqlite_master WHERE type='table' AND name='msds_mstr'")
+        require(re.search(r"\bmsds_msds_id\s+INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b", ddl, re.I),
+                "01-01 MSDS 문서 ID 전환 확인 필요")
+        rows = db.execute(seq_sql).fetchall()
+        require(len(rows) == 1 and isinstance(rows[0][0], int), "MSDS 문서 ID 발급 기준 누락 또는 중복")
+        sequences.append(rows[0][0])
+    expected = scalar(before, """SELECT MAX(m.msds_msds_id) FROM msds_mstr m
+        JOIN audit_log_hist h ON h.audit_log_msds_id=m.msds_msds_id
+        WHERE (m.msds_material_type='FG' AND h.audit_log_rev_no=1000)
+           OR (m.msds_material_type='RM' AND h.audit_log_rev_no=2000)""")
+    last = scalar(after, "SELECT MAX(msds_msds_id) FROM msds_mstr")
+    require(expected and last and sequences[0] >= expected, "초기 확정본 문서 ID 확인 필요")
+    r.record("02 MSDS 최대 문서 ID", expected, last, "제품 REV 1000 및 원료 REV 2000")
+    r.record("02 MSDS 문서 ID 발급 기준", expected, sequences[1], "msds_mstr AUTOINCREMENT")
+    log = (OUT / "02-확인-테스트데이터초기화.txt").read_text(encoding="utf-8-sig").splitlines()
+    entry = f"MSDS ID | 조정 전 {sequences[0]} | 조정 후 {expected} | 다음 ID {expected + 1}"
+    r.record("02 MSDS 다음 ID 및 조정 기록", expected + 1, max(last, sequences[1]) + 1, entry,
+             max(last, sequences[1]) == expected and [s for s in log if s.startswith("MSDS ID |")] == [entry])
+
+
 def references(r, before, after):
     for table in ("casref_mstr", "cas_ref_mstr"):
         preserved(r, before, after, table)
@@ -431,6 +457,7 @@ def inspect_all(r, backup, work):
         ref = current["reference"]
         r.run("02 초기화", reset, current, old["common"])
         r.run("02 교정학습 및 확정 MSDS", learning, old["msds"], current["msds"])
+        r.run("02 MSDS 문서 ID", document_ids, old["msds"], current["msds"])
         r.run("02 참조자료", references, old["reference"], ref)
         r.run("03 공통코드", common_codes, old["common"], source, current["common"])
         r.run("04 품목·저장량", lambda report: items(report, db_read(stack, work), ref))

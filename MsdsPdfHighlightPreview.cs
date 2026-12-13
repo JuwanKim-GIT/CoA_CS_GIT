@@ -25,8 +25,8 @@ namespace QCS
         {
             var target=Compact(source);
             if(target.Length<2)return new List<Letter>();
-            var ordered=page.Letters.GroupBy(l=>Math.Round(l.GlyphRectangle.Bottom/3.0)*3)
-                .OrderByDescending(g=>g.Key).SelectMany(g=>g.OrderBy(l=>l.GlyphRectangle.Left));
+            var ordered=page.Letters.GroupBy(l=>Math.Round(l.BoundingBox.Bottom/3.0)*3)
+                .OrderByDescending(g=>g.Key).SelectMany(g=>g.OrderBy(l=>l.BoundingBox.Left));
             foreach(var sequence in new IEnumerable<Letter>[] {page.Letters,ordered})
             {
                 var letters=new List<Letter>(); var text=new System.Text.StringBuilder();
@@ -70,17 +70,17 @@ namespace QCS
         {
             top=0;
             if(hits.Count==0 || pdfPage.Rotate!=0 || Math.Abs(pdfPage.Width.Point-(double)page.Width)>1 || Math.Abs(pdfPage.Height.Point-(double)page.Height)>1)return false;
-            if(hits.Any(l=>l.GlyphRectangle.Left<0 || l.GlyphRectangle.Bottom<0 || l.GlyphRectangle.Right>pdfPage.Width.Point || l.GlyphRectangle.Top>pdfPage.Height.Point))return false;
+            if(hits.Any(l=>l.BoundingBox.Left<0 || l.BoundingBox.Bottom<0 || l.BoundingBox.Right>pdfPage.Width.Point || l.BoundingBox.Top>pdfPage.Height.Point))return false;
             using(var gfx=XGraphics.FromPdfPage(pdfPage,XGraphicsPdfPageOptions.Append))
             {
                 var brush=new XSolidBrush(XColor.FromArgb(150,255,190,0));
-                foreach(var line in hits.GroupBy(l=>Math.Round(l.GlyphRectangle.Bottom/3.0)*3))
+                foreach(var line in hits.GroupBy(l=>Math.Round(l.BoundingBox.Bottom/3.0)*3))
                 {
-                    var sorted=line.OrderBy(l=>l.GlyphRectangle.Left).ToList();
+                    var sorted=line.OrderBy(l=>l.BoundingBox.Left).ToList();
                     double left=0,right=0,bottom=0,upper=0;bool active=false;
                     foreach(var l in sorted)
                     {
-                        var r=l.GlyphRectangle;
+                        var r=l.BoundingBox;
                         if(r.Width<=0 || r.Height<=0)continue;
                         if(active && r.Left>right+5) {gfx.DrawRectangle(brush,left,pdfPage.Height.Point-upper,right-left,upper-bottom);active=false;}
                         if(!active){left=r.Left;right=r.Right;bottom=r.Bottom;upper=r.Top;active=true;}
@@ -89,7 +89,7 @@ namespace QCS
                     if(active)gfx.DrawRectangle(brush,left,pdfPage.Height.Point-upper,right-left,upper-bottom);
                 }
             }
-            top=hits.Min(l=>pdfPage.Height.Point-l.GlyphRectangle.Top);return true;
+            top=hits.Min(l=>pdfPage.Height.Point-l.BoundingBox.Top);return true;
         }
         internal static bool IsIngredientField(string field) => new[]{"twa","stel","oral_ld50","dermal_ld50","inhalation_lc50","inhal_lc50"}.Contains(field,StringComparer.OrdinalIgnoreCase);
         internal static bool TryIngredient(string input,string output,string field,string cas,string ingredient,string before,out int pageNumber,out double top)
@@ -102,7 +102,7 @@ namespace QCS
             for(int i=1;i<=parsed.NumberOfPages;i++)
             {
                 var page=parsed.GetPage(i);
-                var lines=page.Letters.GroupBy(l=>Math.Round(l.GlyphRectangle.Bottom/3.0)*3).OrderByDescending(g=>g.Key).Select(g=>g.OrderBy(l=>l.GlyphRectangle.Left).ToList()).ToList();
+                var lines=page.Letters.GroupBy(l=>Math.Round(l.BoundingBox.Bottom/3.0)*3).OrderByDescending(g=>g.Key).Select(g=>g.OrderBy(l=>l.BoundingBox.Left).ToList()).ToList();
                 double ownerX=0;
                 bool owner=false;
                 List<Letter>? ownerLetters=null;
@@ -115,8 +115,8 @@ namespace QCS
                     if(current!=section)continue;
                     if(pageNumber==0)pageNumber=i;
                     bool named=(!string.IsNullOrWhiteSpace(cas)&&t.Contains(Compact(cas),StringComparison.Ordinal))||(!string.IsNullOrWhiteSpace(ingredient)&&t.Contains(Compact(ingredient),StringComparison.Ordinal));
-                    if(named) { owner=true; ownerX=letters[0].GlyphRectangle.Left; ownerLetters=letters; }
-                    else if(owner && letters[0].GlyphRectangle.Left<=ownerX+12)owner=false;
+                    if(named) { owner=true; ownerX=letters[0].BoundingBox.Left; ownerLetters=letters; }
+                    else if(owner && letters[0].BoundingBox.Left<=ownerX+12)owner=false;
                     else if(System.Text.RegularExpressions.Regex.IsMatch(t,@"\d{2,7}-\d{2}-\d"))owner=false;
                     if(!owner)continue;
                     var value=System.Text.RegularExpressions.Regex.Match(before,@"\d+(?:[.,]\d+)?\s*(?:ppm|mg\s*/\s*(?:m[³3]|kg|l))",System.Text.RegularExpressions.RegexOptions.IgnoreCase);

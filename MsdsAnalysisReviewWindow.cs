@@ -70,7 +70,7 @@ internal sealed class MsdsAnalysisReviewWindow : Window
     private readonly Dictionary<object, Dictionary<(int?, string), (MsdsUnifiedMemory.Row Row, string Value)>> _draftsByDocument = new();
     private readonly HashSet<string> _collapsed = new();
     internal sealed record Comparison(MsdsUnifiedMemory? Prior, Dictionary<(string, int), string> RuleNames,
-        Dictionary<string, Dictionary<string, List<string>>> References, string ReferenceWarning);
+        Dictionary<string, Dictionary<string, string>> References, string ReferenceWarning);
     private Comparison? _comparison;
     internal Func<IReadOnlyList<(MsdsUnifiedMemory.Row Row, string Value)>, bool>? ApplyDraft { get; set; }
     internal Func<MsdsUnifiedMemory.Row, string, System.Threading.Tasks.Task<string?>>? SearchValue { get; set; }
@@ -565,12 +565,12 @@ internal sealed class MsdsAnalysisReviewWindow : Window
             }
             if (isAllFilter)
             {
-                var refs = _comparison?.References.GetValueOrDefault(MsdsStoredAnalysisReader.CasKey(first.CasNumber));
-                foreach (var type in new[] { "인체", "사고", "제한", "중점", "잔류", "배출량" })
+                var refs = _comparison?.References.GetValueOrDefault(CasReferenceLookup.Key(first.CasNumber));
+                foreach (var type in CasReferenceLookup.Types)
                 {
                     string label = $"    {type}";
-                    items.Add(new DisplayRow { Item = refs != null && refs.TryGetValue(type, out var entries)
-                        ? $"{label}   {string.Join(Environment.NewLine, entries)}" : label });
+                    items.Add(new DisplayRow { Item = refs != null && refs.TryGetValue(type, out var value)
+                        ? $"{label}   {value}" : label });
                 }
             }
         }

@@ -248,7 +248,8 @@ namespace QCS
             out string time, out string timeUnit)
         {
             number = unit = time = timeUnit = "";
-            var m = Regex.Match(value ?? "", @"(?<![\d.])(?<n>\d+(?:[.,]\d+)?)\s*(?<u>ppm|mg\s*/\s*m[³3])\b",
+            value ??= "";
+            var m = Regex.Match(value, @"(?<![\d.])(?<n>\d+(?:[.,]\d+)?)\s*(?<u>ppm|mg\s*/\s*m[³3])\b",
                 RegexOptions.IgnoreCase);
             if (!m.Success) return false;
             number = m.Groups["n"].Value.Replace(',', '.');

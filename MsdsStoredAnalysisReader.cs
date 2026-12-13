@@ -40,41 +40,6 @@ internal static class MsdsStoredAnalysisReader
         return history;
     }
 
-    internal static string CasKey(string cas) => cas.Trim().Replace(" ", "");
-
-    internal static Dictionary<string, Dictionary<string, List<string>>> ReadReferences(
-        SqliteConnection db, IEnumerable<string> numbers)
-    {
-        var result = new Dictionary<string, Dictionary<string, List<string>>>(StringComparer.Ordinal);
-        foreach (var chunk in numbers.Select(CasKey).Where(n => n.Length != 0).Distinct().Chunk(500))
-        {
-            using var cmd = db.CreateCommand();
-            var names = new string[chunk.Length];
-            for (int i = 0; i < chunk.Length; i++)
-            {
-                names[i] = "$cas" + i;
-                cmd.Parameters.AddWithValue(names[i], chunk[i]);
-            }
-            cmd.CommandText = $"""
-                SELECT REPLACE(TRIM(casref_cas_no), ' ', ''), casref_type, casref_value
-                  FROM casref_mstr
-                 WHERE REPLACE(TRIM(casref_cas_no), ' ', '') IN ({string.Join(",", names)})
-                   AND casref_type IN ('인체','사고','제한','중점','잔류','배출량')
-                 ORDER BY casref_id
-                """;
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                if (reader.IsDBNull(2) || string.IsNullOrWhiteSpace(reader.GetString(2))) continue;
-                string cas = reader.GetString(0), type = reader.GetString(1), value = reader.GetString(2);
-                if (!result.TryGetValue(cas, out var found)) result[cas] = found = new();
-                if (!found.TryGetValue(type, out var entries)) found[type] = entries = new();
-                if (!entries.Contains(value)) entries.Add(value);
-            }
-        }
-        return result;
-    }
-
     internal static Dictionary<(string, int), string> ReadRuleNames(SqliteConnection db)
     {
         var names = new Dictionary<(string, int), string>();

@@ -126,7 +126,6 @@ namespace QCS
             RemoveIngredientButton.IsEnabled = canEditIngredients && IngredientsGrid?.SelectedItem != null;
         }
 
-        private static readonly string[] CasReferenceTypes = { "인체", "사고", "제한", "중점", "잔류", "배출량" };
         private System.Windows.Controls.TextBox[] ReferenceBoxes => new[]
         { HumanReferenceBox, AccidentReferenceBox, RestrictReferenceBox,
           PriorityReferenceBox, PersistReferenceBox, EmissionReferenceBox };
@@ -144,9 +143,9 @@ namespace QCS
             try
             {
                 var found = ReadCasReferences(ingredient.CasNumber);
-                for (int i = 0; i < CasReferenceTypes.Length; i++)
-                    if (found.TryGetValue(CasReferenceTypes[i], out var entries))
-                        ReferenceBoxes[i].Text = string.Join(Environment.NewLine, entries);
+                for (int i = 0; i < CasReferenceLookup.Types.Length; i++)
+                    if (found.TryGetValue(CasReferenceLookup.Types[i], out var value))
+                        ReferenceBoxes[i].Text = value;
             }
             catch (Exception ex)
             {
@@ -154,13 +153,13 @@ namespace QCS
             }
         }
 
-        private static Dictionary<string, List<string>> ReadCasReferences(string casNumber)
+        private static Dictionary<string, string> ReadCasReferences(string casNumber)
         {
-            var key = MsdsStoredAnalysisReader.CasKey(casNumber);
+            var key = CasReferenceLookup.Key(casNumber);
             return ReadCasReferences(new[] { key }).GetValueOrDefault(key) ?? new();
         }
 
-        private static Dictionary<string, Dictionary<string, List<string>>> ReadCasReferences(string[] numbers)
+        private static Dictionary<string, Dictionary<string, string>> ReadCasReferences(string[] numbers)
         {
             if (numbers.Length == 0) return new();
             using var db = new SqliteConnection(new SqliteConnectionStringBuilder
@@ -168,7 +167,7 @@ namespace QCS
                 DataSource = DatabaseManager.GetDbPath("reference"), Mode = SqliteOpenMode.ReadOnly, Pooling = false
             }.ToString());
             db.Open();
-            return MsdsStoredAnalysisReader.ReadReferences(db, numbers);
+            return CasReferenceLookup.Read(db, numbers);
         }
 
         private void IngredientsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -265,9 +264,8 @@ namespace QCS
                         NaturalHistory = item.Unified.NaturalHistory.ToList(), NaturalActor = item.Unified.NaturalActor,
                         FilePath = item.FullPath, MaterialType = item.MaterialType, Values = values, OriginalValues = item.Unified.Basics.ToDictionary(r => r.FieldCode, r => r.ValueAi, StringComparer.Ordinal), Ingredients = ingredients, Learning = item.SavedLearning.Values.ToList(), Applied = item.Applied.ToList()
                     };
-                    bool allowLocalPdf = mainWindow?.GetCurrentUser()?.UserLevel == QcsAuthorizationService.LevelAdmin;
-                    var actor = (Window.GetWindow(this) as MainWindow)?.GetCurrentUser()
-                        ?? throw new InvalidOperationException("감사 로그 작업자를 확인할 수 없습니다.");
+                    var actor = QcsAuditLog.RequireActor(this);
+                    bool allowLocalPdf = actor.UserLevel == QcsAuthorizationService.LevelAdmin;
                     var result = await Task.Run(() => MsdsDbRegistration.Save(snapshot, allowLocalPdf, actor));
                     if (result.Duplicate)
                     {
@@ -833,7 +831,7 @@ namespace QCS
             try
             {
                 int count = await MsdsNaturalInstructionEngine.ApplyAsync(item.Unified, item.FullPath, item.MaterialType, key, model,
-                    ((Window.GetWindow(this) as MainWindow)?.GetCurrentUser() ?? StartupUserService.FindCurrentUser())?.WindowsId ?? Environment.UserName,
+                    QcsAuditLog.RequireActor(this).WindowsId,
                     UnifiedFields.ToDictionary(x => x.Ui, x => x.Field), CanRegister,
                     message => LogAnalysis(item, message), ct, progress, ghsOnly);
                 if (count > 0) LogList.Items.Insert(0, $"{DateTime.Now:HH:mm:ss}  {item.FileName}: 자연어 교정 {count}건 (검증 필요)");
@@ -1979,7 +1977,7 @@ namespace QCS
                 string code = item.GracoCode, type = item.MaterialType;
                 UpdateUnifiedIngredients(snapshot, code, CaptureIngredients());
                 var numbers = snapshot.Rows.Where(r => r.Order.HasValue)
-                    .Select(r => MsdsStoredAnalysisReader.CasKey(r.CasNumber))
+                    .Select(r => CasReferenceLookup.Key(r.CasNumber))
                     .Where(n => n.Length != 0).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToArray();
                 var key = (item, type, code, string.Join("\u001f", numbers));
                 if (_reviewLookup == null || _reviewKey != key)
@@ -2020,7 +2018,7 @@ namespace QCS
                 return (MsdsStoredAnalysisReader.ReadPrior(db, type, code), MsdsStoredAnalysisReader.ReadRuleNames(db));
             });
             long msdsMs = timer.ElapsedMilliseconds;
-            Dictionary<string, Dictionary<string, List<string>>> references;
+            Dictionary<string, Dictionary<string, string>> references;
             string warning = "";
             try { references = ReadCasReferences(numbers); }
             catch (SqliteException ex)

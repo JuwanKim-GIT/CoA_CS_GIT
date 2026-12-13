@@ -239,6 +239,7 @@ namespace QCS
                 using var conn = OpenDb(true);
                 using var transaction = conn.BeginTransaction();
                 string stamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+                var actor = QcsAuditLog.RequireActor(this);
                 foreach (var file in imports)
                 {
                     using (var delete = conn.CreateCommand())
@@ -258,7 +259,7 @@ namespace QCS
                         // Set an explicit SQLite type and value for every parameter, including empty Excel cells.
                         insert.Parameters.Add("$type", SqliteType.Text).Value = file.Type;
                         insert.Parameters.Add("$stamp", SqliteType.Text).Value = stamp;
-                        insert.Parameters.Add("$user", SqliteType.Text).Value = Environment.UserName;
+                        insert.Parameters.Add("$user", SqliteType.Text).Value = actor.WindowsId;
                         if (row.Length != Fields.Length)
                             throw new InvalidDataException($"{file.Type}: 필드 개수 불일치 (데이터 {row.Length}, DB {Fields.Length})");
                         for (int i = 0; i < Fields.Length; i++)
@@ -266,10 +267,11 @@ namespace QCS
                         insert.ExecuteNonQuery();
                     }
                 }
-                QcsAuditLog.RecordChange(this, transaction, "참조자료 관리", "REFERENCE_UPLOAD",
+                QcsAuditLog.RecordCompletedChange(transaction, actor, MainWindow.AuditProgram("참조자료 관리"), "REFERENCE_UPLOAD",
                     string.Join(", ", imports.Select(file => file.Type)), imports.Sum(file => file.Rows.Count),
                     new { files = imports.Select(file => new { file.Type, count = file.Rows.Count }).ToArray() });
                 transaction.Commit();
+                CasRefLookupConverter.Invalidate();
                 _files.Clear(); UpdatePendingFiles();
                 RefreshData();
                 Notify("참조자료 등록 완료: " + string.Join(", ", imports.Select(x => x.Type + " " + x.Rows.Count.ToString("N0") + "건")));
@@ -420,7 +422,7 @@ namespace QCS
             try
             {
                 string stamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-                string user = Environment.UserName;
+                var actor = QcsAuditLog.RequireActor(this);
                 int inserted = 0, updated = 0, deleted = 0;
 
                 using var conn = OpenDb(true);
@@ -452,7 +454,7 @@ namespace QCS
                         ins.Transaction = tx;
                         ins.CommandText = @"INSERT INTO casref_mstr (casref_src_no, casref_type, casref_cas_no, casref_name_ko, casref_name_en, casref_exist_code, casref_hazard, casref_accident, casref_restrict, casref_priority, casref_persist, casref_value, casref_reg_target, casref_exist_yn, ""casref_char#1"", casref_upload_dt, casref_upload_id)
                             VALUES ($no, $type, $cas, $ko, $en, $ex, $haz, $acc, $res, $pri, $per, $val, $reg, $eyn, $c1, $dt, $uid)";
-                        BindEditRow(ins, row, typeVal, casVal, stamp, user);
+                        BindEditRow(ins, row, typeVal, casVal, stamp, actor.WindowsId);
                         inserted += ins.ExecuteNonQuery();
                     }
                     else if (long.TryParse(idText, out long id))
@@ -465,7 +467,7 @@ namespace QCS
                             casref_priority=$pri, casref_persist=$per, casref_value=$val, casref_reg_target=$reg,
                             casref_exist_yn=$eyn, ""casref_char#1""=$c1, casref_upload_dt=$dt, casref_upload_id=$uid
                             WHERE casref_id=$id";
-                        BindEditRow(upd, row, typeVal, casVal, stamp, user);
+                        BindEditRow(upd, row, typeVal, casVal, stamp, actor.WindowsId);
                         upd.Parameters.AddWithValue("$id", id);
                         updated += upd.ExecuteNonQuery();
                     }
@@ -473,8 +475,9 @@ namespace QCS
 
                 int totalChanged = inserted + updated + deleted;
                 if (totalChanged > 0)
-                    QcsAuditLog.RecordChange(this, tx, "참조자료 관리", "REFERENCE_EDIT", $"추가 {inserted}, 수정 {updated}, 삭제 {deleted}", totalChanged);
+                    QcsAuditLog.RecordCompletedChange(tx, actor, MainWindow.AuditProgram("참조자료 관리"), "REFERENCE_EDIT", $"추가 {inserted}, 수정 {updated}, 삭제 {deleted}", totalChanged);
                 tx.Commit();
+                CasRefLookupConverter.Invalidate();
                 SetEditMode(false);
                 RefreshData();
                 Notify($"참조자료 저장 완료: 추가 {inserted}건, 수정 {updated}건, 삭제 {deleted}건");
@@ -538,6 +541,7 @@ namespace QCS
                 int removed = cmd.ExecuteNonQuery();
                 QcsAuditLog.RecordChange(this, tx, "참조자료 관리", "REFERENCE_DELETE", "전체", removed);
                 tx.Commit();
+                CasRefLookupConverter.Invalidate();
                 RefreshData();
                 Notify($"참조자료 전체 삭제 완료: {removed:N0}건");
             }

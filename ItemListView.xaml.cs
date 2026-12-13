@@ -458,97 +458,17 @@ namespace QCS
             btnBatchUpsert.Click += (s, e) =>
             {
                 if (!confirmDiscard()) return;
-                string[] cols =
-                {
-                    "pt2_domain", "pt2_part", "pt2_part_type", "pt2_desc1", "pt2_desc2",
-                    "pt2_color_code", "pt2_um", "pt2_alt_um1", "pt2_conv1", "pt2_shelf",
-                    "pt2_mfg_part", "pt2_prod_line", "pt2_deci1"
-                };
                 var dlg = new QhsBatchUpsertWindow(
                     "Item 일괄 등록 / 수정",
-                    "Excel에서 복사(Ctrl+C) 후 Ctrl+V 또는 [파일 불러오기]로 입력 후 [DB 저장]을 누르세요.",
-                    cols,
+                    QhsBatchData.Items,
                     rows =>
                     {
-                        var outcomes = new List<QhsBatchRowOutcome>(rows.Count);
-                        int ins = 0, upd = 0;
                         using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("reference"));
                         conn.Open();
                         using var tx = conn.BeginTransaction();
-                        foreach (DataRow r in rows)
-                        {
-                            string domain = Convert.ToString(r["pt2_domain"])?.Trim() ?? "";
-                            string part = Convert.ToString(r["pt2_part"])?.Trim() ?? "";
-                            if (string.IsNullOrEmpty(part))
-                            {
-                                outcomes.Add(new QhsBatchRowOutcome(r, "", "pt2_part 값이 비어 있습니다."));
-                                continue;
-                            }
-
-                            string normPart = part.TrimStart('0');
-                            if (normPart.Length == 0) normPart = "0";
-
-                            using var chk = new SqliteCommand(
-                                @"SELECT pt2_part FROM pt2_mstr
-                                  WHERE pt2_domain = @d
-                                    AND (pt2_part = @p OR COALESCE(NULLIF(LTRIM(pt2_part, '0'), ''), '0') = @np)
-                                  LIMIT 1;", conn, tx);
-                            chk.Parameters.AddWithValue("@d", domain);
-                            chk.Parameters.AddWithValue("@p", part);
-                            chk.Parameters.AddWithValue("@np", normPart);
-                            string? existingPart = Convert.ToString(chk.ExecuteScalar());
-                            bool exists = !string.IsNullOrEmpty(existingPart);
-
-                            if (exists)
-                            {
-                                string uSql = @"UPDATE pt2_mstr SET
-                                    pt2_part_type=@pt, pt2_desc1=@d1, pt2_desc2=@d2, pt2_color_code=@cc,
-                                    pt2_um=@um, pt2_alt_um1=@aum, pt2_conv1=@c1, pt2_shelf=@sh,
-                                    pt2_mfg_part=@mp, pt2_prod_line=@pl, pt2_deci1=@dc1
-                                    WHERE pt2_domain=@d AND pt2_part=@p;";
-                                using var cmd = new SqliteCommand(uSql, conn, tx);
-                                cmd.Parameters.AddWithValue("@d", domain);
-                                cmd.Parameters.AddWithValue("@p", existingPart!);
-                                cmd.Parameters.AddWithValue("@pt", Convert.ToString(r["pt2_part_type"]) ?? "");
-                                cmd.Parameters.AddWithValue("@d1", Convert.ToString(r["pt2_desc1"]) ?? "");
-                                cmd.Parameters.AddWithValue("@d2", Convert.ToString(r["pt2_desc2"]) ?? "");
-                                cmd.Parameters.AddWithValue("@cc", Convert.ToString(r["pt2_color_code"]) ?? "");
-                                cmd.Parameters.AddWithValue("@um", Convert.ToString(r["pt2_um"]) ?? "");
-                                cmd.Parameters.AddWithValue("@aum", Convert.ToString(r["pt2_alt_um1"]) ?? "");
-                                cmd.Parameters.AddWithValue("@c1", Convert.ToString(r["pt2_conv1"]) ?? "");
-                                cmd.Parameters.AddWithValue("@sh", Convert.ToString(r["pt2_shelf"]) ?? "");
-                                cmd.Parameters.AddWithValue("@mp", Convert.ToString(r["pt2_mfg_part"]) ?? "");
-                                cmd.Parameters.AddWithValue("@pl", Convert.ToString(r["pt2_prod_line"]) ?? "");
-                                cmd.Parameters.AddWithValue("@dc1", Convert.ToString(r["pt2_deci1"]) ?? "");
-                                cmd.ExecuteNonQuery();
-                                upd++;
-                                outcomes.Add(new QhsBatchRowOutcome(r, "수정", ""));
-                            }
-                            else
-                            {
-                                string iSql = @"INSERT INTO pt2_mstr
-                                    (pt2_domain, pt2_part, pt2_part_type, pt2_desc1, pt2_desc2, pt2_color_code,
-                                     pt2_um, pt2_alt_um1, pt2_conv1, pt2_shelf, pt2_mfg_part, pt2_prod_line, pt2_deci1)
-                                    VALUES (@d, @p, @pt, @d1, @d2, @cc, @um, @aum, @c1, @sh, @mp, @pl, @dc1);";
-                                using var cmd = new SqliteCommand(iSql, conn, tx);
-                                cmd.Parameters.AddWithValue("@d", domain);
-                                cmd.Parameters.AddWithValue("@p", part);
-                                cmd.Parameters.AddWithValue("@pt", Convert.ToString(r["pt2_part_type"]) ?? "");
-                                cmd.Parameters.AddWithValue("@d1", Convert.ToString(r["pt2_desc1"]) ?? "");
-                                cmd.Parameters.AddWithValue("@d2", Convert.ToString(r["pt2_desc2"]) ?? "");
-                                cmd.Parameters.AddWithValue("@cc", Convert.ToString(r["pt2_color_code"]) ?? "");
-                                cmd.Parameters.AddWithValue("@um", Convert.ToString(r["pt2_um"]) ?? "");
-                                cmd.Parameters.AddWithValue("@aum", Convert.ToString(r["pt2_alt_um1"]) ?? "");
-                                cmd.Parameters.AddWithValue("@c1", Convert.ToString(r["pt2_conv1"]) ?? "");
-                                cmd.Parameters.AddWithValue("@sh", Convert.ToString(r["pt2_shelf"]) ?? "");
-                                cmd.Parameters.AddWithValue("@mp", Convert.ToString(r["pt2_mfg_part"]) ?? "");
-                                cmd.Parameters.AddWithValue("@pl", Convert.ToString(r["pt2_prod_line"]) ?? "");
-                                cmd.Parameters.AddWithValue("@dc1", Convert.ToString(r["pt2_deci1"]) ?? "");
-                                cmd.ExecuteNonQuery();
-                                ins++;
-                                outcomes.Add(new QhsBatchRowOutcome(r, "신규", ""));
-                            }
-                        }
+                        var outcomes = QhsBatchData.Items.Apply(tx, rows);
+                        int ins = outcomes.Count(o => o.Action == "신규");
+                        int upd = outcomes.Count(o => o.Action == "수정");
                         if (ins > 0) QcsAuditLog.RecordChange(this, tx, "아이템 목록", "ITEM_BATCH_INSERT", "pt2_mstr", ins);
                         if (upd > 0) QcsAuditLog.RecordChange(this, tx, "아이템 목록", "ITEM_BATCH_UPDATE", "pt2_mstr", upd);
                         tx.Commit();

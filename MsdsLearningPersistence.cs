@@ -8,7 +8,7 @@ namespace QCS
     internal sealed class MsdsLearningEntry
     {
         internal string Id = "", Key = "", Hash = "", At = "", User = "", Method = "";
-        internal string? Before, After, Label, Text, Context, Candidate;
+        internal string? Before, After, Label, Text, Context;
         internal int? Page;
         internal string Type = "SAME";
         internal string? Subtype;
@@ -33,7 +33,7 @@ namespace QCS
             foreach(var pair in map) { cols.Add(prefix+pair.Key); args.Add("$"+pair.Key); cmd.Parameters.AddWithValue("$"+pair.Key,pair.Value??DBNull.Value); }
             cmd.CommandText=$"INSERT INTO {table} ({string.Join(",",cols)}) VALUES ({string.Join(",",args)})"; cmd.ExecuteNonQuery();
         }
-        internal static void Save(SqliteConnection db, SqliteTransaction tx, MsdsDbRegistration.Document doc, long msdsId, string path, string hash)
+        internal static void Save(SqliteConnection db, SqliteTransaction tx, MsdsDbRegistration.Document doc, long msdsId, string path, string hash, QcsUser actor)
         {
             string? Value(string key)=>doc.Values.TryGetValue(key,out var v)?v:null;
             string? Final(string key)
@@ -56,7 +56,7 @@ namespace QCS
                     ["id"]=id,["msds_id"]=msdsId,["document_type"]=doc.MaterialType,["pdf_path"]=path,["pdf_hash"]=hash,
                     ["field_key"]=e.Key,["original_value"]=e.Before,["corrected_value"]=Final(e.Key),["corrected_at"]=at,
                     ["source"]="USER_CONFIRMED",["source_label"]=e.Label,["source_text"]=e.Text,["source_context"]=e.Context,
-                    ["source_page"]=e.Page,["candidate_value"]=e.Candidate,["correction_method"]=e.Method,["corrected_by"]=e.User,
+                    ["source_page"]=e.Page,["candidate_value"]=null,["correction_method"]=e.Method,["corrected_by"]=actor.WindowsId,
                     ["learning_status"]="APPROVED",["ingredient_cas_no"]=ingredientField?ingredientCas:null,
                     ["ingredient_item_key"]=ingredientField?e.Key:null,["supplier_name"]=Value("SupplierNameBox"),["product_name"]=Value("ProductNameBox") });
                 // One pending rule per confirmed correction. Approval is a separate step;
@@ -89,7 +89,7 @@ namespace QCS
                     ["pdf_path"]=path,["pdf_hash"]=hash,["document_type"]=doc.MaterialType,["supplier_name"]=Value("SupplierNameBox"),["product_name"]=Value("ProductNameBox"),
                     ["field_key"]=e.Key,["type"]=e.Type,["subtype"]=e.Type=="SAME"?"S00":e.Subtype,["value_before"]=e.Before,["value_after"]=e.After,["value_final"]=Final(e.Key),
                     ["source_page"]=e.Page,["source_label"]=e.Label,["source_text"]=e.Text,["source_context"]=e.Context,["applied_at"]=e.At,
-                    ["status"]=changed?"RECORRECTED":"CONFIRMED",["finalized_by"]=Environment.UserName,["finalized_at"]=at,
+                    ["status"]=changed?"RECORRECTED":"CONFIRMED",["finalized_by"]=actor.WindowsId,["finalized_at"]=at,
                     ["new_correction_id"]=changed&&created.TryGetValue(e.Key,out var id)?id:null });
             }
         }

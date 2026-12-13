@@ -476,68 +476,17 @@ namespace QCS
             btnBatchUpsert.Click += (s, e) =>
             {
                 if (!CanDiscardChanges()) return;
-                string[] cols = { "Field Name", "Code Value", "Comment", "Description1", "Description2", "Char#1", "Char#2" };
                 var dlg = new QhsBatchUpsertWindow(
                     "공통코드 일괄 등록 / 수정",
-                    "Excel에서 복사(Ctrl+C) 후 Ctrl+V 또는 [파일 불러오기]로 입력 후 [DB 저장]을 누르세요.",
-                    cols,
+                    QhsBatchData.Codes,
                     rows =>
                     {
-                        var outcomes = new List<QhsBatchRowOutcome>(rows.Count);
-                        int ins = 0, upd = 0;
                         using var conn = new SqliteConnection(DatabaseManager.GetConnectionString("common"));
                         conn.Open();
                         using var tx = conn.BeginTransaction();
-                        foreach (DataRow r in rows)
-                        {
-                            string fld = Convert.ToString(r["Field Name"])?.Trim() ?? "";
-                            string val = Convert.ToString(r["Code Value"])?.Trim() ?? "";
-                            if (string.IsNullOrEmpty(fld))
-                            {
-                                outcomes.Add(new QhsBatchRowOutcome(r, "", "Field Name 값이 비어 있습니다."));
-                                continue;
-                            }
-
-                            using var chk = new SqliteCommand("SELECT COUNT(*) FROM zx_code_mstr WHERE zx_code_fldname = @f AND zx_code_value = @v;", conn, tx);
-                            chk.Parameters.AddWithValue("@f", fld);
-                            chk.Parameters.AddWithValue("@v", val);
-                            bool exists = Convert.ToInt64(chk.ExecuteScalar()) > 0;
-
-                            if (exists)
-                            {
-                                string uSql = @"UPDATE zx_code_mstr SET
-                                    zx_code_cmmt=@cm, zx_code_desc1=@d1, zx_code_desc2=@d2, zx_code_char1=@c1, zx_code_char2=@c2
-                                    WHERE zx_code_fldname=@f AND zx_code_value=@v;";
-                                using var cmd = new SqliteCommand(uSql, conn, tx);
-                                cmd.Parameters.AddWithValue("@f", fld);
-                                cmd.Parameters.AddWithValue("@v", val);
-                                cmd.Parameters.AddWithValue("@cm", Convert.ToString(r["Comment"]) ?? "");
-                                cmd.Parameters.AddWithValue("@d1", Convert.ToString(r["Description1"]) ?? "");
-                                cmd.Parameters.AddWithValue("@d2", Convert.ToString(r["Description2"]) ?? "");
-                                cmd.Parameters.AddWithValue("@c1", Convert.ToString(r["Char#1"]) ?? "");
-                                cmd.Parameters.AddWithValue("@c2", Convert.ToString(r["Char#2"]) ?? "");
-                                cmd.ExecuteNonQuery();
-                                upd++;
-                                outcomes.Add(new QhsBatchRowOutcome(r, "수정", ""));
-                            }
-                            else
-                            {
-                                string iSql = @"INSERT INTO zx_code_mstr
-                                    (zx_code_fldname, zx_code_value, zx_code_cmmt, zx_code_desc1, zx_code_desc2, zx_code_char1, zx_code_char2)
-                                    VALUES (@f, @v, @cm, @d1, @d2, @c1, @c2);";
-                                using var cmd = new SqliteCommand(iSql, conn, tx);
-                                cmd.Parameters.AddWithValue("@f", fld);
-                                cmd.Parameters.AddWithValue("@v", val);
-                                cmd.Parameters.AddWithValue("@cm", Convert.ToString(r["Comment"]) ?? "");
-                                cmd.Parameters.AddWithValue("@d1", Convert.ToString(r["Description1"]) ?? "");
-                                cmd.Parameters.AddWithValue("@d2", Convert.ToString(r["Description2"]) ?? "");
-                                cmd.Parameters.AddWithValue("@c1", Convert.ToString(r["Char#1"]) ?? "");
-                                cmd.Parameters.AddWithValue("@c2", Convert.ToString(r["Char#2"]) ?? "");
-                                cmd.ExecuteNonQuery();
-                                ins++;
-                                outcomes.Add(new QhsBatchRowOutcome(r, "신규", ""));
-                            }
-                        }
+                        var outcomes = QhsBatchData.Codes.Apply(tx, rows);
+                        int ins = outcomes.Count(o => o.Action == "신규");
+                        int upd = outcomes.Count(o => o.Action == "수정");
                         if (ins > 0) QcsAuditLog.RecordChange(this, tx, "공통코드 관리", "CODE_BATCH_INSERT", "zx_code_mstr", ins);
                         if (upd > 0) QcsAuditLog.RecordChange(this, tx, "공통코드 관리", "CODE_BATCH_UPDATE", "zx_code_mstr", upd);
                         tx.Commit();

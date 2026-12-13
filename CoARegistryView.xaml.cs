@@ -29,6 +29,27 @@ namespace QCS
     /// </summary>
     public partial class CoARegistryView : UserControl
     {
+        internal static void InsertMaster(Microsoft.Data.Sqlite.SqliteTransaction tx, QcsUser actor,
+            string number, string customer, string project, string projectNumber, string syncFlag)
+        {
+            using var cmd = new Microsoft.Data.Sqlite.SqliteCommand(@"
+                INSERT INTO coa_mstr (
+                    coa_no, coa_customer, coa_proj_name, coa_proj_no,
+                    coa_reg_date, coa_reg_psn, coa_upd_date, coa_upd_psn, coa_char4
+                ) VALUES (
+                    @CoaNo, @CoaCustomer, @CoaProjName, @CoaProjNo,
+                    @Stamp, @Actor, @Stamp, @Actor, @SyncFlag
+                )", tx.Connection, tx);
+            cmd.Parameters.AddWithValue("@CoaNo", number);
+            cmd.Parameters.AddWithValue("@CoaCustomer", customer);
+            cmd.Parameters.AddWithValue("@CoaProjName", project);
+            cmd.Parameters.AddWithValue("@CoaProjNo", projectNumber);
+            cmd.Parameters.AddWithValue("@Stamp", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            cmd.Parameters.AddWithValue("@Actor", actor.WindowsId);
+            cmd.Parameters.AddWithValue("@SyncFlag", syncFlag);
+            cmd.ExecuteNonQuery();
+        }
+
         // 입력용 그리드와 연동될 동적 컬렉션
         private ObservableCollection<PreviewItem> _inputList = new ObservableCollection<PreviewItem>();
         private bool _syncingGridSelection;
@@ -1163,26 +1184,8 @@ namespace QCS
 
                                 // ① coa_mstr 마스터 테이블 인서트
                                 string syncFlag = DatabaseManager.IsOnline ? "" : "1";
-                                string insertMstrQuery = @"
-                                        INSERT INTO coa_mstr (
-                                            coa_no, coa_customer, coa_proj_name, coa_proj_no, 
-                                            coa_reg_date, coa_reg_psn, coa_upd_date, coa_upd_psn, coa_char4
-                                        ) VALUES (
-                                            @CoaNo, @CoaCustomer, @CoaProjName, @CoaProjNo, 
-                                            @RegDate, 'System', @UpdDate, 'System', @SyncFlag
-                                        );";
-
-                                using (var mstrCmd = new Microsoft.Data.Sqlite.SqliteCommand(insertMstrQuery, conn, tx))
-                                {
-                                    mstrCmd.Parameters.AddWithValue("@CoaNo", coaMasterNo);
-                                    mstrCmd.Parameters.AddWithValue("@CoaCustomer", custName);
-                                    mstrCmd.Parameters.AddWithValue("@CoaProjName", TxtPjt.Text.Trim());
-                                    mstrCmd.Parameters.AddWithValue("@CoaProjNo", masterPjtNo);
-                                    mstrCmd.Parameters.AddWithValue("@RegDate", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-                                    mstrCmd.Parameters.AddWithValue("@UpdDate", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-                                    mstrCmd.Parameters.AddWithValue("@SyncFlag", syncFlag);
-                                    mstrCmd.ExecuteNonQuery();
-                                }
+                                var actor = QcsAuditLog.RequireActor(this);
+                                InsertMaster(tx, actor, coaMasterNo, custName, TxtPjt.Text.Trim(), masterPjtNo, syncFlag);
 
                                 // ② coad_det 디테일 테이블 인서트
                                 int detLineSeq = 0;
@@ -1232,7 +1235,7 @@ namespace QCS
                                     }
                                 }
 
-                                QcsAuditLog.RecordChange(this, tx, "CoA 발행", "COA_ISSUE", coaMasterNo, 1,
+                                QcsAuditLog.RecordCompletedChange(tx, actor, MainWindow.AuditProgram("CoA 발행"), "COA_ISSUE", coaMasterNo, 1,
                                     new { customer = custName, project = masterPjtNo });
                                 tx.Commit(); // 최종 승인
                             }

@@ -468,7 +468,8 @@ namespace QCS
     int shown = MasterGrid.ItemsSource is System.Collections.ICollection rows ? rows.Count : 0;
     int selected = MasterGrid.SelectedItems.Count;
     CountText.Text = $"조회 {shown}건 / 전체 {_master.Rows.Count}건 / 선택 {selected}건";
-    DeleteButton.IsEnabled = !_editing && selected > 0;
+    DeleteButton.IsEnabled = !_readOnly && !_editing && selected > 0 &&
+     MasterGrid.SelectedItems.Cast<DataRowView>().All(row => Equals(row["LedgerConfirmed"], false));
     if (EditButton != null) EditButton.IsEnabled = !_editing && selected == 1 && MasterGrid.SelectedItem is DataRowView selectedRow && !Equals(selectedRow["LedgerConfirmed"], true);
    }
   private static DataTable ReadTable(SqliteConnection connection, string sql, long? id = null)
@@ -580,7 +581,6 @@ namespace QCS
    }
    catch(Exception ex) { _detailId=null; _detailTable=null; DetailGrid.ItemsSource=null; DetailCount.Text="구성성분 조회 실패"; StatusText.Text="구성성분 조회 실패: "+DatabaseManager.FormatDbError(ex); }
   }
-  private static readonly string[] CasReferenceTypes = { "인체", "사고", "제한", "중점", "잔류", "배출량" };
   private TextBox[] ReferenceBoxes => new[] { HumanReferenceBox, AccidentReferenceBox, RestrictReferenceBox, PriorityReferenceBox, PersistReferenceBox, EmissionReferenceBox };
   private void DetailGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) => LoadCasReferences();
   private void DetailGrid_CurrentCellChanged(object? sender, EventArgs e) => LoadCasReferences();
@@ -592,31 +592,17 @@ namespace QCS
     ?? DetailGrid.SelectedItem as DataRowView
     ?? DetailGrid.SelectedCells.Select(cell => cell.Item).OfType<DataRowView>().FirstOrDefault();
    if (component == null) { CasReferenceStatus.Text = "  ·  구성성분 행을 선택하세요"; return; }
-   string cas = Value(component, "msds_comp_cas_no").Trim().Replace(" ", "");
-   if (cas.Length == 0 || cas == "-" || cas.Equals("NA", StringComparison.OrdinalIgnoreCase) || cas.Equals("NA--", StringComparison.OrdinalIgnoreCase))
+   string cas = CasReferenceLookup.Key(Value(component, "msds_comp_cas_no"));
+   if (cas.Length == 0)
    { CasReferenceStatus.Text = "  ·  유효한 CAS 번호가 없습니다"; return; }
    CasReferenceStatus.Text = "  ·  CAS " + cas + " 조회 중";
    try
    {
     var builder = new SqliteConnectionStringBuilder { DataSource = DatabaseManager.GetDbPath("reference"), Mode = SqliteOpenMode.ReadOnly, Pooling = false };
     using var conn = new SqliteConnection(builder.ToString()); conn.Open();
-    using var cmd = conn.CreateCommand();
-    // 참조관리 화면과 동일한 casref_value 필드를 사용합니다. 동일 CAS/유형의 첫 레코드만 적용합니다.
-    cmd.CommandText = @"SELECT casref_type, casref_value FROM casref_mstr
-      WHERE REPLACE(TRIM(casref_cas_no), ' ', '') = $cas
-        AND casref_type IN ('인체','사고','제한','중점','잔류','배출량')
-      ORDER BY casref_id";
-    cmd.Parameters.AddWithValue("$cas", cas);
-    var found = new Dictionary<string, string>(StringComparer.Ordinal);
-    using var reader = cmd.ExecuteReader();
-    while (reader.Read())
-    {
-     string type = reader.IsDBNull(0) ? "" : (Convert.ToString(reader.GetValue(0)) ?? "").Trim();
-     if (!CasReferenceTypes.Contains(type) || found.ContainsKey(type)) continue;
-     found[type] = reader.IsDBNull(1) ? "" : Convert.ToString(reader.GetValue(1)) ?? "";
-    }
-    for (int i = 0; i < CasReferenceTypes.Length; i++)
-     ReferenceBoxes[i].Text = found.TryGetValue(CasReferenceTypes[i], out string? value)
+    var found = CasReferenceLookup.Read(conn, [cas]).GetValueOrDefault(cas) ?? new();
+    for (int i = 0; i < CasReferenceLookup.Types.Length; i++)
+     ReferenceBoxes[i].Text = found.TryGetValue(CasReferenceLookup.Types[i], out string? value)
       ? (string.IsNullOrWhiteSpace(value) ? "(참조자료 값 없음)" : value) : "(일치 자료 없음)";
     CasReferenceStatus.Text = $"  ·  CAS {cas} / 일치 유형 {found.Count}건";
    }
@@ -1057,12 +1043,13 @@ namespace QCS
         audit.Parameters.AddWithValue("$id",id);
         audit.Parameters.AddWithValue("$name",afterMaster.GetValueOrDefault("msds_product_name_mod")??afterMaster.GetValueOrDefault("msds_product_name_ai")??DBNull.Value);
         audit.Parameters.AddWithValue("$content",JsonSerializer.Serialize(new { registration_type="EDIT",changes }));
-        audit.Parameters.AddWithValue("$user",(Window.GetWindow(this) as MainWindow)?.GetCurrentUser()?.WindowsId ?? Environment.UserName);
+        var actor = QcsAuditLog.RequireActor(this);
+        audit.Parameters.AddWithValue("$user",actor.WindowsId);
         audit.Parameters.AddWithValue("$date",DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         audit.Parameters.AddWithValue("$code",afterMaster.GetValueOrDefault("msds_graco_code")??DBNull.Value);
         audit.Parameters.AddWithValue("$rev", pendingAuditRevision);
         long legacyLogId = Convert.ToInt64(audit.ExecuteScalar());
-        QcsAuditLog.RecordChange(this, tx, "MSDS 관리", "MSDS_EDIT",
+        QcsAuditLog.RecordCompletedChange(tx, actor, MainWindow.AuditProgram("MSDS 관리"), "MSDS_EDIT",
             Convert.ToString(afterMaster.GetValueOrDefault("msds_graco_code")), 1,
             new { legacyLogId, revision = pendingAuditRevision, changes });
        }
@@ -1082,11 +1069,42 @@ namespace QCS
    try { Process.Start(new ProcessStartInfo { FileName=_selectedPdfPath,UseShellExecute=true }); }
    catch(Exception ex) { QhsErrorDialog.Show(ex.Message,"PDF 열기 실패", screen: "MSDS 관리"); }
   }
-   private void DeleteSelected_Click(object sender, RoutedEventArgs e)
-   {
-      if (_readOnly) return;
+  internal static void DeletePendingDocuments(SqliteConnection connection, SqliteTransaction transaction, long[] ids)
+  {
+   // A different PC may have confirmed the ledger while the selection or dialog was open.
+   foreach (long id in ids)
+    if (IsLedgerConfirmed(connection, id, transaction))
+     throw new InvalidOperationException($"확정된 MSDS(ID {id})가 포함되어 있어 선택한 문서를 삭제하지 않았습니다.");
 
-    if (!ConfirmDiscard()) return;
+   string[] statements = {
+    // 적용 이력은 독립 보존하고 삭제 대상 MSDS의 FK 연결만 해제한다.
+    "UPDATE ai_apply_mstr SET ai_apply_msds_id=NULL WHERE ai_apply_msds_id=$id",
+    "DELETE FROM reg_result_dtl WHERE reg_result_msds_id=$id",
+    "DELETE FROM extract_result_dtl WHERE extract_result_msds_id=$id",
+    "DELETE FROM msds_comp_dtl WHERE msds_comp_parent_msds_id=$id",
+    "DELETE FROM msds_oper_dtl WHERE msds_oper_parent_msds_id=$id",
+    "DELETE FROM msds_mstr WHERE msds_msds_id=$id"
+   };
+   foreach (long id in ids)
+   {
+    foreach (string sql in statements)
+    {
+     using var cmd = connection.CreateCommand();
+     cmd.Transaction = transaction;
+     cmd.CommandText = sql;
+     cmd.Parameters.AddWithValue("$id", id);
+     int count = cmd.ExecuteNonQuery();
+     if (sql.StartsWith("DELETE FROM msds_mstr", StringComparison.Ordinal) && count != 1)
+      throw new InvalidOperationException($"MSDS ID {id}: 삭제 대상이 없거나 이미 삭제되었습니다.");
+    }
+   }
+  }
+
+  private void DeleteSelected_Click(object sender, RoutedEventArgs e)
+  {
+    if (_readOnly || _editing) return;
+    if (MasterGrid.SelectedItems.Cast<DataRowView>().Any(row => !Equals(row["LedgerConfirmed"], false)))
+    { PublishStatus("대장에 확정된 MSDS는 삭제할 수 없습니다."); return; }
     var selected = MasterGrid.SelectedItems.Cast<DataRowView>()
      .Select(row => new { IdText = Value(row, "msds_msds_id"), Name = Value(row, "msds_file_name"), Code = Value(row, "msds_graco_code"), Path = Value(row, "msds_file_path") })
      .ToList();
@@ -1094,8 +1112,8 @@ namespace QCS
     if (selected.Any(row => !long.TryParse(row.IdText, out _)))
     { PublishStatus("MSDS 삭제 제한: 유효하지 않은 ID가 있습니다."); return; }
     if (MessageBox.Show($"선택한 MSDS {selected.Count}건을 DB에서 영구 삭제하시겠습니까?\n\n" +
-      "관련 구성성분·규제·추출 결과 및 등록 이력도 삭제됩니다.\n" +
-      "등록 PDF 및 AI 교정학습·적용 이력은 보존합니다.",
+      "관련 구성성분·사용 및 보관 정보·규제·추출 결과도 삭제됩니다.\n" +
+      "등록 PDF와 개정 이력, AI 교정학습·적용 이력은 보존합니다.",
       "MSDS 일괄 삭제 확인", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
     { PublishStatus($"MSDS {selected.Count}건 삭제 취소"); return; }
     try
@@ -1109,29 +1127,7 @@ namespace QCS
      MsdsLedgerConfirmLock.ThrowIfLocked();
      using (var transaction = connection.BeginTransaction())
      {
-      string[] statements = {
-       // 적용 이력은 독립 보존하고 삭제 대상 MSDS의 FK 연결만 해제한다.
-       "UPDATE ai_apply_mstr SET ai_apply_msds_id=NULL WHERE ai_apply_msds_id=$id",
-       "DELETE FROM reg_result_dtl WHERE reg_result_msds_id=$id",
-       "DELETE FROM extract_result_dtl WHERE extract_result_msds_id=$id",
-       "DELETE FROM msds_comp_dtl WHERE msds_comp_parent_msds_id=$id",
-       "DELETE FROM msds_oper_dtl WHERE msds_oper_parent_msds_id=$id",
-       "DELETE FROM msds_mstr WHERE msds_msds_id=$id"
-      };
-      foreach (var row in selected)
-      {
-       long id = long.Parse(row.IdText);
-       foreach (string sql in statements)
-       {
-        using var cmd = connection.CreateCommand();
-        cmd.Transaction = transaction;
-        cmd.CommandText = sql;
-        cmd.Parameters.AddWithValue("$id", id);
-        int count = cmd.ExecuteNonQuery();
-        if (sql.StartsWith("DELETE FROM msds_mstr", StringComparison.Ordinal) && count != 1)
-         throw new InvalidOperationException($"MSDS ID {id}: 삭제 대상이 없거나 이미 삭제되었습니다.");
-       }
-      }
+      DeletePendingDocuments(connection, transaction, selected.Select(row => long.Parse(row.IdText)).ToArray());
       QcsAuditLog.RecordChange(this, transaction, "MSDS 관리", "MSDS_DELETE",
           string.Join(", ", selected.Select(row => row.Code)), selected.Count,
           new { changes = selected.Select(row => new { target = row.Code, old = new { id = row.IdText, file = row.Name } }).ToArray() });
