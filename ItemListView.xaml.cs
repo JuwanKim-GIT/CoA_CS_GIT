@@ -229,7 +229,7 @@ namespace QCS
 
                             using (var reader = cmd.ExecuteReader())
                             {
-                                loadedTable.Load(reader);
+                                loadedTable = DatabaseManager.LoadTableFast(reader);
                             }
                         }
                     }

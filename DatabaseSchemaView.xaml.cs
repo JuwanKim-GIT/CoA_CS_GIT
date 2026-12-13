@@ -51,8 +51,6 @@ public partial class DatabaseSchemaView : UserControl
         using var cmd = db.CreateCommand();
         cmd.CommandText = "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name";
         using var reader = cmd.ExecuteReader();
-        var data = new DataTable();
-        data.Load(reader);
-        return data;
+        return DatabaseManager.LoadTableFast(reader);
     }
 }

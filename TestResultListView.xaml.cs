@@ -349,7 +349,7 @@ namespace QCS
                 string batch = txtBatch.Text.Trim(), part = txtPart.Text.Trim();
                 DateTime? from = dateFrom.SelectedDate, to = dateTo.SelectedDate;
                 lblArchiveCount.Text = "(Archive: 조회 중)";
-                _ = System.Threading.Tasks.Task.Run(() => TestResultArchiveStore.CountMatches(batch,part,from,to))
+                _ = System.Threading.Tasks.Task.Run(() => TestResultArchiveStore.CountMatches(batch, part, from, to))
                     .ContinueWith(task => Dispatcher.BeginInvoke(new Action(() => {
                         if (version != archiveCountVersion) return;
                         lblArchiveCount.Text = task.IsFaulted ? "(Archive: 조회 오류)" : $"(Archive: {task.Result.rows:N0}건)";
@@ -440,19 +440,42 @@ namespace QCS
                 Cursor = System.Windows.Input.Cursors.Wait;
                 ReportLoadStatus("TestResult: 조회 중...");
 
+                void LogPerf(string msg, bool reset = false)
+                {
+                    try
+                    {
+                        string logPath = System.IO.Path.Combine(QcsExportPaths.AppBaseDirectory, "testresult_perf.log");
+                        string line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [req={reqId}] {msg}\r\n";
+                        if (reset) System.IO.File.WriteAllText(logPath, line);
+                        else System.IO.File.AppendAllText(logPath, line);
+                    }
+                    catch { }
+                }
+
                 try
                 {
+                    var swTotal = System.Diagnostics.Stopwatch.StartNew();
+                    LogPerf($"START (MOD={DatabaseManager.ActiveDatabaseMode}, page={requestedPage}, batch='{batchKey}', part='{partKey}', from='{dFrom:yyyy-MM-dd}', to='{dTo:yyyy-MM-dd}')", reset: true);
                     var queryResult = await System.Threading.Tasks.Task.Run(() => DatabaseManager.ExecuteWithRetry(() =>
                     {
                         var table = new DataTable();
                         long totalCount = 0;
                         int actualPage = requestedPage;
                         int pages = 1;
+                        long openMs = 0, idxMs = 0, countMs = 0, selectMs = 0;
+                        var sw = System.Diagnostics.Stopwatch.StartNew();
 
                         using (var conn = new SqliteConnection(DatabaseManager.GetConnectionString("quality")))
                         {
+                            sw.Restart();
                             conn.Open();
+                            openMs = sw.ElapsedMilliseconds;
+                            LogPerf($"Open: {openMs}ms");
+
+                            sw.Restart();
                             TestResultArchiveStore.EnsureBatchIndexes(conn);
+                            idxMs = sw.ElapsedMilliseconds;
+                            LogPerf($"Idx: {idxMs}ms");
 
                             const string mfDateIso = @"(CASE
                                 WHEN qmir_mf_date GLOB '[0-9][0-9]/[0-9][0-9]/[0-9][0-9]'
@@ -463,36 +486,42 @@ namespace QCS
                                     THEN substr(qmir_mf_date,7,4) || '-' || substr(qmir_mf_date,4,2) || '-' || substr(qmir_mf_date,1,2)
                                 ELSE NULL END)";
 
+                            bool batchUseRange = !string.IsNullOrEmpty(batchKey) && !batchKey.Contains('%') && !batchKey.Contains('_');
                             var whereClause = new StringBuilder("WHERE 1=1 ");
-                            if (!string.IsNullOrEmpty(batchKey)) whereClause.AppendLine("AND qmir_batch LIKE @batchLike");
+                            if (batchUseRange) whereClause.AppendLine("AND qmir_batch COLLATE NOCASE >= @batchStart AND qmir_batch COLLATE NOCASE < @batchEnd");
+                            else if (!string.IsNullOrEmpty(batchKey)) whereClause.AppendLine("AND qmir_batch LIKE @batchLike");
                             if (!string.IsNullOrEmpty(partKey)) whereClause.AppendLine("AND qmir_part LIKE @partLike");
                             if (dFrom.HasValue) whereClause.AppendLine("AND " + mfDateIso + " >= @dateFrom");
                             if (dTo.HasValue) whereClause.AppendLine("AND " + mfDateIso + " <= @dateTo");
 
                             void BindParams(SqliteCommand c)
                             {
-                                if (!string.IsNullOrEmpty(batchKey)) c.Parameters.AddWithValue("@batchLike", batchKey + "%");
+                                if (batchUseRange)
+                                {
+                                    c.Parameters.AddWithValue("@batchStart", batchKey);
+                                    c.Parameters.AddWithValue("@batchEnd", batchKey + "\uFFFF");
+                                }
+                                else if (!string.IsNullOrEmpty(batchKey)) c.Parameters.AddWithValue("@batchLike", batchKey + "%");
                                 if (!string.IsNullOrEmpty(partKey)) c.Parameters.AddWithValue("@partLike", "%" + partKey + "%");
                                 if (dFrom.HasValue) c.Parameters.AddWithValue("@dateFrom", dFrom.Value.ToString("yyyy-MM-dd"));
                                 if (dTo.HasValue) c.Parameters.AddWithValue("@dateTo", dTo.Value.ToString("yyyy-MM-dd"));
                             }
 
+                            sw.Restart();
                             using (var countCmd = new SqliteCommand("SELECT COUNT(*) FROM qmir_det " + whereClause, conn))
                             {
                                 BindParams(countCmd);
                                 totalCount = Convert.ToInt64(countCmd.ExecuteScalar());
                             }
+                            countMs = sw.ElapsedMilliseconds;
+                            LogPerf($"Count: {countMs}ms (total={totalCount})");
 
                             pages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
                             actualPage = Math.Clamp(requestedPage, 1, pages);
                             int offset = (actualPage - 1) * PageSize;
 
-                            const string noNatural = @"CASE
-                                WHEN qmir_no <> '' AND qmir_no NOT GLOB '*[^0-9]*' THEN CAST(qmir_no AS INTEGER)
-                                WHEN instr(qmir_no, '/') > 0 AND
-                                     substr(qmir_no, length(rtrim(qmir_no, '0123456789')) + 1) <> ''
-                                     THEN CAST(substr(qmir_no, length(rtrim(qmir_no, '0123456789')) + 1) AS INTEGER)
-                                ELSE NULL END";
+                            bool useDeferredJoin = string.IsNullOrEmpty(partKey) && !dFrom.HasValue && !dTo.HasValue
+                                && (string.IsNullOrEmpty(batchKey) || batchUseRange);
 
                             var sql = new StringBuilder();
                             sql.AppendLine("SELECT ");
@@ -505,14 +534,20 @@ namespace QCS
                             sql.AppendLine("    qmir_mf_date AS [mfdate], ");
                             sql.AppendLine("    qmir_reg_date AS [reg_date], ");
                             sql.AppendLine("    qmir_upd_date AS [upd_date] ");
-                            sql.AppendLine("FROM qmir_det " + whereClause);
-                            sql.AppendLine(@"ORDER BY COALESCE(NULLIF(qmir_upd_date,''), qmir_reg_date) DESC,
-                                qmir_batch ASC,
-                                CASE WHEN qmir_no <> '' AND qmir_no NOT GLOB '*[^0-9]*' THEN ''
-                                     WHEN instr(qmir_no,'/') > 0 THEN rtrim(qmir_no, '0123456789')
-                                     ELSE qmir_no END ASC,");
-                            sql.AppendLine(noNatural + " ASC, qmir_no ASC LIMIT @limit OFFSET @offset");
+                            if (useDeferredJoin)
+                            {
+                                sql.AppendLine("FROM (SELECT rowid AS _rid FROM qmir_det " + whereClause);
+                                sql.AppendLine("      ORDER BY qmir_batch COLLATE NOCASE DESC, qmir_no DESC LIMIT @limit OFFSET @offset) _p");
+                                sql.AppendLine("JOIN qmir_det ON qmir_det.rowid = _p._rid");
+                                sql.AppendLine("ORDER BY qmir_batch COLLATE NOCASE DESC, qmir_no DESC");
+                            }
+                            else
+                            {
+                                sql.AppendLine("FROM qmir_det " + whereClause);
+                                sql.AppendLine("ORDER BY qmir_batch COLLATE NOCASE DESC, qmir_no DESC LIMIT @limit OFFSET @offset");
+                            }
 
+                            sw.Restart();
                             using (var cmd = new SqliteCommand(sql.ToString(), conn))
                             {
                                 BindParams(cmd);
@@ -520,15 +555,18 @@ namespace QCS
                                 cmd.Parameters.AddWithValue("@offset", offset);
                                 using (var reader = cmd.ExecuteReader())
                                 {
-                                    table.Load(reader);
+                                    table = DatabaseManager.LoadTableFast(reader);
                                 }
                             }
+                            selectMs = sw.ElapsedMilliseconds;
+                            LogPerf($"Select: {selectMs}ms (rows={table.Rows.Count})");
                         }
-                        return (table, totalCount, actualPage, pages);
+                        return (table, totalCount, actualPage, pages, openMs, idxMs, countMs, selectMs);
                     }));
 
                     if (reqId != searchRequestId) return;
 
+                    var swUi = System.Diagnostics.Stopwatch.StartNew();
                     totalRowCount = queryResult.totalCount;
                     totalPages = queryResult.pages;
                     currentPage = queryResult.actualPage;
@@ -547,7 +585,11 @@ namespace QCS
                     refreshArchiveCount();
                     watchTable(_dtSource);
                     _dataGrid.Focus();
-                    ReportLoadStatus($"TestResult: 조회 완료 ({_dtSource.Rows.Count:N0}건 / 전체 {totalRowCount:N0}건)");
+                    swUi.Stop();
+                    swTotal.Stop();
+                    string perf = $"Open {queryResult.openMs}ms | Idx {queryResult.idxMs}ms | Count {queryResult.countMs}ms | Select {queryResult.selectMs}ms | UI {swUi.ElapsedMilliseconds}ms | Total {swTotal.ElapsedMilliseconds}ms";
+                    LogPerf($"DONE ({_dtSource.Rows.Count}/{totalRowCount}): {perf}");
+                    ReportLoadStatus($"TestResult: 조회 완료 ({_dtSource.Rows.Count:N0}건 / 전체 {totalRowCount:N0}건) [{perf}]");
                 }
                 catch (Exception ex)
                 {
@@ -864,7 +906,7 @@ namespace QCS
                                 if (dFrom.HasValue) cmd.Parameters.AddWithValue("@dateFrom", dFrom.Value.ToString("yyyy-MM-dd"));
                                 if (dTo.HasValue) cmd.Parameters.AddWithValue("@dateTo", dTo.Value.ToString("yyyy-MM-dd"));
                                 using (var reader = cmd.ExecuteReader())
-                                    table.Load(reader);
+                                    table = DatabaseManager.LoadTableFast(reader);
                             }
                         }
                         return table;

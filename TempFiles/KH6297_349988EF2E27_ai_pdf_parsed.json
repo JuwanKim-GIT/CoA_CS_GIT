@@ -1,6 +1,6 @@
 {
   "PdfPath": "C:\\QHS\\PDFS\\RM-10\\KH6297.PDF",
-  "SavedAt": "2026-12-08T17:08:01.7366197+09:00",
+  "SavedAt": "2026-12-13T15:55:22.2615061+09:00",
   "Engine": "AiDirect",
   "Fields": [
     {
@@ -49,7 +49,7 @@
       "Status": 2,
       "Confidence": null,
       "SourcePage": 1,
-      "SourceText": "\uAC1C\uC815\uC77C: 03.05.2022"
+      "SourceText": "\uAC1C\uC815\uC77C : 03.05.2022"
     },
     {
       "FieldKey": "msds_revision_number",
@@ -57,14 +57,14 @@
       "Status": 2,
       "Confidence": null,
       "SourcePage": 1,
-      "SourceText": "\uBC84\uC804: 1.1"
+      "SourceText": "\uBC84\uC804 : 1.1"
     },
     {
       "FieldKey": "msds_un_number",
       "Value": "UN 2735",
       "Status": 2,
       "Confidence": null,
-      "SourcePage": 15,
+      "SourcePage": 14,
       "SourceText": "IATA-DGR\n\uAC00. \uC720\uC5D4/\uC544\uC774\uB514 \uBC88\uD638 : UN 2735\nIMDG-\uCF54\uB4DC\n\uAC00. UN \uBC88\uD638 \uBC0F ID \uBC88\uD638 : UN 2735"
     },
     {
@@ -141,11 +141,11 @@
     },
     {
       "FieldKey": "msds_hazardous_goods_class",
-      "Value": "\uD574\uB2F9\uC5C6\uC74C \uB610\uB294 \uADDC\uC81C \uD568\uB7C9 \uBBF8\uB9CC",
+      "Value": "\uD574\uB2F9\uC5C6\uC74C",
       "Status": 2,
       "Confidence": null,
       "SourcePage": 15,
-      "SourceText": "\uC0B0\uC5C5\uC548\uC804\uBCF4\uAC74\uBC95\uC5D0 \uC758\uD55C \uADDC\uC81C:\n\uC81C\uC870\uB4F1\uC758 \uAE08\uC9C0\uC720\uD574\uBB3C\uC9C8 \uD574\uB2F9\uC5C6\uC74C \uB610\uB294 \uADDC\uC81C \uD568\uB7C9 \uBBF8\uB9CC.\n\uC81C\uC870 \uB610\uB294 \uC0AC\uC6A9 \uD5C8\uAC00\uB300\uC0C1 \uC720\uD574\uBB3C\uC9C8 \uD574\uB2F9\uC5C6\uC74C \uB610\uB294 \uADDC\uC81C \uD568\uB7C9 \uBBF8\uB9CC.\n\uAD00\uB9AC\uB300\uC0C1\uC720\uD574\uBB3C\uC9C8 \uD574\uB2F9\uC5C6\uC74C \uB610\uB294 \uADDC\uC81C \uD568\uB7C9 \uBBF8\uB9CC.\n\uD2B9\uC218\uAC74\uAC15\uC9C4\uB2E8 \uB300\uC0C1\uC720\uD574\uC778\uC790 \uD574\uB2F9\uC5C6\uC74C \uB610\uB294 \uADDC\uC81C \uD568\uB7C9 \uBBF8\uB9CC.\n\uC791\uC5C5\uD658\uACBD\uCE21\uC815 \uB300\uC0C1\uC720\uD574\uC778\uC790 \uD574\uB2F9\uC5C6\uC74C \uB610\uB294 \uADDC\uC81C \uD568\uB7C9 \uBBF8\uB9CC."
+      "SourceText": "\uC704\uD5D8\uBB3C\uC548\uC804\uAD00\uB9AC\uBC95\n\uC81C\uC870\uB4F1\uC758 \uAE08\uC9C0\uC720\uD574\uBB3C\uC9C8\n\uD574\uB2F9\uC5C6\uC74C \uB610\uB294 \uADDC\uC81C \uD568\uB7C9 \uBBF8\uB9CC.\n\uC81C\uC870 \uB610\uB294 \uC0AC\uC6A9 \uD5C8\uAC00\uB300\uC0C1 \uC720\uD574\uBB3C\uC9C8\n\uD574\uB2F9\uC5C6\uC74C \uB610\uB294 \uADDC\uC81C \uD568\uB7C9 \uBBF8\uB9CC.\n\uAD00\uB9AC\uB300\uC0C1\uC720\uD574\uBB3C\uC9C8\n\uD574\uB2F9\uC5C6\uC74C \uB610\uB294 \uADDC\uC81C \uD568\uB7C9 \uBBF8\uB9CC.\n\uD2B9\uC218\uAC74\uAC15\uC9C4\uB2E8 \uB300\uC0C1\uC720\uD574\uC778\uC790\n\uD574\uB2F9\uC5C6\uC74C \uB610\uB294 \uADDC\uC81C \uD568\uB7C9 \uBBF8\uB9CC.\n\uC791\uC5C5\uD658\uACBD\uCE21\uC815 \uB300\uC0C1\uC720\uD574\uC778\uC790\n\uD574\uB2F9\uC5C6\uC74C \uB610\uB294 \uADDC\uC81C \uD568\uB7C9 \uBBF8\uB9CC."
     },
     {
       "FieldKey": "msds_reactivity",
@@ -164,7 +164,7 @@
       "Twa": "CEILING 0.1 mg/m3",
       "Stel": null,
       "OralLd50": "LD 50 (\uC950 (Rat)): 980 mg/kg\nLD 50 (\uD1A0\uB07C): \u003E 2,000 mg/kg",
-      "DermalLd50": "\uC790\uB8CC\uC5C6\uC74C",
+      "DermalLd50": "LD 50 (\uD1A0\uB07C): \u003E 2,000 mg/kg",
       "InhalationLc50": "LC 50 (\uC950 (Rat), 4 h): 1.34 mg/l \uBD84\uC9C4, \uBBF8\uC2A4\uD2B8, \uADF8\uB9AC\uACE0 \uD744 \uB2E8\uC77C \uB178\uCD9C \uD6C4 \uB3C5\uC131\uC740 \uC5C6\uC74C; \uD574\uB2F9\uC5C6\uC74C, \uC99D\uAE30",
       "SourcePage": 3,
       "SourceText": "m-Phenylenebis(methylamine) \uC790\uB8CC\uC5C6\uC74C. 1477-55-0 30 - 40%"
@@ -173,9 +173,9 @@
       "Name": "Formaldehyde, polymer with 1,3-benzenedimethanamine and phenol",
       "CasNumber": "57214-10-5",
       "ConcentrationRaw": "60 - 70%",
-      "Twa": "\uC790\uB8CC\uC5C6\uC74C",
+      "Twa": null,
       "Stel": null,
-      "OralLd50": "\uC790\uB8CC\uC5C6\uC74C\nLD 50 (\uC950 (Rat)): \u003E 2,000 mg/kg \uB370\uC774\uD130\uB294 \uC720\uC0AC \uC81C\uD488\uC758 \uD3C9\uAC00 \uB610\uB294 \uC2DC\uD5D8 \uACB0\uACFC\uC5D0 \uADFC\uAC70\uD568",
+      "OralLd50": "\uC790\uB8CC\uC5C6\uC74C",
       "DermalLd50": "\uC790\uB8CC\uC5C6\uC74C",
       "InhalationLc50": "\uB2E8\uC77C \uB178\uCD9C \uD6C4 \uB3C5\uC131\uC740 \uC5C6\uC74C; \uC790\uB8CC\uC5C6\uC74C., \uC99D\uAE30 \uB2E8\uC77C \uB178\uCD9C \uD6C4 \uB3C5\uC131\uC740 \uC5C6\uC74C; \uC790\uB8CC\uC5C6\uC74C., \uBD84\uC9C4, \uBBF8\uC2A4\uD2B8, \uADF8\uB9AC\uACE0 \uD744",
       "SourcePage": 3,

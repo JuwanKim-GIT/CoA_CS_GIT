@@ -22,9 +22,7 @@ namespace QCS
             command.CommandText = sql;
             command.Parameters.AddWithValue(parameter, value);
             using var reader = command.ExecuteReader();
-            var result = new DataTable();
-            result.Load(reader);
-            return result;
+            return DatabaseManager.LoadTableFast(reader);
         }
 
         private void Search_Click(object sender, RoutedEventArgs e) => Search();

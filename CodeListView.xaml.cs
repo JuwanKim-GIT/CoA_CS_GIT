@@ -291,7 +291,7 @@ namespace QCS
 
                             using (var reader = cmd.ExecuteReader())
                             {
-                                newTable.Load(reader);
+                                newTable = DatabaseManager.LoadTableFast(reader);
                             }
                         }
                     }

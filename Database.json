@@ -1,5 +1,5 @@
 {
-  "NetworkDbFolder": "\\\\zcnpo0317vn0001\\IPK_DBs\\SQL_DBs\\QHS",
+  "NetworkDbFolder": "\\\\zcnpo0317vn0001\\IPK_PROG\\QHS\\QHS_DB",
   "Databases": {
     "msds": "qhs_msds.db",
     "coa": "qhs_coa.db",

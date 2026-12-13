@@ -218,7 +218,7 @@ namespace QCS
         {
             string path = DatabaseManager.GetDbPath("reference");
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) throw new FileNotFoundException("참조 DB 파일이 없습니다.", path);
-            var cs = new SqliteConnectionStringBuilder { DataSource = path, Mode = write ? SqliteOpenMode.ReadWrite : SqliteOpenMode.ReadOnly, DefaultTimeout = 30, Pooling = false };
+            var cs = new SqliteConnectionStringBuilder { DataSource = path, Mode = write ? SqliteOpenMode.ReadWrite : SqliteOpenMode.ReadOnly, DefaultTimeout = 30, Pooling = !write };
             var connection = new SqliteConnection(cs.ToString());
             connection.Open();
             return connection;
@@ -299,7 +299,13 @@ namespace QCS
                 using var conn = OpenDb(false);
                 using (var summary = conn.CreateCommand())
                 {
-                    summary.CommandText = "SELECT t.casref_type, COUNT(*), MAX(t.casref_upload_dt), (SELECT u.casref_upload_id FROM casref_mstr u WHERE u.casref_type = t.casref_type ORDER BY u.casref_upload_dt DESC, u.casref_id DESC LIMIT 1) FROM casref_mstr t GROUP BY t.casref_type";
+                    summary.CommandText = @"WITH ranked AS (
+                        SELECT casref_type, casref_upload_dt, casref_upload_id,
+                               ROW_NUMBER() OVER (PARTITION BY casref_type ORDER BY casref_upload_dt DESC, casref_id DESC) AS rn,
+                               COUNT(*) OVER (PARTITION BY casref_type) AS cnt
+                        FROM casref_mstr
+                    )
+                    SELECT casref_type, cnt, casref_upload_dt, casref_upload_id FROM ranked WHERE rn = 1";
                     var map = new Dictionary<string, (long Count, string Date, string User)>();
                     using var r = summary.ExecuteReader();
                     while (r.Read())

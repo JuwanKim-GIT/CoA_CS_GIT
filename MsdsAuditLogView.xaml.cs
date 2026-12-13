@@ -62,11 +62,19 @@ public partial class MsdsAuditLogView : UserControl
             var events = new List<EventRow>();
             var representedLegacyRows = new Dictionary<long, string>();
             var representedRevisions = new HashSet<(string Action, string Number)>();
-            foreach (string module in new[] { "common", "msds", "coa", "quality", "reference", "message" })
+            var modules = new[] { "common", "msds", "coa", "quality", "reference", "message" };
+            var fromOffset = ToOffset(from);
+            var untilOffset = ToOffset(until);
+            var moduleResults = System.Threading.Tasks.Task.WhenAll(modules.Select(module =>
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    using var moduleDb = new SqliteConnection(DatabaseManager.GetConnectionString(module));
+                    moduleDb.Open();
+                    return (Module: module, Rows: QcsAuditLog.Read(moduleDb, fromOffset, untilOffset));
+                }))).GetAwaiter().GetResult();
+            foreach (var (module, moduleRows) in moduleResults)
             {
-                using var moduleDb = new SqliteConnection(DatabaseManager.GetConnectionString(module));
-                moduleDb.Open();
-                foreach (var row in QcsAuditLog.Read(moduleDb, ToOffset(from), ToOffset(until)))
+                foreach (var row in moduleRows)
                 {
                     using var doc = JsonDocument.Parse(row.DetailsJson);
                     var json = doc.RootElement;

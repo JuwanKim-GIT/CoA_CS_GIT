@@ -485,7 +485,7 @@ namespace QCS
   {
    string dbPath=DatabaseManager.GetDbPath("msds");
    if(string.IsNullOrWhiteSpace(dbPath)||!File.Exists(dbPath)) throw new FileNotFoundException("QCS DB 파일이 존재하지 않습니다. DB 연결 상태를 확인하세요.",dbPath);
-   var builder=new SqliteConnectionStringBuilder { DataSource=dbPath,Mode=SqliteOpenMode.ReadOnly,DefaultTimeout=10,Pooling=false };
+   var builder=new SqliteConnectionStringBuilder { DataSource=dbPath,Mode=SqliteOpenMode.ReadOnly,DefaultTimeout=10,Pooling=true };
    var connection=new SqliteConnection(builder.ToString()); connection.Open(); return connection;
   }
   private void RefreshData()
@@ -598,7 +598,7 @@ namespace QCS
    CasReferenceStatus.Text = "  ·  CAS " + cas + " 조회 중";
    try
    {
-    var builder = new SqliteConnectionStringBuilder { DataSource = DatabaseManager.GetDbPath("reference"), Mode = SqliteOpenMode.ReadOnly, Pooling = false };
+    var builder = new SqliteConnectionStringBuilder { DataSource = DatabaseManager.GetDbPath("reference"), Mode = SqliteOpenMode.ReadOnly, Pooling = true };
     using var conn = new SqliteConnection(builder.ToString()); conn.Open();
     var found = CasReferenceLookup.Read(conn, [cas]).GetValueOrDefault(cas) ?? new();
     for (int i = 0; i < CasReferenceLookup.Types.Length; i++)

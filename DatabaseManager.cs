@@ -1,4 +1,5 @@
 using System;
+using System.Data;
 using System.IO;
 using Microsoft.Data.Sqlite;
 using System.Collections.Generic;
@@ -120,6 +121,29 @@ namespace QCS
                 DefaultTimeout = Config.Connection.DefaultTimeout,
                 Pooling = Config.Connection.Pooling
             }.ToString();
+
+        /// <summary>
+        /// DataTable.Load(SqliteDataReader)는 내부 GetSchemaTable()이 네트워크 DB에서 큰 지연을 유발하므로
+        /// 직접 행을 읽어 DataTable을 구성한다.
+        /// </summary>
+        public static DataTable LoadTableFast(SqliteDataReader reader)
+        {
+            var table = new DataTable();
+            int fieldCount = reader.FieldCount;
+            for (int i = 0; i < fieldCount; i++)
+                table.Columns.Add(reader.GetName(i), typeof(string));
+            table.BeginLoadData();
+            var values = new object[fieldCount];
+            while (reader.Read())
+            {
+                for (int i = 0; i < fieldCount; i++)
+                    values[i] = reader.IsDBNull(i) ? DBNull.Value : (reader.GetValue(i)?.ToString() ?? "");
+                table.Rows.Add(values);
+            }
+            table.EndLoadData();
+            table.AcceptChanges();
+            return table;
+        }
 
         /// <summary>SMB 네트워크 유휴 끊김 등으로 인한 일시적 SQLite 오류(Error 10: disk I/O, Error 14: unable to open) 여부</summary>
         public static bool IsTransientNetworkError(Exception ex)

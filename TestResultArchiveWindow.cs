@@ -41,7 +41,7 @@ namespace QCS
 
         internal sealed record Page(DataTable Table, long Rows, long Batches, long Number,
             Dictionary<string, long> BatchSizes, string? Snapshot);
-        internal sealed record Progress(string Message, int Done = 0, int Total = 0);
+        internal sealed record Progress(string Message, int Done = 0, int Total = 0, int Rows = 0, long TotalRows = 0);
         internal sealed class TargetChangedException : InvalidOperationException
         {
             internal TargetChangedException() : base("작업 대상이 변경되었습니다. 다시 조회한 뒤 실행해 주세요. 이동된 데이터는 없습니다.") { }
@@ -70,8 +70,16 @@ namespace QCS
             return command.ExecuteScalar() != null;
         }
 
+        private static readonly object IndexLock = new();
+        private static readonly HashSet<string> EnsuredIndexPaths = new(StringComparer.OrdinalIgnoreCase);
+
         internal static void EnsureBatchIndexes(SqliteConnection connection)
         {
+            string key = connection.DataSource ?? "";
+            lock (IndexLock)
+            {
+                if (EnsuredIndexPaths.Contains(key)) return;
+            }
             try
             {
                 using var active = new SqliteCommand("CREATE INDEX IF NOT EXISTS idx_qmir_batch_no ON qmir_det(qmir_batch COLLATE NOCASE, qmir_no)", connection);
@@ -80,6 +88,10 @@ namespace QCS
                 {
                     using var archive = new SqliteCommand("CREATE INDEX IF NOT EXISTS idx_qmirh_batch_no ON qmirh_hist(qmirh_batch COLLATE NOCASE, qmirh_no)", connection);
                     archive.ExecuteNonQuery();
+                }
+                lock (IndexLock)
+                {
+                    EnsuredIndexPaths.Add(key);
                 }
             }
             catch (SqliteException) { }
@@ -157,11 +169,25 @@ namespace QCS
             using var connection = Open();
             if (!ArchiveExists(connection)) return (0, 0);
             using var command = connection.CreateCommand();
+            if (batch.Length == 0 && part.Length == 0 && !from.HasValue && !to.HasValue)
+            {
+                command.CommandText = "SELECT COUNT(*) FROM qmirh_hist";
+                return (Convert.ToInt64(command.ExecuteScalar()), 0);
+            }
             var conditions = new List<string> { "1=1" };
             if (batch.Length > 0)
             {
-                conditions.Add("qmirh_batch LIKE @batch");
-                command.Parameters.AddWithValue("@batch", batch + "%");
+                if (!batch.Contains('%') && !batch.Contains('_'))
+                {
+                    conditions.Add("qmirh_batch COLLATE NOCASE >= @batchStart AND qmirh_batch COLLATE NOCASE < @batchEnd");
+                    command.Parameters.AddWithValue("@batchStart", batch);
+                    command.Parameters.AddWithValue("@batchEnd", batch + "\uFFFF");
+                }
+                else
+                {
+                    conditions.Add("qmirh_batch LIKE @batch");
+                    command.Parameters.AddWithValue("@batch", batch + "%");
+                }
             }
             if (part.Length > 0)
             {
@@ -178,10 +204,8 @@ namespace QCS
                 conditions.Add(DateExpression("qmirh_mf_date") + "<=@to");
                 command.Parameters.AddWithValue("@to", to.Value.ToString("yyyy-MM-dd"));
             }
-            command.CommandText = "SELECT COUNT(*),COUNT(DISTINCT qmirh_batch) FROM qmirh_hist WHERE " + string.Join(" AND ", conditions);
-            using var reader = command.ExecuteReader();
-            reader.Read();
-            return (reader.GetInt64(0), reader.GetInt64(1));
+            command.CommandText = "SELECT COUNT(*) FROM qmirh_hist WHERE " + string.Join(" AND ", conditions);
+            return (Convert.ToInt64(command.ExecuteScalar()), 0);
         }
 
         private static string ReadTarget(SqliteCommand command, string source, string prefix, List<string>? keys = null)
@@ -266,7 +290,7 @@ namespace QCS
         }
 
         internal static (int batches, int rows) Transfer(bool restoring, Filters filters, string[]? selected,
-            long expectedBatches, string? expectedSnapshot, QcsUser actor, IProgress<Progress> progress)
+            long expectedBatches, string? expectedSnapshot, QcsUser actor, IProgress<Progress> progress, long expectedRows = 0)
         {
             if (selected == null && (!filters.HasConditions || expectedSnapshot == null))
                 throw new InvalidOperationException("조회 조건을 입력하고 다시 조회한 뒤 실행해 주세요.");
@@ -321,7 +345,7 @@ namespace QCS
             string action = restoring ? "복원" : "이관";
             int rows = 0;
             var timer = System.Diagnostics.Stopwatch.StartNew();
-            progress.Report(new Progress($"데이터를 {action}하는 중", 0, keys.Count));
+            progress.Report(new Progress($"데이터를 {action}하는 중", 0, keys.Count, 0, expectedRows));
             for (int i = 0; i < keys.Count; i++)
             {
                 insertKey.Value = keys[i];
@@ -332,7 +356,7 @@ namespace QCS
                 rows += changed;
                 if (timer.ElapsedMilliseconds >= 100 || i + 1 == keys.Count)
                 {
-                    progress.Report(new Progress($"데이터를 {action}하는 중", i + 1, keys.Count));
+                    progress.Report(new Progress($"데이터를 {action}하는 중", i + 1, keys.Count, rows, expectedRows));
                     timer.Restart();
                 }
             }
@@ -748,8 +772,9 @@ namespace QCS
             long count = selected?.Length ?? _confirmedBatches;
             if (count == 0) return;
             string action = _restoring ? "복원" : "이관";
-            string scope = all ? $"{count:N0}개 Batch의 전체 행" :
-                $"선택한 {count:N0}개 Batch의 전체 {_selectedBatches.Values.Sum():N0}행";
+            long expectedRows = all ? _rows : _selectedBatches.Values.Sum();
+            string scope = all ? $"{count:N0}개 Batch / {expectedRows:N0}행" :
+                $"선택한 {count:N0}개 Batch / {expectedRows:N0}행";
             if (MessageBox.Show(this, $"{scope}을 {action}하시겠습니까?",
                 $"Archive {action}", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
@@ -764,7 +789,7 @@ namespace QCS
             try
             {
                 var actor = QcsAuditLog.RequireActor(this);
-                var result = await Task.Run(() => TestResultArchiveStore.Transfer(_restoring, filters, selected, count, snapshot, actor, progress));
+                var result = await Task.Run(() => TestResultArchiveStore.Transfer(_restoring, filters, selected, count, snapshot, actor, progress, expectedRows));
                 Changed = true;
                 completion = $"{result.batches:N0}개 Batch / {result.rows:N0}행 {action} 완료";
             }
@@ -793,8 +818,18 @@ namespace QCS
 
         private void ShowProgress(TestResultArchiveStore.Progress value)
         {
-            _status.Text = value.Total == 0 ? value.Message :
-                $"{value.Message} ({value.Done:N0} / {value.Total:N0} Batch)";
+            if (value.Total == 0)
+            {
+                _status.Text = value.Message;
+            }
+            else if (value.TotalRows > 0)
+            {
+                _status.Text = $"{value.Message} ({value.Done:N0} / {value.Total:N0} Batch · {value.Rows:N0} / {value.TotalRows:N0}행)";
+            }
+            else
+            {
+                _status.Text = $"{value.Message} ({value.Done:N0} / {value.Total:N0} Batch · {value.Rows:N0}행)";
+            }
             _progress.IsIndeterminate = value.Total == 0;
             _progress.Maximum = Math.Max(1, value.Total);
             _progress.Value = value.Done;
