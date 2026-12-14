@@ -25,7 +25,6 @@ using Orientation = System.Windows.Controls.Orientation;   // ◀ 추가 (Orient
 using DataGridCell = System.Windows.Controls.DataGridCell; // ◀ 추가 (DataGridCell 에러 해결)
 using Clipboard = System.Windows.Clipboard;               // ◀ 추가 (Clipboard 에러 해결)
 
-using Excel = NetOffice.ExcelApi;
 
 namespace QCS
 {
@@ -844,9 +843,9 @@ namespace QCS
                 Cursor = System.Windows.Input.Cursors.Wait;
                 ReportLoadStatus("TestResult: 전체 데이터 엑셀 출력 준비 중...");
 
-                Excel.Application? excelApp = null;
-                Excel.Workbook? wb = null;
-                Excel.Worksheet? ws = null;
+                dynamic? excelApp = null;
+                dynamic? wb = null;
+                dynamic? ws = null;
 
                 try
                 {
@@ -918,12 +917,12 @@ namespace QCS
                         return;
                     }
 
-                    excelApp = new Excel.Application();
+                    excelApp = QhsExcelHelper.CreateApplication();
                     excelApp.Visible = false;
                     excelApp.DisplayAlerts = false;
 
                     wb = excelApp.Workbooks.Add();
-                    ws = (Excel.Worksheet)wb.Sheets[1];
+                    ws = wb.Sheets[1];
                     ws.Name = "TestResult_View";
 
                     int colCount = exportTable.Columns.Count;
@@ -932,7 +931,7 @@ namespace QCS
                     var headerRow = new object[1, colCount];
                     for (int c = 0; c < colCount; c++)
                         headerRow[0, c] = exportTable.Columns[c].ColumnName;
-                    ws.Range(ws.Cells[1, 1], ws.Cells[1, colCount]).Value2 = headerRow;
+                    ws.Range[ws.Cells[1, 1], ws.Cells[1, colCount]].Value2 = headerRow;
 
                     const int chunkSize = 10000;
                     for (int start = 0; start < totalRows; start += chunkSize)
@@ -946,7 +945,7 @@ namespace QCS
                                 chunk[r, c] = row[c]?.ToString() ?? "";
                         }
                         int excelStart = start + 2;
-                        ws.Range(ws.Cells[excelStart, 1], ws.Cells[excelStart + count - 1, colCount]).Value2 = chunk;
+                        ws.Range[ws.Cells[excelStart, 1], ws.Cells[excelStart + count - 1, colCount]].Value2 = chunk;
                     }
 
                     excelApp.DisplayAlerts = true;
@@ -959,8 +958,8 @@ namespace QCS
                 catch (Exception ex)
                 {
                     QhsErrorDialog.Show($"엑셀을 화면에 띄우는 중 오류가 발생했습니다:\n{ex.Message}", "오류", screen: "TestResult 관리");
-                    if (wb != null) { wb.Dispose(); wb = null; }
-                    if (excelApp != null) { excelApp.Quit(); excelApp.Dispose(); excelApp = null; }
+                    if (wb != null) { try { wb.Close(false); } catch { } finally { QhsExcelHelper.ReleaseComObject(wb); wb = null; } }
+                    if (excelApp != null) { excelApp.Quit(); QhsExcelHelper.ReleaseComObject(excelApp); excelApp = null; }
                 }
                 finally
                 {

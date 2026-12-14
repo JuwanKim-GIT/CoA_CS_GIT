@@ -2,13 +2,28 @@ using System;
 using System.Data;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Excel = NetOffice.ExcelApi;
 
 namespace QCS
 {
     internal static class QhsExcelHelper
     {
         private const int SwMaximize = 3;
+
+        internal const int OpenXmlWorkbookFormat = 51;
+
+        internal static object CreateApplication()
+        {
+            var excelType = Type.GetTypeFromProgID("Excel.Application")
+                ?? throw new InvalidOperationException("Microsoft Excel이 설치되어 있지 않습니다.");
+            return Activator.CreateInstance(excelType)
+                ?? throw new InvalidOperationException("Microsoft Excel을 시작할 수 없습니다.");
+        }
+
+        internal static void ReleaseComObject(object? value)
+        {
+            if (value != null && Marshal.IsComObject(value))
+                Marshal.ReleaseComObject(value);
+        }
 
         [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
@@ -28,26 +43,17 @@ namespace QCS
         [DllImport("user32.dll")]
         private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
 
-        /// <summary>Excel COM 창(NetOffice 또는 dynamic COM)을 최대화하고 화면 전면(최상단)으로 활성화한다.</summary>
+        /// <summary>Excel COM 창을 최대화하고 화면 전면(최상단)으로 활성화한다.</summary>
         internal static void ShowMaximizedForeground(object? excelApp)
         {
             if (excelApp == null) return;
             IntPtr hwnd = IntPtr.Zero;
             try
             {
-                if (excelApp is Excel.Application netOfficeApp)
-                {
-                    try { netOfficeApp.Visible = true; } catch { }
-                    try { netOfficeApp.WindowState = Excel.Enums.XlWindowState.xlMaximized; } catch { }
-                    try { hwnd = new IntPtr(netOfficeApp.Hwnd); } catch { }
-                }
-                else
-                {
-                    dynamic dyn = excelApp;
-                    try { dyn.Visible = true; } catch { }
-                    try { dyn.WindowState = -4137; /* xlMaximized */ } catch { }
-                    try { hwnd = new IntPtr((int)dyn.Hwnd); } catch { }
-                }
+                dynamic app = excelApp;
+                try { app.Visible = true; } catch { }
+                try { app.WindowState = -4137; } catch { }
+                try { hwnd = new IntPtr((int)app.Hwnd); } catch { }
             }
             catch { }
 
@@ -88,15 +94,15 @@ namespace QCS
         }
 
         /// <summary>DataTable 전체를 2차원 배열 청크(기본 10,000행)로 워크시트에 고속 출력한다.</summary>
-        internal static void WriteDataTableFast(Excel.Worksheet ws, DataTable dt, int chunkSize = 10000)
+        internal static void WriteDataTableFast(dynamic ws, DataTable dt, int chunkSize = 10000)
         {
             int colCount = dt.Columns.Count;
             if (colCount == 0) return;
 
             var header = new object[1, colCount];
             for (int c = 0; c < colCount; c++) header[0, c] = dt.Columns[c].ColumnName;
-            ws.Range(ws.Cells[1, 1], ws.Cells[1, colCount]).Value2 = header;
-            ws.Range(ws.Cells[1, 1], ws.Cells[1, colCount]).Font.Bold = true;
+            ws.Range[ws.Cells[1, 1], ws.Cells[1, colCount]].Value2 = header;
+            ws.Range[ws.Cells[1, 1], ws.Cells[1, colCount]].Font.Bold = true;
 
             int totalRows = dt.Rows.Count;
             int written = 0;
@@ -114,7 +120,7 @@ namespace QCS
                     }
                 }
                 int startRow = written + 2;
-                ws.Range(ws.Cells[startRow, 1], ws.Cells[startRow + batch - 1, colCount]).Value2 = data;
+                ws.Range[ws.Cells[startRow, 1], ws.Cells[startRow + batch - 1, colCount]].Value2 = data;
                 written += batch;
             }
             try { ws.Columns.AutoFit(); } catch { }

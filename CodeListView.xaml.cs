@@ -19,7 +19,6 @@ using MessageBox = System.Windows.MessageBox;           // ◀ 추가 (MessageBo
 using Clipboard = System.Windows.Clipboard;             // ◀ 추가 (Clipboard 모호성 해결)
 using Orientation = System.Windows.Controls.Orientation; // ◀ 추가 (Orientation 모호성 해결)
 
-using Excel = NetOffice.ExcelApi;
 
 namespace QCS
 {
@@ -438,18 +437,18 @@ namespace QCS
                     return;
                 }
 
-                Excel.Application? excelApp = null;
-                Excel.Workbook? wb = null;
-                Excel.Worksheet? ws = null;
+                dynamic? excelApp = null;
+                dynamic? wb = null;
+                dynamic? ws = null;
 
                 try
                 {
-                    excelApp = new Excel.Application();
+                    excelApp = QhsExcelHelper.CreateApplication();
                     excelApp.Visible = false;
                     excelApp.DisplayAlerts = false;
 
                     wb = excelApp.Workbooks.Add();
-                    ws = (Excel.Worksheet)wb.Sheets[1];
+                    ws = wb.Sheets[1];
                     ws.Name = "CodeList_View";
 
                     QhsExcelHelper.WriteDataTableFast(ws, fullSource);
@@ -463,8 +462,8 @@ namespace QCS
                 catch (Exception ex)
                 {
                     QhsErrorDialog.Show($"엑셀을 화면에 띄우는 중 오류가 발생했습니다:\n{ex.Message}", "오류", screen: "공통코드 관리");
-                    if (wb != null) { wb.Dispose(); wb = null; }
-                    if (excelApp != null) { excelApp.Quit(); excelApp.Dispose(); excelApp = null; }
+                    if (wb != null) { try { wb.Close(false); } catch { } finally { QhsExcelHelper.ReleaseComObject(wb); wb = null; } }
+                    if (excelApp != null) { excelApp.Quit(); QhsExcelHelper.ReleaseComObject(excelApp); excelApp = null; }
                 }
             };
 

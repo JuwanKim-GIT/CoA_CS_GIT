@@ -20,7 +20,6 @@ using Clipboard = System.Windows.Clipboard;             // 클립보드 기능 �
 using KeyEventArgs = System.Windows.Input.KeyEventArgs; // 2층 PreviewKeyDown 이벤트 모호성 해결
 using Orientation = System.Windows.Controls.Orientation; // Orientation 레이아웃 모호성 해결
 
-using Excel = NetOffice.ExcelApi;
 
 namespace QCS
 {
@@ -918,8 +917,8 @@ namespace QCS
             string saveFilename = $"{coaMasterNo}.xlsx";
             string savePath = System.IO.Path.Combine(docsDir, saveFilename).Replace("/", "\\");
 
-            Excel.Application? excelApp = null;
-            Excel.Workbook? wb = null;
+            dynamic? excelApp = null;
+            dynamic? wb = null;
             string? tempTemplatePath = null;
 
             try
@@ -932,13 +931,13 @@ namespace QCS
                     openTemplatePath = tempTemplatePath;
                 }
 
-                excelApp = new Excel.Application();
+                excelApp = QhsExcelHelper.CreateApplication();
                 excelApp.Visible = false;
                 excelApp.DisplayAlerts = false;
                 excelApp.ScreenUpdating = false;
 
                 wb = excelApp.Workbooks.Open(openTemplatePath);
-                Excel.Worksheet baseWs = (Excel.Worksheet)wb.Sheets[1];
+                dynamic baseWs = wb.Sheets[1];
 
                 using var loopConn = DatabaseManager.OpenConnection("coa");
                 var coaMethodMap = new Dictionary<string, (string Desc1, string Desc2)>(StringComparer.OrdinalIgnoreCase);
@@ -969,7 +968,7 @@ namespace QCS
                     validLineIdx++;
                     string sheetCoaId = $"{coaMasterNo}-{validLineIdx:D3}";
 
-                    Excel.Worksheet ws;
+                    dynamic ws;
                     if (validLineIdx == 1)
                     {
                         ws = baseWs;
@@ -978,7 +977,7 @@ namespace QCS
                     else
                     {
                         baseWs.Copy(wb.Sheets[validLineIdx]);
-                        ws = (Excel.Worksheet)wb.Sheets[validLineIdx];
+                        ws = wb.Sheets[validLineIdx];
                         ws.Name = sheetCoaId;
                     }
 
@@ -1035,45 +1034,45 @@ namespace QCS
                     }
                     catch { }
 
-                    // ① 상단 마스터 고정 셀 주소 데이터 매핑 주입 (NetOffice 소괄호 문법 반영)
-                    ((Excel.Range)ws.Cells[1, 3]).Value = sheetCoaId; // C1
-                    ((Excel.Range)ws.Range("M9")).Value = custName;
+                    // ① 상단 마스터 고정 셀 주소 데이터 매핑 주입
+                    ws.Cells[1, 3].Value2 = sheetCoaId; // C1
+                    ws.Range["M9"].Value2 = custName;
 
                     if (!string.IsNullOrEmpty(TxtPjt.Text.Trim()))
                     {
-                        ((Excel.Range)ws.Range("B12")).Value = "Project Name  :";
-                        ((Excel.Range)ws.Range("D12")).Value = TxtPjt.Text.Trim();
+                        ws.Range["B12"].Value2 = "Project Name  :";
+                        ws.Range["D12"].Value2 = TxtPjt.Text.Trim();
                     }
                     else
                     {
-                        ((Excel.Range)ws.Range("B12")).Value = "";
-                        ((Excel.Range)ws.Range("D12")).Value = "";
+                        ws.Range["B12"].Value2 = "";
+                        ws.Range["D12"].Value2 = "";
                     }
 
                     if (!string.IsNullOrEmpty(pjtNoRaw))
                     {
-                        ((Excel.Range)ws.Range("B13")).Value = "Project No       :";
-                        ((Excel.Range)ws.Range("D13")).Value = pjtNoRaw;
+                        ws.Range["B13"].Value2 = "Project No       :";
+                        ws.Range["D13"].Value2 = pjtNoRaw;
                     }
                     else
                     {
-                        ((Excel.Range)ws.Range("B13")).Value = "";
-                        ((Excel.Range)ws.Range("D13")).Value = "";
+                        ws.Range["B13"].Value2 = "";
+                        ws.Range["D13"].Value2 = "";
                     }
 
-                    var itemCell = (Excel.Range)ws.Range("D5");
+                    var itemCell = ws.Range["D5"];
                     itemCell.NumberFormat = "@";
-                    itemCell.Value = issuedItemCode;
-                    ((Excel.Range)ws.Range("D6")).Value = combinedDesc;
-                    ((Excel.Range)ws.Range("D8")).Value = batchStr;
-                    ((Excel.Range)ws.Range("D9")).Value = formattedMfDate;
-                    ((Excel.Range)ws.Range("D10")).Value = formattedExpDate;
-                    ((Excel.Range)ws.Range("D11")).Value = volumeCombined;
-                    ((Excel.Range)ws.Range("M8")).Value = colorRaw;
+                    itemCell.Value2 = issuedItemCode;
+                    ws.Range["D6"].Value2 = combinedDesc;
+                    ws.Range["D8"].Value2 = batchStr;
+                    ws.Range["D9"].Value2 = formattedMfDate;
+                    ws.Range["D10"].Value2 = formattedExpDate;
+                    ws.Range["D11"].Value2 = volumeCombined;
+                    ws.Range["M8"].Value2 = colorRaw;
 
                     // ② 하단 품질 상세 스펙 주입 구역 (21행 기본 잔상 제거 및 SQLite 주입)
                     // 🎯 Range 추출 후 ClearContents() 메서드를 소괄호 체인으로 직접 가동
-                    ((Excel.Range)ws.Range("A21:O32")).ClearContents();
+                    ws.Range["A21:O32"].ClearContents();
 
                     int startRow = 21;
                     int excelRowOffset = 0;
@@ -1126,14 +1125,14 @@ namespace QCS
                                     string finalUom = !string.IsNullOrEmpty(zxUomTxt) ? zxUomTxt : uomTxt;
 
                                     // 정석 지정 셀 주소에 데이터 삽입
-                                    ((Excel.Range)ws.Range($"A{currentExcelRow}")).Value = "";
-                                    ((Excel.Range)ws.Range($"B{currentExcelRow}")).Value = charTxt;
-                                    ((Excel.Range)ws.Range($"F{currentExcelRow}")).Value = methodTxt;
-                                    ((Excel.Range)ws.Range($"J{currentExcelRow}")).Value = lowerTxt; // 👈 블랭크 처리됨
-                                    ((Excel.Range)ws.Range($"K{currentExcelRow}")).Value = "";
-                                    ((Excel.Range)ws.Range($"L{currentExcelRow}")).Value = upperTxt; // 👈 블랭크 처리됨
-                                    ((Excel.Range)ws.Range($"M{currentExcelRow}")).Value = firstTxt; // 👈 블랭크 처리됨
-                                    ((Excel.Range)ws.Range($"O{currentExcelRow}")).Value = finalUom;
+                                    ws.Range[$"A{currentExcelRow}"].Value2 = "";
+                                    ws.Range[$"B{currentExcelRow}"].Value2 = charTxt;
+                                    ws.Range[$"F{currentExcelRow}"].Value2 = methodTxt;
+                                    ws.Range[$"J{currentExcelRow}"].Value2 = lowerTxt; // 👈 블랭크 처리됨
+                                    ws.Range[$"K{currentExcelRow}"].Value2 = "";
+                                    ws.Range[$"L{currentExcelRow}"].Value2 = upperTxt; // 👈 블랭크 처리됨
+                                    ws.Range[$"M{currentExcelRow}"].Value2 = firstTxt; // 👈 블랭크 처리됨
+                                    ws.Range[$"O{currentExcelRow}"].Value2 = finalUom;
 
                                     excelRowOffset++;
                                 }
@@ -1146,22 +1145,22 @@ namespace QCS
                 try
                 {
                     excelApp.DisplayAlerts = false;
-                    ((Excel.Worksheet)wb.Sheets["Basic"])?.Delete();
+                    (wb.Sheets["Basic"])?.Delete();
                 }
                 catch { }
                 finally { excelApp.DisplayAlerts = true; }
 
-                // 🎯 NetOffice 규칙에 맞춰 파일 포맷 번호(51 = xlsx) 지정 및 임시 경로에 먼저 저장
+                // 🎯 XLSX 형식으로 임시 경로에 먼저 저장
                 // (DB 커밋 성공 후 최종 Output 폴더로 복사해 미등록 파일 잔존을 방지)
                 string tempOutputPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"QCS_CoA_{Guid.NewGuid():N}.xlsx");
                 bool preserveTempOutput = false;
-                wb.SaveAs(tempOutputPath, 51);
+                wb.SaveAs(tempOutputPath, QhsExcelHelper.OpenXmlWorkbookFormat);
                 wb.Close(false);
-                wb.Dispose();
+                QhsExcelHelper.ReleaseComObject(wb);
                 wb = null;
 
                 excelApp.Quit();
-                excelApp.Dispose();
+                QhsExcelHelper.ReleaseComObject(excelApp);
                 excelApp = null;
 
                 try
@@ -1291,8 +1290,8 @@ namespace QCS
             }
             finally
             {
-                if (wb != null) { try { wb.Close(false); } finally { wb.Dispose(); wb = null; } }
-                if (excelApp != null) { try { excelApp.Quit(); } finally { excelApp.Dispose(); excelApp = null; } }
+                if (wb != null) { try { wb.Close(false); } finally { QhsExcelHelper.ReleaseComObject(wb); wb = null; } }
+                if (excelApp != null) { try { excelApp.Quit(); } finally { QhsExcelHelper.ReleaseComObject(excelApp); excelApp = null; } }
                 if (!string.IsNullOrEmpty(tempTemplatePath)) { try { System.IO.File.Delete(tempTemplatePath); } catch { } }
             }
 
