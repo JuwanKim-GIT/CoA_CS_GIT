@@ -383,6 +383,7 @@ namespace QCS
                 return;
 
             var (tableName, _) = DetectTableFromHeaders(cleanedHeaders);
+            BlockDisallowedDirectImport(tableName);
             int itemPartColumn = PrepareItemImport(tableName, cleanedHeaders, allRows);
 
             using (var conn = new SqliteConnection(GetConnectionString(ModuleForTable(tableName))))
@@ -439,6 +440,7 @@ namespace QCS
             }
 
             var (tableName, _) = DetectTableFromHeaders(cleanedHeaders);
+            BlockDisallowedDirectImport(tableName);
 
             // DB 쓰기 잠금 구간을 최소화하기 위해 CSV 읽기·파싱을 트랜잭션 밖에서 먼저 완료한다.
             var allRows = new List<string[]>();
@@ -479,6 +481,23 @@ namespace QCS
                         "DATA_IMPORT", tableName, allRows.Count, new { file = Path.GetFileName(filePath) });
                     transaction.Commit();
                 }
+            }
+        }
+
+        private static void BlockDisallowedDirectImport(string tableName)
+        {
+            if (string.Equals(tableName, "qmir_det", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(tableName, "zx_code_mstr", StringComparison.OrdinalIgnoreCase))
+            {
+                string label = string.Equals(tableName, "qmir_det", StringComparison.OrdinalIgnoreCase)
+                    ? "TestResult(시험결과)"
+                    : "공통코드(zx_code_mstr)";
+                System.Windows.MessageBox.Show(
+                    $"{label} 데이터는 Data Import로 직접 가져올 수 없습니다.\n각 관리 화면의 일괄등록 기능을 이용해 주세요.",
+                    "Data Import 제한",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Warning);
+                throw new InvalidOperationException($"Data Import 제한: {tableName}");
             }
         }
 

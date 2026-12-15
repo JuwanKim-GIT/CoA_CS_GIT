@@ -1066,9 +1066,9 @@ namespace QCS
                     ws.Range["D11"].Value2 = volumeCombined;
                     ws.Range["M8"].Value2 = colorRaw;
 
-                    // ② 하단 품질 상세 스펙 주입 구역 (21행 기본 잔상 제거 및 SQLite 주입)
-                    // 🎯 Range 추출 후 ClearContents() 메서드를 소괄호 체인으로 직접 가동
-                    ws.Range["A21:O32"].ClearContents();
+                    // ② 하단 품질 상세 스펙 주입 구역 (21~32행 출력 열만 초기화하여 러시아어 D열 수식 보존)
+                    foreach (string clearCol in new[] { "A", "B", "F", "J", "K", "L", "M", "O" })
+                        ws.Range[$"{clearCol}21:{clearCol}32"].ClearContents();
 
                     int startRow = 21;
                     int excelRowOffset = 0;
@@ -1100,6 +1100,7 @@ namespace QCS
 
                                 while (reader.Read())
                                 {
+                                    if (excelRowOffset >= 12) break;
                                     int currentExcelRow = startRow + excelRowOffset;
 
                                     string charTxt = reader["qmir_charac"]?.ToString() ?? "";

@@ -370,10 +370,14 @@ namespace QCS
                         {
                             try
                             {
+                                var uploadQGroups = new HashSet<string>(
+                                    group.Select(r => QNumberGroup(Convert.ToString(r["no"]))),
+                                    StringComparer.OrdinalIgnoreCase);
+                                bool replacedBatchOldQ = DeleteOtherQGroups(conn, tx, group.Key, uploadQGroups) > 0;
                                 var groupDone = new List<(DataRow row,string status)>();
                                 foreach (var r in group)
                                 {
-                                    string status = SaveRow(conn, tx, r, overwriteMf.IsChecked == true, actor.WindowsId);
+                                    string status = SaveRow(conn, tx, r, overwriteMf.IsChecked == true, actor.WindowsId, replacedBatchOldQ);
                                     groupDone.Add((r,status));
                                 }
                                 tx.Release("test_result_batch");
@@ -413,8 +417,49 @@ namespace QCS
             catch (Exception ex) { QhsErrorDialog.Show("일괄 저장 실패: " + DatabaseManager.FormatDbError(ex),"DB 오류", screen: "TestResult 관리 → 일괄등록"); }
         }
 
+        private static string QNumberGroup(string? no)
+        {
+            string trimmed = (no ?? "").Trim();
+            if (trimmed.StartsWith("Q/", StringComparison.OrdinalIgnoreCase))
+            {
+                string[] parts = trimmed.Split('/');
+                if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
+                    return ("Q/" + parts[1]).ToUpperInvariant();
+            }
+            return "LEGACY";
+        }
+
+        private static int DeleteOtherQGroups(SqliteConnection conn, SqliteTransaction tx, string batchNo, HashSet<string> keepGroups)
+        {
+            var toDelete = new List<string>();
+            using (var sel = conn.CreateCommand())
+            {
+                sel.Transaction = tx;
+                sel.CommandText = "SELECT qmir_no FROM qmir_det WHERE qmir_batch=@batch";
+                sel.Parameters.AddWithValue("@batch", batchNo);
+                using var reader = sel.ExecuteReader();
+                while (reader.Read())
+                {
+                    string existingNo = reader.IsDBNull(0) ? "" : reader.GetString(0);
+                    if (!keepGroups.Contains(QNumberGroup(existingNo)))
+                        toDelete.Add(existingNo);
+                }
+            }
+            int deleted = 0;
+            foreach (string oldNo in toDelete)
+            {
+                using var del = conn.CreateCommand();
+                del.Transaction = tx;
+                del.CommandText = "DELETE FROM qmir_det WHERE qmir_batch=@batch AND qmir_no=@no";
+                del.Parameters.AddWithValue("@batch", batchNo);
+                del.Parameters.AddWithValue("@no", oldNo);
+                deleted += del.ExecuteNonQuery();
+            }
+            return deleted;
+        }
+
         private static string SaveRow(SqliteConnection conn, SqliteTransaction tx, DataRow row,
-            bool overwriteDate, string userId)
+            bool overwriteDate, string userId, bool replacedBatchOldQ = false)
         {
             const string where = " WHERE qmir_batch=@v0 AND qmir_no=@v1";
             using var cmd = conn.CreateCommand();
@@ -468,7 +513,7 @@ namespace QCS
                 : "INSERT INTO qmir_det (" + string.Join(",", DbNames) + ",qmir_reg_date,qmir_upd_date,qmir_reg_psn,qmir_upd_psn)" +
                   " VALUES (" + string.Join(",", Enumerable.Range(0, DbNames.Length).Select(i => "@v" + i)) + ",@today,@today,@actor,@actor)";
             cmd.ExecuteNonQuery();
-            return exists ? "수정" : "신규";
+            return (exists || replacedBatchOldQ) ? "수정" : "신규";
         }
 
         private void OpenTemplate()

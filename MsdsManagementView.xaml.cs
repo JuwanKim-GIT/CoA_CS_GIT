@@ -1028,6 +1028,15 @@ namespace QCS
        }
        if(changes.Count>0)
        {
+        string nowStamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        if (masterColumns.Contains("msds_updated_at"))
+        {
+         using var updAt = conn.CreateCommand(); updAt.Transaction = tx;
+         updAt.CommandText = "UPDATE msds_mstr SET msds_updated_at=$now WHERE msds_msds_id=$id";
+         updAt.Parameters.AddWithValue("$now", nowStamp);
+         updAt.Parameters.AddWithValue("$id", id);
+         updAt.ExecuteNonQuery();
+        }
         var required=new[]{"audit_log_msds_id","audit_log_product_name","audit_log_content","audit_log_user_id","audit_log_action","audit_log_datetime","audit_log_graco_code","audit_log_rev_no"};
         var auditCols=GetDbColumns(conn,"audit_log_hist");
         if(required.Any(k=>!auditCols.Contains(k)))throw new InvalidOperationException("Audit DB 스키마에 필요한 컬럼이 없습니다.");
@@ -1040,7 +1049,7 @@ namespace QCS
         audit.Parameters.AddWithValue("$content",JsonSerializer.Serialize(new { registration_type="EDIT",changes }));
         var actor = QcsAuditLog.RequireActor(this);
         audit.Parameters.AddWithValue("$user",actor.WindowsId);
-        audit.Parameters.AddWithValue("$date",DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        audit.Parameters.AddWithValue("$date",nowStamp);
         audit.Parameters.AddWithValue("$code",afterMaster.GetValueOrDefault("msds_graco_code")??DBNull.Value);
         audit.Parameters.AddWithValue("$rev", pendingAuditRevision);
         long legacyLogId = Convert.ToInt64(audit.ExecuteScalar());

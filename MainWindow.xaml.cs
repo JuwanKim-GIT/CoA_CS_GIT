@@ -312,6 +312,9 @@ namespace QCS
         // ===================================================================
 
         private void AddOrSelectTab(string tabHeader, UIElement? customContent = null)
+            => AddOrSelectTab(tabHeader, customContent == null ? (Func<UIElement>?)null : () => customContent);
+
+        private void AddOrSelectTab(string tabHeader, Func<UIElement>? createContent)
         {
             if (!RequireProgramAccess(tabHeader)) return;
             foreach (TabItem item in MainTabControl.Items)
@@ -322,6 +325,7 @@ namespace QCS
                     return;
                 }
             }
+            UIElement? customContent = createContent?.Invoke();
 
             TabItem newTab = new TabItem
             {
@@ -390,39 +394,35 @@ namespace QCS
 
         private void Menu_Item_Click(object sender, RoutedEventArgs e)
         {
-            ItemListView itemListView = new ItemListView();
-            AddOrSelectTab("Item 관리", itemListView);
+            AddOrSelectTab("Item 관리", () => new ItemListView());
         }
 
         private void Menu_Test_Click(object sender, RoutedEventArgs e)
         {
-            TestResultListView testListView = new TestResultListView();
-            AddOrSelectTab("TestResult 관리", testListView);
+            AddOrSelectTab("TestResult 관리", () => new TestResultListView());
         }
 
         private void Menu_UserCode_Click(object sender, RoutedEventArgs e)
         {
-            if (RequireProgramAccess("사용자코드 관리")) AddOrSelectTab("사용자코드 관리", new UserCodeListView());
+            if (RequireProgramAccess("사용자코드 관리")) AddOrSelectTab("사용자코드 관리", () => new UserCodeListView());
         }
 
         private void Menu_Code_Click(object sender, RoutedEventArgs e)
         {
             if (GetCurrentUser()?.UserLevel != 9) { SetRunStatus("공통코드 관리: Admin 전용입니다."); MessageBox.Show("해당 프로그램은 Admin 전용입니다.", "권한 안내", MessageBoxButton.OK, MessageBoxImage.Information); return; }
-            CodeListView codeListView = new CodeListView();
-            AddOrSelectTab("공통코드 관리", codeListView);
+            AddOrSelectTab("공통코드 관리", () => new CodeListView());
         }
 
         private void Menu_CoaReg_Click(object sender, RoutedEventArgs e)
         {
-            CoARegistryView registryView = new CoARegistryView();
-            AddOrSelectTab("CoA 발행", registryView);
+            AddOrSelectTab("CoA 발행", () => new CoARegistryView());
         }
 
 
         private void OpenInquiry(string header, Func<UIElement> createView)
         {
             if (RequireProgramAccess(header))
-                AddOrSelectTab(header, createView());
+                AddOrSelectTab(header, createView);
         }
 
         private void Menu_TestInquiry_Click(object sender, RoutedEventArgs e)
@@ -463,27 +463,27 @@ namespace QCS
 
         private void Menu_MsdsLearning_Click(object sender, RoutedEventArgs e)
         {
-            if (RequireProgramAccess("AI 교정학습 관리")) AddOrSelectTab("AI 교정학습 관리", new MsdsNaturalInstructionView());
+            if (RequireProgramAccess("AI 교정학습 관리")) AddOrSelectTab("AI 교정학습 관리", () => new MsdsNaturalInstructionView());
         }
 
         private void Menu_MsdsReg_Click(object sender, RoutedEventArgs e)
         {
-            if (RequireProgramAccess("제품 MSDS 등록")) AddOrSelectTab("제품 MSDS 등록", new MsdsRegistrationView("FG"));
+            if (RequireProgramAccess("제품 MSDS 등록")) AddOrSelectTab("제품 MSDS 등록", () => new MsdsRegistrationView("FG"));
         }
 
         private void Menu_MsdsRawReg_Click(object sender, RoutedEventArgs e)
         {
-            if (RequireProgramAccess("원료 MSDS 등록")) AddOrSelectTab("원료 MSDS 등록", new MsdsRegistrationView("RM"));
+            if (RequireProgramAccess("원료 MSDS 등록")) AddOrSelectTab("원료 MSDS 등록", () => new MsdsRegistrationView("RM"));
         }
 
         private void Menu_MsdsManage_Click(object sender, RoutedEventArgs e)
         {
-            AddOrSelectTab("MSDS 관리", new MsdsManagementView());
+            AddOrSelectTab("MSDS 관리", () => new MsdsManagementView());
         }
 
         private void Menu_RmInventory_Click(object sender, RoutedEventArgs e)
         {
-            AddOrSelectTab("MSDS 대장출력", new MsdsInventoryExportView());
+            AddOrSelectTab("MSDS 대장출력", () => new MsdsInventoryExportView());
         }
 
         private void Menu_MsdsAuditLog_Click(object sender, RoutedEventArgs e)
@@ -493,17 +493,17 @@ namespace QCS
 
         private void Menu_FgAuditHistory_Click(object sender, RoutedEventArgs e)
         {
-            if (RequireProgramAccess("제품 대장 개정 관리")) AddOrSelectTab("제품 대장 개정 관리", new AuditHistoryView("FG"));
+            if (RequireProgramAccess("제품 대장 개정 관리")) AddOrSelectTab("제품 대장 개정 관리", () => new AuditHistoryView("FG"));
         }
 
         private void Menu_RmAuditHistory_Click(object sender, RoutedEventArgs e)
         {
-            if (RequireProgramAccess("원료 대장 개정 관리")) AddOrSelectTab("원료 대장 개정 관리", new AuditHistoryView("RM"));
+            if (RequireProgramAccess("원료 대장 개정 관리")) AddOrSelectTab("원료 대장 개정 관리", () => new AuditHistoryView("RM"));
         }
 
         private void Menu_MsdsReference_Click(object sender, RoutedEventArgs e)
         {
-            AddOrSelectTab("참조자료 관리", new ReferenceDataView());
+            AddOrSelectTab("참조자료 관리", () => new ReferenceDataView());
         }
 
 
@@ -520,7 +520,7 @@ namespace QCS
                 MessageBox.Show("사용자 관리는 시스템관리자 이상만 사용할 수 있습니다.", "권한 안내", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            AddOrSelectTab("사용자 관리", new UserManagementView());
+            AddOrSelectTab("사용자 관리", () => new UserManagementView());
         }
 
         private void Menu_AccessManage_Click(object sender, RoutedEventArgs e)
@@ -532,7 +532,7 @@ namespace QCS
                 MessageBox.Show("프로그램 권한 관리는 시스템관리자 이상만 사용할 수 있습니다.", "권한 안내", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            AddOrSelectTab("프로그램 접근 권한 관리", new AccessPermissionView());
+            AddOrSelectTab("프로그램 접근 권한 관리", () => new AccessPermissionView());
         }
 
         private void Menu_AdminManage_Click(object sender, RoutedEventArgs e)
@@ -544,7 +544,7 @@ namespace QCS
                 MessageBox.Show("Admin 관리는 IT 관리자만 사용할 수 있습니다.", "권한 안내", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            AddOrSelectTab("Admin 관리", new AdminManagementView());
+            AddOrSelectTab("Admin 관리", () => new AdminManagementView());
         }
 
         private void Menu_SwitchUser_Click(object sender, RoutedEventArgs e)
@@ -633,7 +633,7 @@ namespace QCS
 
         private void Menu_DatabaseSchema_Click(object sender, RoutedEventArgs e)
         {
-            AddOrSelectTab("DB 스키마 조회", new DatabaseSchemaView());
+            AddOrSelectTab("DB 스키마 조회", () => new DatabaseSchemaView());
         }
     }
 }

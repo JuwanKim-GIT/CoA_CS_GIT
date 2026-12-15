@@ -274,7 +274,7 @@ namespace QCS
                     }
                     else
                     {
-                        SetStatus(item, result.Stage == "PDF" ? "PDF복사실패" : "DB저장실패");
+                        SetStatus(item, result.Stage == "PDF" ? "PDF복사실패" : result.Stage == "VALIDATE" ? "오류" : "DB저장실패");
                         failed++;
                         ShowDbSaveMessage($"{item.FileName}\n{result.Message}", "DB 저장 오류", MessageBoxImage.Warning);
                     }

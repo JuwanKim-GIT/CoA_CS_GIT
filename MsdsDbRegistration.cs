@@ -346,6 +346,8 @@ namespace QCS
                 RequireAuditSchema(db);
                 var revisionNo = Value(doc, "RevisionNumberBox").Trim();
                 var revisionDate = Value(doc, "RevisionDateBox").Trim();
+                if (string.IsNullOrWhiteSpace(revisionNo) || string.IsNullOrWhiteSpace(revisionDate))
+                    return new Result { Stage = "VALIDATE", Message = "개정번호와 개정일자는 필수 입력 항목입니다." };
                 var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(doc.FilePath)));
                 MsdsLedgerConfirmLock.ThrowIfLocked();
                 using var tx = db.BeginTransaction();
@@ -452,7 +454,7 @@ namespace QCS
                         child.Transaction = tx;
                         var original = ingredient.Original;
                         var (oMin,oMax,oCalc) = Amounts(original?.ConcentrationRaw ?? "");
-                        static string NumText(double? number) => number?.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
+                        static string NumText(double? number) => number?.ToString("0.######", CultureInfo.InvariantCulture) ?? "";
                         var componentFields = new Dictionary<string, object>
                         {
                             ["msds_comp_parent_msds_id"] = parentId,

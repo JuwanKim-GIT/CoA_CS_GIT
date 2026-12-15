@@ -698,6 +698,7 @@ namespace QCS
                         var actor = QcsAuditLog.RequireActor(this);
                         using (var tx = conn.BeginTransaction())
                         {
+                            int directOutsideBatch = 0;
                             foreach (DataRow row in _dtSource.Rows)
                             {
                                 if (row.RowState == DataRowState.Deleted)
@@ -707,12 +708,17 @@ namespace QCS
                                     {
                                         cmd.Parameters.AddWithValue("@BatchKey", row["batch no", DataRowVersion.Original]);
                                         cmd.Parameters.AddWithValue("@NoKey", row["no", DataRowVersion.Original]);
-                                        deleteCount += cmd.ExecuteNonQuery();
+                                        int deleted = cmd.ExecuteNonQuery();
+                                        deleteCount += deleted;
+                                        directOutsideBatch += deleted;
                                     }
                                 }
                                 else if (row.RowState == DataRowState.Modified)
                                 {
-                                    updateCount += UpdateChangedFields(conn, tx, row, actor.WindowsId);
+                                    int updated = UpdateChangedFields(conn, tx, row, actor.WindowsId);
+                                    updateCount += updated;
+                                    string batchKey = row["batch no"]?.ToString() ?? "";
+                                    if (!batchChanges.ContainsKey(batchKey)) directOutsideBatch += updated;
                                 }
                                 else if (row.RowState == DataRowState.Added)
                                 {
@@ -744,7 +750,10 @@ namespace QCS
                                         cmd.Parameters.AddWithValue("@MfDate", row["mfdate"] ?? DBNull.Value);
                                         cmd.Parameters.AddWithValue("@Today", DateTime.Today.ToString("yy/MM/dd"));
                                         cmd.Parameters.AddWithValue("@Actor", actor.WindowsId);
-                                        insertCount += cmd.ExecuteNonQuery();
+                                        int inserted = cmd.ExecuteNonQuery();
+                                        insertCount += inserted;
+                                        string batchKey = row["batch no"]?.ToString() ?? "";
+                                        if (!batchChanges.ContainsKey(batchKey)) directOutsideBatch += inserted;
                                     }
                                 }
                             }
@@ -769,7 +778,7 @@ namespace QCS
                                     propagated += cmd.ExecuteNonQuery();
                                 }
                             }
-                            int affected = Math.Max(insertCount + updateCount + deleteCount, propagated);
+                            int affected = propagated + directOutsideBatch;
                             if (affected > 0)
                                 QcsAuditLog.RecordCompletedChange(tx, actor, MainWindow.AuditProgram("TestResult 관리"),
                                     "TABLE_SAVE", "qmir_det", affected, new { insertCount, updateCount, deleteCount,
