@@ -1,12 +1,8 @@
-using System;
 using System.Data;
 using System.IO;
 using Microsoft.Data.Sqlite;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using System.Text.Json;
-using System.Windows;
 using Microsoft.VisualBasic.FileIO;   // TextFieldParser
 using ExcelDataReader;
 

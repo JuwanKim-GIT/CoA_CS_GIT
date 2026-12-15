@@ -1,6 +1,4 @@
 ﻿using Microsoft.Data.Sqlite;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,10 +13,8 @@ using MessageBox = System.Windows.MessageBox;
 using UserControl = System.Windows.Controls.UserControl;
 using TextBox = System.Windows.Controls.TextBox;
 using Button = System.Windows.Controls.Button;
-using DataGrid = System.Windows.Controls.DataGrid;       // Grid 컨트롤 모호성 해결
 using Clipboard = System.Windows.Clipboard;             // 클립보드 기능 모호성 해결
 using KeyEventArgs = System.Windows.Input.KeyEventArgs; // 2층 PreviewKeyDown 이벤트 모호성 해결
-using Orientation = System.Windows.Controls.Orientation; // Orientation 레이아웃 모호성 해결
 
 
 namespace QCS

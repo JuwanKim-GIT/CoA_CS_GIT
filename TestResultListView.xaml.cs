@@ -1,15 +1,10 @@
 ﻿using Microsoft.Data.Sqlite;
-using System;
 using System.Data;
-using System.Collections.Generic;
 using System.Text;
-using System.Linq;
-using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Input;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 
 using DataFormats = System.Windows.DataFormats;
 

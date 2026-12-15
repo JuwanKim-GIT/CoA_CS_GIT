@@ -1,9 +1,6 @@
-using System;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using Button = System.Windows.Controls.Button;
 using Image = System.Windows.Controls.Image;
 using Orientation = System.Windows.Controls.Orientation;

@@ -1,16 +1,9 @@
 // 🎯 [WPF 전용 매싱 완벽 잠금] 파일 다이얼로그 모호성 해결을 위한 별칭 선언
 using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 
-using System;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Collections.Generic;
-using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.VisualBasic.FileIO;
-using Microsoft.Data.Sqlite;
 using System.Data;
 
 // 🎯 [WPF 전용 매싱 완벽 잠금] 윈폼과 충돌하는 알림창 및 버튼 자물쇠 추가

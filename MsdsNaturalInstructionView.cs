@@ -1,13 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Data.Sqlite;
 using Button = System.Windows.Controls.Button;
 using DataGrid = System.Windows.Controls.DataGrid;
-using Orientation = System.Windows.Controls.Orientation;
 using Binding = System.Windows.Data.Binding;
 using DataGridTextColumn = System.Windows.Controls.DataGridTextColumn;
 using DataGridLength = System.Windows.Controls.DataGridLength;

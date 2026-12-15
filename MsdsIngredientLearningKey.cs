@@ -1,7 +1,4 @@
-﻿using System;
-using System.Linq;
-using QCS.Analysis;
-namespace QCS
+﻿namespace QCS
 {
     internal static class MsdsIngredientLearningKey
     {

@@ -1,14 +1,8 @@
-using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Data.Sqlite;
-using Microsoft.Web.WebView2.Wpf;
-using TextBlock = System.Windows.Controls.TextBlock;
-using TextBox = System.Windows.Controls.TextBox;
 using Learning = QCS.MsdsLearningManagementView.Learning;
 
 namespace QCS;

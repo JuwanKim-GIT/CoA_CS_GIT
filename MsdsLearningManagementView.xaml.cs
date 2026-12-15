@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.IO;
+﻿using System.IO;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Windows;
@@ -9,8 +6,6 @@ using System.Windows.Controls;
 using Microsoft.Data.Sqlite;
 using UserControl = System.Windows.Controls.UserControl;
 using ComboBox = System.Windows.Controls.ComboBox;
-using TextBox = System.Windows.Controls.TextBox;
-using MessageBox = System.Windows.MessageBox;
 using Button = System.Windows.Controls.Button;
 using StackPanel = System.Windows.Controls.StackPanel;
 using TextBlock = System.Windows.Controls.TextBlock;

@@ -1,18 +1,11 @@
-using System;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Linq;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using System.Threading;
 using System.Windows.Input;
 using QCS.Analysis;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using Microsoft.Data.Sqlite;
-using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 

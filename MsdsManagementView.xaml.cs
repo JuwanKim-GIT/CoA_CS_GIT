@@ -1,14 +1,9 @@
-using System;
 using System.Data;
 using System.Globalization;
 using System.IO;
 using System.Diagnostics;
-using System.Linq;
-using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using System.Text;
 using System.Text.Json;
-using System.Windows.Data;
 using Binding = System.Windows.Data.Binding;
 using Clipboard = System.Windows.Clipboard;
 using DataFormats = System.Windows.DataFormats;
