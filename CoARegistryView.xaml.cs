@@ -1066,9 +1066,9 @@ namespace QCS
                     ws.Range["D11"].Value2 = volumeCombined;
                     ws.Range["M8"].Value2 = colorRaw;
 
-                    // ② 하단 품질 상세 스펙 주입 구역 (21~32행 출력 열만 초기화하여 러시아어 D열 수식 보존)
-                    foreach (string clearCol in new[] { "A", "B", "F", "J", "K", "L", "M", "O" })
-                        ws.Range[$"{clearCol}21:{clearCol}32"].ClearContents();
+                    // ② 하단 품질 상세 스펙 주입 구역 (D열 수식 보존 및 M:N 병합 셀 포함 초기화)
+                    ws.Range["A21:C32"].ClearContents();
+                    ws.Range["E21:O32"].ClearContents();
 
                     int startRow = 21;
                     int excelRowOffset = 0;
