@@ -1,0 +1,263 @@
+﻿QCS MSDS 분석결과 (검토용 스냅샷)
+
+파일명: CB0039.pdf | 구분: FG | 모델: gpt-4.1-mini
+[기본정보]    GracoCodeBox Graco Code
+  ValueAi: CB0039
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: CB0039
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지:  | 근거: 
+[기본정보]    RevisionDateBox 개정일
+  ValueAi: 2020.08.05
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 2020.08.05
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 1 | 근거: 
+[기본정보]    RevisionNumberBox 개정번호
+  ValueAi: 10
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 10
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 1 | 근거: 
+[기본정보]    ProductNameBox 원료(제품)명
+  ValueAi: ANYSOL-150(용제9호)
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: ANYSOL-150(용제9호)
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 1 | 근거: 
+[기본정보]    SupplierNameBox 공급업체명
+  ValueAi: 한화토탈 주식회사
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 한화토탈 주식회사
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 1 | 근거: 
+[기본정보]    PhoneBox 공급업체 전화
+  ValueAi: 041-660-6349
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 041-660-6349
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 1 | 근거: 
+[기본정보]    AddressBox 공급업체 주소
+  ValueAi: (356-711)충청남도 서산시 대산읍 독곶2로 103
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: (356-711)충청남도 서산시 대산읍 독곶2로 103
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 1 | 근거: 
+[기본정보]    MoelSubmissionBox 노동부 제출번호
+  ValueAi: 
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지:  | 근거: 
+[기본정보]    HazardCodesBox 유해·위험 문구
+  ValueAi: H304, H315, H335, H351, H411
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: H304, H315, H335, H351, H411
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 2 | 근거: 
+[기본정보]    CorrosivityBox 피부 부식성/자극성
+  ValueAi: 
+  ValueCorrection: 없음
+  ValueMod: 
+  FinalValue: 없음
+  AI적용: Y | 지침: NI51580f8781834f28a53123b67f55d5ee | 검증: 미검증 | 페이지: 1 | 근거: GHS 그림문자(GHS06, GHS07, GHS09) 기준 자동 판정
+[기본정보]    PersonalProtectionBox 개인보호구
+  ValueAi: 1) 호흡기 보호 :
+  - 노출되는 액체의 물리 화학적 특성에 맞는 한국산업안전보건공단의 인증을 필한 호흡용 보호구를 착용하시오.
+  - 액체 물질의 경우 다음과 같은 호흡기 보호구가 권고됨
+    ; 격리식 전면형 방독 마스크(유기화합물용(산성가스인 경우 산성가스용)) 또는 격리식 반면형 방독 마스크(유기화합물용(산성가스인 경우 산성가스용)) 또는 직결식 전면형 방독 마스크(유기화합물용(산성가스인 경우 산성가스용)) 또는 반면형 방독 마스크(유기화합물용(산성가스인 경우 산성가스용)) 또는 전동식 방독마스크
+  - 산소가 부족한 경우(< 19.5%), 송기마스크 혹은 자급식공기호흡기를 착용하시오.
+2) 눈 보호 :
+  - 눈의 자극을 일으키거나 기타 건강상의 장해를 일으키는 증기상태의 유기물질로 부터 눈을 보호하기 위해서는 보안경 혹은 통기성 보안경을 착용하시오.
+  - 근로자가 접근이 용이한 위치에 긴급세척시설(샤워식) 및 세안설비를 설치하시오.
+3) 손 보호
+  - 화학물질의 물리적 및 화학적 특성을 고려하여 적절한 재질의 보호장갑을 착용하시오.
+4) 신체 보호
+  - 화학물질의 물리적 및 화학적 특성을 고려하여 적절한 재질의 보호의복을 착용하시오.
+  ValueCorrection: 호흡기 보호구, 눈 보호구, 손 보호구, 신체 보호구
+  ValueMod: 
+  FinalValue: 호흡기 보호구, 눈 보호구, 손 보호구, 신체 보호구
+  AI적용: Y | 지침: NIb79ab3cda5064e3685b0ad710b981a5f | 검증: 미검증 | 페이지: 6 | 근거: 
+[기본정보]    ReactivityBox 반응성
+  ValueAi: - 상온 상압에서 안정함
+- 중합하지 않음
+- 고인화성: 열, 스파크, 화염에 의해 쉽게 점화됨
+- 증기는 자각 없이 현기증 또는 질식을 유발할 수 있음
+- 흡입 및 접촉 시 피부와 눈을 자극하거나 화상을 입힘
+  ValueCorrection: 없음
+  ValueMod: 
+  FinalValue: 없음
+  AI적용: Y | 지침: NI2c64c24d2f2a4d2da2b7f2c07fffdf16 | 검증: 미검증 | 페이지: 8 | 근거: 
+[기본정보]    LelBox 폭발하한계 (LEL)
+  ValueAi: 0.9 vol%
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 0.9 vol%
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 7 | 근거: 
+[기본정보]    UelBox 폭발상한계 (UEL)
+  ValueAi: 7.0 vol%
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 7.0 vol%
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 7 | 근거: 
+[기본정보]    FlashPointBox 인화점
+  ValueAi: 64℃
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 64℃
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 7 | 근거: 
+[기본정보]    AutoIgnitionBox 자연발화점
+  ValueAi: 450℃
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 450℃
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 7 | 근거: 
+[기본정보]    VaporPressureBox 증기압
+  ValueAi: 0.07mmHg(37.8℃)
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 0.07mmHg(37.8℃)
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 7 | 근거: 
+[기본정보]    UnNumberBox UN 번호
+  ValueAi: 3082
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 3082
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 11 | 근거: 
+[기본정보]    MolecularFormulaBox 분자식
+  ValueAi: 
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지:  | 근거: 
+[기본정보]    PhysicalStateBox 물리적 상태
+  ValueAi: 무색 투명한액체
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 무색 투명한액체
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 7 | 근거: 
+[기본정보]    HazardousGoodsBox 위험물 분류
+  ValueAi: 4류 제2석유류(비수용성), 1,000L
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 4류 제2석유류(비수용성), 1,000L
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 11 | 근거: 
+[기본정보]    ToxicityBox 독성치
+  ValueAi: 
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지:  | 근거: 
+[기본정보]    MaterialTypeDisplay 원료/제품 구분
+  ValueAi: FG
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: FG
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지:  | 근거: 
+[기본정보]    FileNameBox 파일명
+  ValueAi: CB0039.pdf
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: CB0039.pdf
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지:  | 근거: 
+[구성성분] 1 64742-94-5, KE-31656 솔벤트 나프타(석유),중질 방향족 content_raw 함량원문
+  ValueAi: 100
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 100
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 3 | 근거: 
+[구성성분] 1 64742-94-5, KE-31656 솔벤트 나프타(석유),중질 방향족 content_min 최소(%)
+  ValueAi: 100
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 100
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 3 | 근거: 
+[구성성분] 1 64742-94-5, KE-31656 솔벤트 나프타(석유),중질 방향족 content_max 최대(%)
+  ValueAi: 100
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 100
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 3 | 근거: 
+[구성성분] 1 64742-94-5, KE-31656 솔벤트 나프타(석유),중질 방향족 content_calculated 산출값(%)
+  ValueAi: 100
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 100
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 3 | 근거: 
+[구성성분] 1 64742-94-5, KE-31656 솔벤트 나프타(석유),중질 방향족 twa TWA
+  ValueAi: 자료없음
+  ValueCorrection: 
+  ValueMod: 
+  FinalValue: 자료없음
+  AI적용: N | 지침:  | 검증: 미검증 | 페이지: 3 | 근거: 
+[구성성분] 1 64742-94-5, KE-31656 솔벤트 나프타(석유),중질 방향족 stel STEL
+  ValueAi: 자료없음
+  ValueCorrection: 자 료없음
+  ValueMod: 
+  FinalValue: 자 료없음
+  AI적용: Y | 지침: NI464edf62d890421484222f647f95a760 | 검증: 미검증 | 페이지: 3 | 근거: 
+[구성성분] 1 64742-94-5, KE-31656 솔벤트 나프타(석유),중질 방향족 oral_ld50 경구 LD50
+  ValueAi: 랫드, LD50 > 5,000mg/kg bw(유사물질, CAS No. 68333-23-3)(OECD TG 420, EPA OTS 798.1175, GLP)
+  ValueCorrection: 5,000 mg/kg bw (쥐)
+  ValueMod: 
+  FinalValue: 5,000 mg/kg bw (쥐)
+  AI적용: Y | 지침: NI275937c461534bd8838b81b4a1eb4992 | 검증: 미검증 | 페이지: 3 | 근거: 
+[구성성분] 1 64742-94-5, KE-31656 솔벤트 나프타(석유),중질 방향족 dermal_ld50 경피 LD50
+  ValueAi: 토끼, LD50 > 2,000mg/kg bw, 사망없음(유사물질, CAS No. 68333-23-3)(EPA OTS 798.1100, OECD TG 402, GLP)
+  ValueCorrection: 2,000 mg/kg bw (토끼)
+  ValueMod: 
+  FinalValue: 2,000 mg/kg bw (토끼)
+  AI적용: Y | 지침: NI206befefc52446c0b72329b07c267a18 | 검증: 미검증 | 페이지: 3 | 근거: 
+[구성성분] 1 64742-94-5, KE-31656 솔벤트 나프타(석유),중질 방향족 inhalation_lc50 흡입 LC50
+  ValueAi: 랫드, LC50(4h) > 5.28mg/L air 사망없음(유사물질 CAS No. 8008-20-6)(OECD TG 403, GLP)
+  ValueCorrection: 5.28 mg/L (쥐)
+  ValueMod: 
+  FinalValue: 5.28 mg/L (쥐)
+  AI적용: Y | 지침: NIefc936deaee54690a1ed3977cd5dde00 | 검증: 미검증 | 페이지: 3 | 근거: 
+[기본정보]    ghs_pictograms GHS 그림문자
+  ValueAi: 
+  ValueCorrection: GHS06(급성 독성); GHS07(위험성); GHS09(수생환경 유해성; 유해성)
+  ValueMod: 
+  FinalValue: GHS06(급성 독성); GHS07(위험성); GHS09(수생환경 유해성; 유해성)
+  AI적용: Y | 지침: NI51580f8781834f28a53123b67f55d5ee | 검증: 미검증 | 페이지: 1 | 근거: 그림문자
+
+[처리 로그]
+16:42:22  PDF 1건 추가, 목록 중복 0건 제외
+16:42:23  AI PDF 분석 시작 (1건, gpt-4.1-mini)
+16:42:23  CB0039.pdf: PDF 원본으로 AI 원추출을 시작합니다.
+16:42:23  CB0039.pdf: AI 원추출을 요청하고 응답을 기다리는 중입니다.
+16:42:34  CB0039.pdf: AI 원추출 응답을 기다리는 중입니다.
+16:43:03  CB0039.pdf: AI 원추출 완료. 분석 결과를 검토합니다.
+16:43:03  CB0039.pdf: AI 교정 설정 (제품): 적용
+16:43:03  CB0039.pdf: 자연어 교정 시작
+16:43:03  CB0039.pdf: 적용 범위에 해당하는 승인 지침: 13건
+16:43:03  CB0039.pdf: 자연어 교정 · 경피 LD50 · 원문 재추출 완료: 1건 변경
+16:43:03  CB0039.pdf: 자연어 교정 · GHS 그림문자 · 원문 재추출 시작: 1건
+16:43:03  CB0039.pdf: 자연어 교정 · 흡입 LC50 · 원문 재추출 완료: 1건 변경
+16:43:03  CB0039.pdf: 자연어 교정 · 인화점 · 원문 재추출 완료: 0건 변경
+16:43:03  CB0039.pdf: 자연어 교정 · 개인보호구 · 원문 재추출 완료: 0건 변경
+16:43:03  CB0039.pdf: 자연어 교정 · 반응성 · 원문 재추출 완료: 0건 변경
+16:43:03  CB0039.pdf: 자연어 교정 · 경구 LD50 · 원문 재추출 완료: 1건 변경
+16:43:04  CB0039.pdf: 자연어 교정 · GHS 그림문자 · 원문 재추출: AI 응답을 기다리는 중입니다.
+16:43:08  CB0039.pdf: 자연어 교정 · GHS 그림문자 · 원문 재추출 완료: 1건 변경
+16:43:08  CB0039.pdf: 자연어 교정 · 인화점 · 값 표준화 시작: 1건
+16:43:08  CB0039.pdf: 자연어 교정 · 인화점 · 값 표준화: AI 응답을 기다리는 중입니다.
+16:43:08  CB0039.pdf: 자연어 교정 · 유해·위험 문구 · 값 표준화 시작: 1건
+16:43:08  CB0039.pdf: 자연어 교정 · 유해·위험 문구 · 값 표준화: AI 응답을 기다리는 중입니다.
+16:43:08  CB0039.pdf: 자연어 교정 · 개인보호구 · 값 표준화 시작: 1건
+16:43:08  CB0039.pdf: 자연어 교정 · 개인보호구 · 값 표준화 완료 (코드마스타 매핑): 1건 변경
+16:43:08  CB0039.pdf: 자연어 교정 · 반응성 · 값 표준화 시작: 1건
+16:43:08  CB0039.pdf: 자연어 교정 · 반응성 · 값 표준화: AI 응답을 기다리는 중입니다.
+16:43:09  CB0039.pdf: 자연어 교정 · 반응성 · 값 표준화 완료: 1건 변경
+16:43:09  CB0039.pdf: 자연어 교정 · STEL · 값 표준화 시작: 1건
+16:43:09  CB0039.pdf: 자연어 교정 · STEL · 값 표준화: AI 응답을 기다리는 중입니다.
+16:43:09  CB0039.pdf: 자연어 교정 · 인화점 · 값 표준화 완료: 0건 변경
+16:43:09  CB0039.pdf: 자연어 교정 · TWA · 값 표준화 시작: 1건
+16:43:09  CB0039.pdf: 자연어 교정 · TWA · 값 표준화: AI 응답을 기다리는 중입니다.
+16:43:10  CB0039.pdf: 자연어 교정 · 유해·위험 문구 · 값 표준화 완료: 0건 변경
+16:43:11  CB0039.pdf: 자연어 교정 · STEL · 값 표준화 완료: 1건 변경
+16:43:11  CB0039.pdf: 자연어 교정 · TWA · 값 표준화 완료: 0건 변경
+16:43:11  CB0039.pdf: 자연어 교정 종료: 7건 변경
+16:43:11  CB0039.pdf: 자연어 교정 7건 (검증 필요)
+16:43:11  CB0039.pdf: AI 추출 17필드, 성분 1건 (검증 필요)
+16:43:11  AI PDF 분석 종료

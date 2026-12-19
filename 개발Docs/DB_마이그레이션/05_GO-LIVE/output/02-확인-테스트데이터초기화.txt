@@ -1,0 +1,58 @@
+02. 테스트 데이터 초기화
+실행 시각 (KST) 2026-12-19 07:48:30
+대상 C:\QHS\QHS-개발\QHS_DB
+삭제 결과
+msds.ai_applyd_det | 삭제 0건 | 잔여 1052건
+msds.ai_applyh_hist | 삭제 0건 | 잔여 0건
+msds.ai_apply_mstr | 삭제 0건 | 잔여 24건
+msds.reg_result_dtl | 삭제 0건 | 잔여 0건
+msds.extract_result_dtl | 삭제 0건 | 잔여 0건
+msds.msds_oper_dtl | 삭제 0건 | 잔여 0건
+msds.msds_comp_dtl | 삭제 0건 | 잔여 10216건
+msds.audit_log_hist | 삭제 0건 | 잔여 2544건
+msds.msds_mstr | 삭제 0건 | 잔여 2544건
+msds.rev_mstr | 삭제 0건 | 잔여 2건
+msds.revh_hist | 삭제 0건 | 잔여 0건
+coa.coad_det | 삭제 8건 | 잔여 0건
+coa.coa_mstr | 삭제 1건 | 잔여 0건
+main.qmir_det | 삭제 104481건 | 잔여 0건
+main.qmirh_hist | 삭제 348901건 | 잔여 0건
+message.msg_mstr | 삭제 0건 | 잔여 0건
+main.qhs_audith_hist | 삭제 0건 | 잔여 0건
+coa.qhs_audith_hist | 삭제 1건 | 잔여 0건
+message.qhs_audith_hist | 삭제 0건 | 잔여 0건
+common.qhs_audith_hist | 삭제 26건 | 잔여 0건
+reference.qhs_audith_hist | 삭제 0건 | 잔여 0건
+msds.qhs_audith_hist | 삭제 0건 | 잔여 0건
+보존 검증
+common.zx_code_mstr | 7050건 일치
+reference.pt2_mstr | 17525건 일치
+reference.cas_ref_mstr | 0건 일치
+reference.casref_mstr | 5582건 일치
+msds."ai_correctionh_hist" | 0건 일치
+msds."ai_embedding_mstr" | 0건 일치
+msds."ai_embeddingd_det" | 0건 일치
+msds."ai_instruction_vectord_det" | 7건 일치
+msds."ai_instruction_versionh_hist" | 28건 일치
+msds."ai_learning_mstr" | 33건 일치
+msds."ai_learningd_det" | 0건 일치
+msds.rev_mstr | 2건 일치
+msds.audit_log_hist | 2544건 일치
+msds.msds_mstr | 2544건 일치
+msds.msds_comp_dtl | 10216건 일치
+msds.msds_oper_dtl | 0건 일치
+msds.reg_result_dtl | 0건 일치
+msds.extract_result_dtl | 0건 일치
+msds.ai_apply_mstr | 24건 일치
+msds.ai_applyd_det | 1052건 일치
+msds.ai_applyh_hist | 0건 일치
+MSDS ID | 조정 전 2544 | 조정 후 2544 | 다음 ID 2545
+REV 1000 | FG | 1922건 보존
+REV 2000 | RM | 622건 보존
+main | quick_check 통과 | 기존 외래키 불일치 0건
+coa | quick_check 통과 | 기존 외래키 불일치 0건
+message | quick_check 통과 | 기존 외래키 불일치 0건
+common | quick_check 통과 | 기존 외래키 불일치 0건
+reference | quick_check 통과 | 기존 외래키 불일치 0건
+msds | quick_check 통과 | 기존 외래키 불일치 7건
+결과: 초기화 완료

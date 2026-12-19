@@ -1,0 +1,13 @@
+03. 공통코드 병합
+대상: C:\QHS\QHS-개발\QHS_DB\qhs_common.db
+원본: C:\QHS\QHS-개발\QHS_DB\CoA_CS\coa_cs.db
+기존 QHS: 7050건
+추가: 4건
+최종 QHS: 7054건
+동일 키·값 불일치: 23건
+기존 QHS 변경: 0건
+미반영 코드: 0건
+기존 QHS 키 이상 보존: 0건
+CoA_CS 키 이상 이관 제외: 0건
+SQLite 무결성 검사: 통과
+결과: 병합 완료

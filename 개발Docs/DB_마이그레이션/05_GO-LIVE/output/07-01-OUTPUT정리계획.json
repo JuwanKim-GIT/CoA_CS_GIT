@@ -1,0 +1,23 @@
+{
+  "Root": "C:\\QHS\\QHS-개발\\OUTPUT",
+  "Archive": "C:\\QHS\\QHS-개발\\개발Docs\\DB_마이그레이션\\05_GO-LIVE\\output\\07-OUTPUT정리보관-20261219_080332_808",
+  "Baselines": [
+    {
+      "Source": "C:\\QHS\\QHS-개발\\OUTPUT\\MSDS_INVENTORY\\MSDS_Inventory_FG_REV1000_20260831.xlsx",
+      "Name": "MSDS_Inventory_FG_REV1000_20260831.xlsx",
+      "Hash": "20F95350808DF1A8DF7A8B064211175B7227C5CA238CF28A931CA9EFDDFB80BD"
+    },
+    {
+      "Source": "C:\\QHS\\QHS-개발\\OUTPUT\\MSDS_INVENTORY\\MSDS_Inventory_RM_REV2000_20260831.xlsx",
+      "Name": "MSDS_Inventory_RM_REV2000_20260831.xlsx",
+      "Hash": "79FF94509A47300FCEF7318017AE591A7620E6ACB81A3DAFE652CAD32DD0DE04"
+    }
+  ],
+  "Tests": [
+    {
+      "Folder": "COA_DOCS",
+      "Name": "CoA-20261214-302.xlsx",
+      "Hash": "C4604E2B6F34E36DEFB33B37ED36E44DB951D44B6CD3BC123C43EF58593782FC"
+    }
+  ]
+}

@@ -1,0 +1,430 @@
+{
+  "작업": "03. CoA_CS → QHS 공통코드 비교",
+  "QHS_DB": "C:\\QHS\\QHS-개발\\QHS_DB\\qhs_common.db",
+  "CoA_CS_DB": "C:\\QHS\\QHS-개발\\QHS_DB\\CoA_CS\\coa_cs.db",
+  "요약": {
+    "기존QHS": 7050,
+    "CoA_CS": 6927,
+    "추가예정": 4,
+    "동일키값불일치": 23,
+    "QHS키이상보존": 0,
+    "CoA_CS키이상제외": 0
+  },
+  "추가예정목록": [
+    {
+      "zx_code_fldname": "CoA_ChromaScan",
+      "zx_code_value": "AAB117",
+      "zx_code_value_up": null,
+      "zx_code_cmmt": "RAL1021",
+      "zx_code_desc1": "",
+      "zx_code_desc2": "RAL1021 YELLOW PART A",
+      "zx_code_rmk": null,
+      "zx_code_char1": null,
+      "zx_code_char2": null,
+      "zx_code_num1": "0",
+      "zx_code_num2": "0"
+    },
+    {
+      "zx_code_fldname": "CoA_ChromaScan",
+      "zx_code_value": "PHH29C",
+      "zx_code_value_up": null,
+      "zx_code_cmmt": "MUNSELL 2.5PB9/2",
+      "zx_code_desc1": "",
+      "zx_code_desc2": "LIGHT BLUE GREY PART A",
+      "zx_code_rmk": null,
+      "zx_code_char1": null,
+      "zx_code_char2": null,
+      "zx_code_num1": "0",
+      "zx_code_num2": "0"
+    },
+    {
+      "zx_code_fldname": "CoA_ChromaScan",
+      "zx_code_value": "PHN34Q",
+      "zx_code_value_up": null,
+      "zx_code_cmmt": "MUNSELL 5PB2/4",
+      "zx_code_desc1": "",
+      "zx_code_desc2": "DARK BLUE PART A",
+      "zx_code_rmk": null,
+      "zx_code_char1": "",
+      "zx_code_char2": null,
+      "zx_code_num1": "0",
+      "zx_code_num2": "0"
+    },
+    {
+      "zx_code_fldname": "CoA_ChromaScan",
+      "zx_code_value": "RUB284",
+      "zx_code_value_up": null,
+      "zx_code_cmmt": "BS5252 04E53",
+      "zx_code_desc1": "",
+      "zx_code_desc2": "POPPY PART A",
+      "zx_code_rmk": null,
+      "zx_code_char1": null,
+      "zx_code_char2": null,
+      "zx_code_num1": "0",
+      "zx_code_num2": "0"
+    }
+  ],
+  "동일키값불일치목록": [
+    {
+      "zx_code_fldname": "CoA_CS_Next_Num",
+      "zx_code_value": "",
+      "다른필드": [
+        {
+          "필드": "zx_code_cmmt",
+          "QHS": "303",
+          "CoA_CS": "527"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_CS_Start_Num",
+      "zx_code_value": "",
+      "다른필드": [
+        {
+          "필드": "zx_code_cmmt",
+          "QHS": "301",
+          "CoA_CS": "501"
+        },
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "CoA NO 시작번호",
+          "CoA_CS": "오프라인 유저 구분 시작번호"
+        },
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "Online: 301; 그외 사용자별로 구분(501,601,701,801,901)",
+          "CoA_CS": ""
+        },
+        {
+          "필드": "zx_code_char1",
+          "QHS": "",
+          "CoA_CS": null
+        },
+        {
+          "필드": "zx_code_char2",
+          "QHS": "",
+          "CoA_CS": null
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_CS_db_path",
+      "zx_code_value": "Offline",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "",
+          "CoA_CS": "Not Used, dbconfig.jsan"
+        },
+        {
+          "필드": "zx_code_char2",
+          "QHS": "",
+          "CoA_CS": null
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_CS_db_path",
+      "zx_code_value": "Online",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "",
+          "CoA_CS": "Not Used, dbconfig.jsan"
+        },
+        {
+          "필드": "zx_code_char2",
+          "QHS": "",
+          "CoA_CS": null
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_CS_xltm_path",
+      "zx_code_value": "",
+      "다른필드": [
+        {
+          "필드": "zx_code_cmmt",
+          "QHS": "QHS_xltm",
+          "CoA_CS": "CoA_xltm"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_ChromaScan",
+      "zx_code_value": "CLZ638",
+      "다른필드": [
+        {
+          "필드": "zx_code_cmmt",
+          "QHS": "MUNSELL\tN7.0",
+          "CoA_CS": "MUNSELL N7.0"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_ChromaScan",
+      "zx_code_value": "PHS115",
+      "다른필드": [
+        {
+          "필드": "zx_code_cmmt",
+          "QHS": "BS5252 1E+56",
+          "CoA_CS": "BS5252 10E55"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_ChromaScan",
+      "zx_code_value": "PHV99E",
+      "다른필드": [
+        {
+          "필드": "zx_code_cmmt",
+          "QHS": "BS5252(BS4800) 00E55",
+          "CoA_CS": "BS5252 00E55"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_ChromaScan",
+      "zx_code_value": "RUC243",
+      "다른필드": [
+        {
+          "필드": "zx_code_value_up",
+          "QHS": "",
+          "CoA_CS": null
+        },
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "AL2008 BRIGHT RED ORANG PART A",
+          "CoA_CS": "RAL2008 BRIGHT RED ORANG PART A"
+        },
+        {
+          "필드": "zx_code_rmk",
+          "QHS": "",
+          "CoA_CS": null
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_ChromaScan",
+      "zx_code_value": "RUQ808",
+      "다른필드": [
+        {
+          "필드": "zx_code_value_up",
+          "QHS": "",
+          "CoA_CS": null
+        },
+        {
+          "필드": "zx_code_rmk",
+          "QHS": "",
+          "CoA_CS": null
+        },
+        {
+          "필드": "zx_code_char1",
+          "QHS": "",
+          "CoA_CS": null
+        },
+        {
+          "필드": "zx_code_char2",
+          "QHS": "",
+          "CoA_CS": null
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_ChromaScan",
+      "zx_code_value": "RUV99E",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "White PART A",
+          "CoA_CS": "WHITE PART A"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_Customer",
+      "zx_code_value": "000001",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "(주)테스트",
+          "CoA_CS": "TEST"
+        },
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "TEST",
+          "CoA_CS": "TEST Name"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_Customer",
+      "zx_code_value": "000018",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "TEST1",
+          "CoA_CS": ""
+        },
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "",
+          "CoA_CS": "1234"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_Customer",
+      "zx_code_value": "000039",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "test",
+          "CoA_CS": ""
+        },
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "",
+          "CoA_CS": "test03.20"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_Customer",
+      "zx_code_value": "000188",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "SHI-TEST",
+          "CoA_CS": ""
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_Customer",
+      "zx_code_value": "000364",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "KTR TEST",
+          "CoA_CS": ""
+        },
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "TEST",
+          "CoA_CS": ""
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_Customer",
+      "zx_code_value": "000392",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "KRS TEST",
+          "CoA_CS": ""
+        },
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "KRS TEST",
+          "CoA_CS": ""
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_Customer",
+      "zx_code_value": "000429",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "COA TEST",
+          "CoA_CS": ""
+        },
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "COA TEST",
+          "CoA_CS": ""
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_Customer",
+      "zx_code_value": "000813",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "진영스페셜코팅",
+          "CoA_CS": ""
+        },
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "진영스페셜코팅",
+          "CoA_CS": "test"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_Customer",
+      "zx_code_value": "000885",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "old test",
+          "CoA_CS": ""
+        },
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "old test",
+          "CoA_CS": "test"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_Customer",
+      "zx_code_value": "000994",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "대리점- TEST",
+          "CoA_CS": ""
+        },
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "대리점- TEST",
+          "CoA_CS": "현대 TEST"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_Customer",
+      "zx_code_value": "001451",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "SAMPLE TEST",
+          "CoA_CS": ""
+        },
+        {
+          "필드": "zx_code_desc2",
+          "QHS": "",
+          "CoA_CS": "FOR TEST"
+        }
+      ]
+    },
+    {
+      "zx_code_fldname": "CoA_Customer",
+      "zx_code_value": "001596",
+      "다른필드": [
+        {
+          "필드": "zx_code_desc1",
+          "QHS": "군수용 납품 TEST",
+          "CoA_CS": ""
+        }
+      ]
+    }
+  ],
+  "QHS키이상보존목록": [],
+  "CoA_CS키이상제외목록": [],
+  "비교기준해시": "ebe5a0cf57b571785638af245b0125d23e272231b08e0e71620f050f57506a8b"
+}

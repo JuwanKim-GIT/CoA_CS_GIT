@@ -7,3 +7,4 @@
 | Phase 3 | [Phase 3 개발이력 (Word)](./Phase3_3차테스트준비_261203.docx) | 2026-12-03 ~ 2026-12-09 | 3차 사용자 테스트 준비 및 Phase 2 후속 과제 검토 | 완료 |
 | Phase 4 | [Phase 4 개발이력 (Word)](./Phase4_개발이력_261209.docx) | 2026-12-09 ~ 2026-12-12 | Phase 3 이월 과제, 후속 개발 및 GO-LIVE 테스트 | 완료 |
 | **Phase 5** | [Phase 5 개발이력 (Word)](./Phase5_개발이력_261212.docx) | 2026-12-12 ~ | Phase 4 이월 과제 및 GO-LIVE 준비 | 진행 중 |
+| **Phase GO-LIVE** | [Phase GO-LIVE 개발이력 (Word)](./Phase_GO-LIVE_개발이력_261219.docx) | 2026-12-19 ~ | 로컬 DB 이관·검증, 사용자·공통코드 정리 및 회사 운영 전환 | 진행 중 |

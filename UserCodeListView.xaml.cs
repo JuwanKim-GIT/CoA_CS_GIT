@@ -39,7 +39,23 @@ public partial class UserCodeListView : UserControl
         using var r=q.ExecuteReader(); if(!r.Read()) return null;
         return new QcsUser(id, Convert.ToString(r[0])??"",Convert.ToString(r[1])??"",StartupUserService.ParseLevel(Convert.ToString(r[2])));
     }
-    private static bool SafeType(string s) => !string.IsNullOrWhiteSpace(s) && !s.StartsWith("QCS_",StringComparison.OrdinalIgnoreCase) && !s.StartsWith("MSDS_",StringComparison.OrdinalIgnoreCase) && !s.Equals("API_model",StringComparison.OrdinalIgnoreCase) && !new[]{"CoA_Delete","CoA_SQL_fields","CoA_files","CoA_sql_connection","CoA_CS_db_path","CoA_CS_xltm_path","CoA_CS_Last_Reserve_Date","CoA_CS_Next_Num","CoA_CS_Start_Num"}.Contains(s,StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> EditableMsdsTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "MSDS_PPE_MAP",
+        "MSDS_GHS_SIGN"
+    };
+
+    private static bool SafeType(string s)
+    {
+        if (EditableMsdsTypes.Contains(s)) return true;
+        return !string.IsNullOrWhiteSpace(s)
+            && !s.StartsWith("QCS_", StringComparison.OrdinalIgnoreCase)
+            && !s.StartsWith("MSDS_", StringComparison.OrdinalIgnoreCase)
+            && !s.Equals("API_model", StringComparison.OrdinalIgnoreCase)
+            && !new[] { "CoA_Delete", "CoA_SQL_fields", "CoA_files", "CoA_sql_connection",
+                "CoA_CS_db_path", "CoA_CS_xltm_path", "CoA_CS_Last_Reserve_Date",
+                "CoA_CS_Next_Num", "CoA_CS_Start_Num" }.Contains(s, StringComparer.OrdinalIgnoreCase);
+    }
     private static bool Allowed(QcsUser u,string permission) => u.UserLevel is 9 or 8 || permission.Trim()=="*" || permission.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries).Contains(u.WindowsId,StringComparer.OrdinalIgnoreCase);
     private List<CodeType> GetTypes(SqliteConnection c,QcsUser u,SqliteTransaction? tx=null)
     {
